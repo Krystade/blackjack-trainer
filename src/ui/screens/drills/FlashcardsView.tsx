@@ -626,7 +626,7 @@ export function FlashcardsView({
 
   return (
     <div
-      className="drill-screen flash-big-answers"
+      className="drill-screen big-answers"
       style={drillScreenStyle(session.padTop)}
       // ?e2e=1 only: the card's SR key, so a spec can see a re-deal (E2).
       data-item-key={isE2eAudioMode() ? card.cellId : undefined}

@@ -333,7 +333,7 @@ export function VariantDrillView({
   }
 
   return (
-    <div className="drill-screen variant-drill" data-testid="variant-drill" data-preset={preset}>
+    <div className="drill-screen variant-drill big-answers" data-testid="variant-drill" data-preset={preset}>
       <div className="drill-topbar">
         <button type="button" className="drill-back-btn" onClick={leave}>
           Back

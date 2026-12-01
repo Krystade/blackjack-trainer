@@ -262,7 +262,7 @@ export function MasteryChallengeView({
   }, [run, cell, chartFor]);
 
   return (
-    <div className="drill-screen">
+    <div className="drill-screen big-answers">
       <div className="drill-topbar">
         <button type="button" className="drill-back-btn" onClick={onBack}>
           Back

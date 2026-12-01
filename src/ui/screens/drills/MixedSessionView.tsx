@@ -553,7 +553,7 @@ export function MixedSessionView({
 
   return (
     <div
-      className="drill-screen"
+      className="drill-screen big-answers"
       style={drillScreenStyle(session.padTop)}
       // E1: which kind of item this is, for specs only -- the screen no longer says.
       data-item-type={current.type}
