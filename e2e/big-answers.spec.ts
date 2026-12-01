@@ -58,3 +58,29 @@ test('a short phone keeps the one-row bar', async ({ page }) => {
   const split = await boxOf(page, 'Split');
   expect(Math.abs(hit.y - split.y)).toBeLessThan(1);
 });
+
+test('Rules differences: a play question answers from the bottom bar, Hit and Stand big', async ({ page }) => {
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: 'Drills', exact: true }).click();
+  await page.getByRole('button', { name: 'Rules differences', exact: true }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const bar = page.locator('.rules-diff-play');
+  await expect(bar).toBeVisible();
+  const hit = await bar.getByRole('button', { name: 'Hit', exact: true }).boundingBox();
+  const other = await bar.locator('button:not(.is-big)').first().boundingBox();
+  const vh = page.viewportSize()!.height;
+  expect(hit!.height).toBeGreaterThan(other!.height + 4);
+  expect(other!.y).toBeGreaterThan(hit!.y + hit!.height - 1);
+  expect(other!.y + other!.height).toBeGreaterThan(vh - 60);
+});
+
+test('Pair cancellation: tall answers, 0 the widest', async ({ page }) => {
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: 'Drills', exact: true }).click();
+  await page.getByRole('button', { name: 'Pair cancellation', exact: true }).click();
+  const btns = page.locator('.pair-cancel-answers .action-btn');
+  const boxes = await btns.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+  expect(boxes).toHaveLength(5);
+  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(64);
+  expect(boxes[2].w).toBeGreaterThan(boxes[0].w + 4);
+});

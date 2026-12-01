@@ -266,6 +266,11 @@ export function RulesDiffView({
             <NumPad label="True count" onSubmit={answer} />
           </div>
         )
+      ) : question.kind === 'play' ? (
+        // Owner 2026-11-30: the play answers as the other drills have them --
+        // a bar at the bottom, Hit | Stand big on top, Surrender | Double |
+        // Split below. Hidden on the result, where Next takes the bottom.
+        !feedback && <PlayAnswerBar options={options} label={(o) => rulesAnswerLabel(question, o)} onAnswer={answer} />
       ) : (
         <div
           className={`rules-diff-answers${question.kind === 'tray-decks' ? ' rules-diff-depth' : ''}${feedback ? ' rules-diff-answers--done' : ''}`}
@@ -298,6 +303,33 @@ export function RulesDiffView({
           />
         </>
       )}
+    </div>
+  );
+}
+
+const BIG: readonly string[] = ['hit', 'stand'];
+const BAR_ORDER: readonly string[] = ['hit', 'stand', 'surrender', 'double', 'split'];
+
+/** The play answers in Flashcards' layout: Hit and Stand big, the rest share the row below. */
+function PlayAnswerBar<T>({ options, label, onAnswer }: { options: readonly T[]; label: (o: T) => string; onAnswer: (o: T) => void }) {
+  const sorted = [...options].sort((a, b) => BAR_ORDER.indexOf(String(a)) - BAR_ORDER.indexOf(String(b)));
+  const big = sorted.filter((o) => BIG.includes(String(o)));
+  const small = sorted.filter((o) => !BIG.includes(String(o)));
+  const span = (o: T) => (BIG.includes(String(o)) ? 6 / Math.max(1, big.length) : 6 / Math.max(1, small.length));
+  return (
+    <div className="action-bar rules-diff-answers rules-diff-play">
+      {sorted.map((o) => (
+        <button
+          key={String(o)}
+          type="button"
+          className={BIG.includes(String(o)) ? 'is-big' : undefined}
+          data-action={String(o)}
+          style={{ gridColumn: `span ${span(o)}` }}
+          onClick={() => onAnswer(o)}
+        >
+          {label(o)}
+        </button>
+      ))}
     </div>
   );
 }
