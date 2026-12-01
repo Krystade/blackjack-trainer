@@ -1,5 +1,9 @@
 import type { Card, Rank, Suit } from '../engine/cards';
 import { RANKS, rankValue } from '../engine/cards';
+import { comboWeights } from './comboStats';
+import type { ComboStats } from './comboStats';
+import { weightedIndex } from './weightedDraw';
+import { currentComboStats } from '../store/comboSource';
 
 const TEN_FACES: readonly Rank[] = ['10', 'J', 'Q', 'K'];
 const SUITS: readonly Suit[] = ['s', 'h', 'd', 'c'];
@@ -38,10 +42,19 @@ export function rankPairsForTotal(total: number): [number, number][] {
  * hands are built elsewhere and are unchanged. `null` when the total has no
  * hard two-card composition (4 and 20 exist only as pairs).
  */
-export function pickComposition(total: number, rng: () => number): [Card, Card] | null {
+export function pickComposition(
+  total: number,
+  rng: () => number,
+  combos: ComboStats | undefined = currentComboStats(),
+): [Card, Card] | null {
   const pairs = rankPairsForTotal(total);
   if (pairs.length === 0) return null;
-  const [low, high] = pairs[Math.floor(rng() * pairs.length)] ?? pairs[0]!;
+  // Note 1 (owner 2026-11-30): a combo you are slow on or miss deals more
+  // often (comboStats.ts). All-even weights keep the plain uniform pick, so a
+  // seeded draw with no history is exactly what it always was.
+  const weights = comboWeights(pairs.map(([l, h]) => `h${total}:${l}+${h}`), combos);
+  const index = weights.every((w) => w === 1) ? Math.floor(rng() * pairs.length) : weightedIndex(rng, weights);
+  const [low, high] = pairs[index] ?? pairs[0]!;
   const card = (value: number): Card => ({
     rank: value === 10 ? (TEN_FACES[Math.floor(rng() * TEN_FACES.length)] ?? '10') : (String(value) as Rank),
     suit: SUITS[Math.floor(rng() * SUITS.length)] ?? 's',

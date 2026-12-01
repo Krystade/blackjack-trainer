@@ -1,0 +1,8 @@
+/* Note 1: Stats' Hardest combos (HardestCombos.tsx). */
+.combos-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
+.combos-table th { text-align: left; font-weight: 500; color: var(--ink-faint); padding: 0.25rem 0.35rem; }
+.combos-table td { padding: 0.3rem 0.35rem; color: var(--ink-soft); }
+.combos-table .num { text-align: right; }
+.combos-table tbody + tbody tr:first-child td { border-top: 1px solid var(--line); }
+.combos-table tr.is-hard td { color: var(--ink); }
+.combos-table tr.is-hard .combo-cards { font-weight: 700; color: var(--bad); }

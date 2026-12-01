@@ -29,6 +29,7 @@ import { releaseAnswerFocus, snapshotResult, type HandResult } from '../../handR
 import { withMissDetail, type DrillHandResult } from './drillMiss';
 import { MissHistoryLine } from './MissHistoryLine';
 import { MissWhyLine } from './MissWhyLine';
+import { ComboLine } from './HandDrillParts';
 import { withdrawAnswer, wrongTapOffered, type WrongTapRecord } from '../../wrongTap';
 import { answerTooSoon } from '../../answerBounce';
 import { StudyChartOverlay } from '../../components/StudyChartOverlay';
@@ -347,6 +348,7 @@ export function MasteryChallengeView({
               )}
               <MissHistoryLine result={lastResult} />
               <MissWhyLine result={lastResult} />
+              <ComboLine result={lastResult} />
             </div>
 
             <ActionBar

@@ -97,6 +97,7 @@ export function LastResult({ session, result }: { session: AnswerSession; result
       />
       <MissHistoryLine result={result} />
       <MissWhyLine result={result} />
+      <ComboLine result={result} />
     </>
   );
 }
@@ -230,6 +231,16 @@ export function ReviewDone({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Note 1: the hard-combo line (drillMiss.ts comboLineFor). */
+export function ComboLine({ result }: { result: DrillHandResult | null }) {
+  if (!result || result.undone || !result.comboLine) return null;
+  return (
+    <div className="combo-line" data-testid="combo-line">
+      {result.comboLine}
     </div>
   );
 }

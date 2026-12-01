@@ -1,3 +1,4 @@
+import { HardestCombos } from './HardestCombos';
 import { useRef, useState } from 'react';
 import { playLabel } from '../playLabel';
 import { CollapsibleSection } from '../components/CollapsibleSection';
@@ -440,6 +441,7 @@ const SECTION_TAB: Record<string, StatsTab> = {
   'Flashcards': 'drills',
   'Bet sizing drill': 'drills',
   'Basic strategy goal': 'progress',
+  'Hardest combos': 'progress',
   'Count drill': 'drills',
   'Timed count challenge': 'drills',
   'Distraction': 'drills',
@@ -1108,6 +1110,16 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
             })}
           </div>
           <p className="stats-detail">Every hand you answer counts here: the drills and the Play table.</p>
+      </CollapsibleSection>
+
+      {/* Note 1 (owner 2026-11-30): same total, same play, different cards. */}
+      <CollapsibleSection
+        title={<>Hardest combos</>}
+        className="stats-section"
+        dataTab={SECTION_TAB['Hardest combos']}
+        defaultOpen={false}
+      >
+        <HardestCombos combos={stats.comboStats} />
       </CollapsibleSection>
 
       {/*

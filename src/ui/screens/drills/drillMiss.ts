@@ -6,12 +6,28 @@ import { regionRuleFor } from '../regionRule';
 import { missHistoryLine } from '../../../drills/missHistory';
 import type { CellTally } from '../../../store/cellStats';
 import { missWhy } from './missWhy';
+import { comboKey, comboNote, comboSlowAnswer } from '../../../drills/comboStats';
+import { tableHandCards } from '../../../store/cellStats';
+import { currentComboStats } from '../../../store/comboSource';
 
 /**
  * A drill's frozen result; `missLine` is the B6 miss strip (Task 6), `why`
  * the T2-2B principle behind the chart's play (missWhy.ts).
  */
-export type DrillHandResult = HandResult & { missLine?: string; why?: string };
+export type DrillHandResult = HandResult & { missLine?: string; why?: string; comboLine?: string };
+
+/**
+ * Note 1 (owner 2026-11-30): after a miss or a slow answer on a hard combo that
+ * is clearly harder for you than the total's others, one line saying so.
+ */
+export function comboLineFor(event: GradedEvent): string | undefined {
+  const parsed = tableHandCards(event.hand);
+  const key = parsed ? comboKey(parsed.cards) : null;
+  const stats = currentComboStats();
+  if (!key || !stats) return undefined;
+  if (event.correct && !comboSlowAnswer(key, event.elapsedMs, stats)) return undefined;
+  return comboNote(key, stats) ?? undefined;
+}
 
 /** T2-2B: the "why" for a basic-strategy miss in Flashcards or Mastery. */
 export function whyForMiss(event: GradedEvent, rules: RuleSet): string | undefined {
@@ -52,5 +68,6 @@ export function withMissDetail(
     ...withRegionRule(result, event, rules),
     missLine: missHistoryLine(event, cellBefore) ?? undefined,
     why: whyForMiss(event, rules),
+    comboLine: comboLineFor(event),
   };
 }

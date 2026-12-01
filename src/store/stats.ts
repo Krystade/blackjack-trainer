@@ -1,7 +1,8 @@
 import type { Category, GradedEvent } from '../engine/grade';
 import type { DeviationId } from '../engine/deviations';
 import type { CategoryTallies, IndexDirection, Stats, TallyRW } from './types';
-import { cellAfter, cellIdForEvent, handRecentAfter } from './cellStats';
+import { cellAfter, cellIdForEvent, handRecentAfter, tableHandCards } from './cellStats';
+import { comboKey, recordCombo } from '../drills/comboStats';
 import { indexRecentAfter } from './indexRecent';
 
 /**
@@ -124,6 +125,7 @@ export function applyEvents(stats: Stats, events: GradedEvent[], fallbackAt?: st
   let evCostCopied = false;
   let shotClockCopied = false;
   let cellStatsCopied = false;
+  let comboCopied = false;
   let tableCopied = false;
   let directionCopied = false;
   let tableDirectionCopied = false;
@@ -225,6 +227,16 @@ export function applyEvents(stats: Stats, events: GradedEvent[], fallbackAt?: st
       result.cellStats![cellId] = cellAfter(result.cellStats![cellId], event, fallbackAt);
       // W3: the per-hand-type recent window Home's category gate reads.
       result.handRecent = handRecentAfter(result.handRecent, cellId, event.correct);
+      // Note 1: the hard hand's combo, whatever the up card.
+      const parsed = tableHandCards(event.hand);
+      const key = parsed ? comboKey(parsed.cards) : null;
+      if (key !== null) {
+        if (!comboCopied) {
+          result.comboStats = { ...stats.comboStats };
+          comboCopied = true;
+        }
+        result.comboStats![key] = recordCombo(result.comboStats![key], event.correct, event.elapsedMs);
+      }
     }
 
     // E7: which way an index was missed (early/late), pooled and for the

@@ -758,6 +758,9 @@ export interface Stats {
   // #28: whole-chart Mastery sweeps finished. The saved run alone forgets a
   // finished sweep as soon as the next one starts. Absent = 0.
   masterySweepsCompleted?: number;
+  // Note 1 (owner 2026-11-30): every graded hard hand tallied by its cards,
+  // pooled over up cards ("h15:7+8"), drills/comboStats.ts. Absent = no data.
+  comboStats?: Record<string, { recent: string; paceMs?: number; n: number }>;
   // B3 (spec 2026-10-13): per-cell accuracy, keyed by chart cellId, written
   // by every hand drill and Play. `lastAt` is an ISO date. Absent = no data.
   cellStats?: Record<
