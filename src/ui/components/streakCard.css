@@ -51,6 +51,11 @@
 .streak-dot.is-met { background: var(--good); border-color: var(--good); color: var(--bg); }
 .streak-dot.is-frozen { border: 1.5px solid var(--accent); background: var(--accent-wash); color: var(--accent); }
 .streak-dot.is-today { border: 2px solid var(--ink); color: var(--ink); font-weight: 700; }
+/* Owner 2026-11-30: today keeps a gold ring once it is met or frozen too, a gap
+   of the card's colour between the dot and the ring so a met (filled) today still
+   reads as a ring, not a bigger dot. */
+.streak-dot.is-current-day { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); margin-inline: 3px; color: var(--ink); font-weight: 800; }
+.streak-dot.is-current-day.is-met { color: var(--bg); }
 .streak-dot.is-missed { border-style: dashed; }
 /* D16: a day not yet reached recedes by its BORDER, not by fading the whole
    dot -- at 0.5 opacity its 9.6px letter fell to 2.1-2.5:1. The letter keeps

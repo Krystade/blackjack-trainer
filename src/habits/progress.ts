@@ -452,7 +452,8 @@ export function computeStreak(days: Record<string, DayRecord>, today: string): S
 export type DotState = 'met' | 'frozen' | 'missed' | 'today' | 'future' | 'before';
 
 export interface WeekView {
-  dots: { key: string; state: DotState }[];
+  /** `isToday` marks today whatever its state, so a met or frozen today still reads as today. */
+  dots: { key: string; state: DotState; isToday: boolean }[];
   met: number;
   target: number;
 }
@@ -474,7 +475,7 @@ export function weekView(days: Record<string, DayRecord>, today: string, frozen:
     else if (key > today) state = 'future';
     else if (key < first) state = 'before';
     else state = 'missed';
-    dots.push({ key, state });
+    dots.push({ key, state, isToday: key === today });
   }
   return { dots, met, target: WEEK_TARGET };
 }

@@ -96,6 +96,20 @@ test('meeting the goal mid-session shows the banner and lights the card', async 
   await shot(page, 'home-goal-met');
 });
 
+// Owner 2026-11-30: today stays marked in the week once its goal is met.
+test('today keeps its ring in the week after the goal is met', async ({ page }) => {
+  await page.clock.setFixedTime(at(20)); // Wednesday 2026-10-21
+  await withProgress(page, { days: metDays(3, 0) });
+  await page.goto('/?e2e=1');
+  const today = page.locator('[data-testid="streak-week"] [aria-current="date"]');
+  await expect(today).toHaveCount(1);
+  await expect(today).toHaveAttribute('title', day(0));
+  await expect(today).toHaveAttribute('data-state', 'met');
+  await expect(today).toHaveClass(/is-current-day/);
+  await page.getByTestId('streak-card').click();
+  await expect(page.locator(".heatmap .heat-cell.is-today")).toHaveCount(1);
+});
+
 test('a missed day with a freeze: streak safe, and the note says so', async ({ page }) => {
   await page.clock.setFixedTime(at(10));
   await withProgress(page, { days: metDays(7, -2) });

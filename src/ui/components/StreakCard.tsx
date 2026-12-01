@@ -94,7 +94,7 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
       <span className="streak-foot">
         <span className="streak-week" aria-label={`${week.met} of ${week.target} days this week`} data-testid="streak-week">
           {week.dots.map((d, i) => (
-            <span key={d.key} className={`streak-dot is-${d.state}`} title={d.key} data-state={d.state}>
+            <span key={d.key} className={`streak-dot is-${d.state}${d.isToday ? ' is-current-day' : ''}`} title={d.key} data-state={d.state} data-today={d.isToday ? 'true' : undefined} aria-current={d.isToday ? 'date' : undefined}>
               <span className="streak-dot-day" aria-hidden="true">{d.state === 'frozen' ? '❄' : DOW[i]}</span>
             </span>
           ))}
