@@ -565,7 +565,7 @@ export function DeviationQuizView({
 
   return (
     <div
-      className="drill-screen big-answers"
+      className={voiceOn ? 'drill-screen' : 'drill-screen big-answers'}
       style={drillScreenStyle(session.padTop)}
       data-correct={isE2eAudioMode() ? item.correct : undefined}
       // ?e2e=1 only: the item's SR key, so a spec can see a re-deal (E2).
