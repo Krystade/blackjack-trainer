@@ -160,3 +160,47 @@ describe('the deal and the tally', () => {
     expect(Object.keys(s.comboStats ?? {})).toHaveLength(2);
   });
 });
+
+import { multiCardHard } from './buildHand';
+
+describe('multi-card combos (Q4)', () => {
+  const mulberry = (seed: number) => () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  it('no history: the plain draw, unchanged', () => {
+    for (const seed of [1, 5, 9]) expect(multiCardHard(16, mulberry(seed), undefined)).toEqual(multiCardHard(16, mulberry(seed), {}));
+  });
+  it('a slow 3-card combo comes back more often, as the same cards', () => {
+    const stats: ComboStats = { 'h16:4+5+7': tally(20, 5, 3000), 'h16:6+10': tally(20, 0, 900), 'h16:7+9': tally(20, 0, 1000) };
+    const rng = mulberry(3);
+    let hits = 0;
+    for (let i = 0; i < 2000; i++) {
+      const h = multiCardHard(16, rng, stats)!;
+      if (comboKey(h) === 'h16:4+5+7') hits += 1;
+    }
+    expect(hits / 2000).toBeGreaterThan(0.4);
+  });
+});
+
+import { undoGradedEvent } from '../store/undoEvent';
+
+describe('Wrong tap undoes the combo tally', () => {
+  const ev = (hand: string, correct: boolean, elapsedMs = 1500): GradedEvent =>
+    ({ kind: 'action', category: 'hard', correct, classification: correct ? 'correct' : 'basic', taken: 'stand', expected: 'stand', reason: '', tc: 0, hand, elapsedMs, source: 'flashcard', at: '2026-12-01T08:00:00Z' }) as unknown as GradedEvent;
+  it('a first answer leaves no combo trace', () => {
+    const s0 = loadStats();
+    const e = ev('8,7 v 10', true);
+    expect(undoGradedEvent(applyEvents(s0, [e]), e).comboStats).toBeUndefined();
+  });
+  it('a later answer restores the tally', () => {
+    const s1 = applyEvents(loadStats(), [ev('8,7 v 10', true, 2000), ev('7,8 v 6', false)]);
+    const e = ev('8,7 v 2', true, 1000);
+    const back = undoGradedEvent(applyEvents(s1, [e]), e).comboStats!['h15:7+8']!;
+    expect(back.recent).toBe('10');
+    expect(back.n).toBe(2);
+    expect(Math.abs(back.paceMs! - 2000)).toBeLessThanOrEqual(2);
+  });
+});

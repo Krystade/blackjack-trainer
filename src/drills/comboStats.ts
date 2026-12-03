@@ -180,3 +180,22 @@ export function comboSlowAnswer(key: string, elapsedMs: number | undefined, stat
   if (paces.length === 0) return false;
   return elapsedMs > Math.min(...paces) * (1 + HARD_THRESHOLD);
 }
+
+/**
+ * The inverse of recordCombo for a "Wrong tap" (store/undoEvent.ts). The
+ * window and count are exact; the pace is un-smoothed (to within a rounding
+ * millisecond), and dropped when the undone answer was its only timed one.
+ * Undefined when the tally is back to nothing.
+ */
+export function comboUndone(t: ComboTally | undefined, correct: boolean, elapsedMs: number | undefined): ComboTally | undefined {
+  if (!t || t.n <= 1) return undefined;
+  const recent = t.recent.slice(0, -1);
+  let paceMs = t.paceMs;
+  if (correct && paceMs !== undefined && typeof elapsedMs === 'number' && Number.isFinite(elapsedMs) && elapsedMs > 0) {
+    const ms = Math.min(elapsedMs, PACE_CAP_MS);
+    const allSeen = t.n <= COMBO_WINDOW;
+    if (allSeen && !recent.includes('1')) paceMs = undefined;
+    else paceMs = Math.max(1, (paceMs - PACE_ALPHA * ms) / (1 - PACE_ALPHA));
+  }
+  return { recent, n: t.n - 1, ...(paceMs !== undefined ? { paceMs: Math.round(paceMs) } : {}) };
+}

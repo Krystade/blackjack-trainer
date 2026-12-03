@@ -155,8 +155,22 @@ export const MULTI_CARD_TOTALS = { min: 12, max: 16 } as const;
  * A seeded 3-5 card HARD hand totalling `total` (an ace counts 1, which every
  * hard 12+ forces). Three cards most often, five rarely. null off 12-16.
  */
-export function multiCardHard(total: number, rng: () => number): Card[] | null {
+export function multiCardHard(
+  total: number,
+  rng: () => number,
+  combos: ComboStats | undefined = currentComboStats(),
+): Card[] | null {
   if (total < MULTI_CARD_TOTALS.min || total > MULTI_CARD_TOTALS.max) return null;
+  // Note 1 (Q4): a 3-5 card combo you are slow on or miss comes back. Each
+  // judged multi-card combo of this total draws with its weight above even;
+  // the fresh random hand keeps weight 1. No excess: the plain draw, rng
+  // untouched, so a seeded deal with no history is what it always was.
+  const keys = Object.keys(combos ?? {}).filter((k) => k.startsWith(`h${total}:`) && k.split('+').length >= 3 && k.split('+').length <= 5);
+  const excess = comboWeights(keys, combos).map((w) => Math.max(0, w - 1));
+  if (excess.some((e) => e > 0)) {
+    const i = weightedIndex(rng, [1, ...excess]);
+    if (i > 0) return dealValues(comboValues(keys[i - 1]!), rng);
+  }
   const u = rng();
   const n = u < 0.6 ? 3 : u < 0.9 ? 4 : 5;
   // Built card by card within the range that still lets the rest fit (each
@@ -176,10 +190,28 @@ export function multiCardHard(total: number, rng: () => number): Card[] | null {
   vals.push(left);
   // Hard: an ace counted 11 would bust the hand (total + 10 > 21), always
   // true from 12 up.
-  return vals.map((v) => ({
+  return vals.map((v) => valueCard(v, rng));
+}
+
+function valueCard(v: number, rng: () => number): Card {
+  return {
     rank: v === 1 ? 'A' : v === 10 ? (TEN_FACES[Math.floor(rng() * TEN_FACES.length)] ?? '10') : (String(v) as Rank),
     suit: SUITS[Math.floor(rng() * SUITS.length)] ?? 's',
-  }));
+  };
+}
+
+function comboValues(key: string): number[] {
+  return key.slice(key.indexOf(':') + 1).split('+').map(Number);
+}
+
+/** A combo's values as cards, in a shuffled order (the order is the reading skill). */
+function dealValues(values: number[], rng: () => number): Card[] {
+  const vals = [...values];
+  for (let i = vals.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [vals[i], vals[j]] = [vals[j]!, vals[i]!];
+  }
+  return vals.map((v) => valueCard(v, rng));
 }
 
 /** MULTI_CARD_RATE of the time, a multi-card version of hard `total`; else null. */

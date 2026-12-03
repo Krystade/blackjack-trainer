@@ -74,8 +74,7 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
   const lost = reminder.enabled ? null : lostStreakKey(progress.days, today);
   const offer = lost !== null && reminder.promptSeenFor !== lost ? lost : null;
 
-  return (
-    <>
+  const card = (
     <button type="button" className="streak-card" data-testid="streak-card" onClick={onOpen} aria-label={`Streak ${streak.current} days. Open progress`}>
       <span className="streak-main">
         <FlameIcon lit={streak.todayMet} />
@@ -125,7 +124,13 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
         </span>
       )}
     </button>
-    {offer && <ReminderOffer lostKey={offer} onDone={() => rerender((n) => n + 1)} />}
-    </>
+  );
+  if (!offer) return card;
+  // Q9: the offer sits inside the streak card's frame (a button cannot hold buttons).
+  return (
+    <div className="streak-card-group" data-testid="streak-card-group">
+      {card}
+      <ReminderOffer lostKey={offer} onDone={() => rerender((n) => n + 1)} />
+    </div>
   );
 }

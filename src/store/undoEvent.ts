@@ -1,7 +1,8 @@
 import type { GradedEvent } from '../engine/grade';
 import type { IndexDirection, Stats, TallyRW } from './types';
 import type { CellTally } from './cellStats';
-import { cellUndone, handRecentUndone } from './cellStats';
+import { cellUndone, handRecentUndone, tableHandCards } from './cellStats';
+import { comboKey, comboUndone } from '../drills/comboStats';
 import { indexRecentUndone } from './indexRecent';
 import { countsInCategory, indexDirectionFor, tallyCellIdFor } from './stats';
 import type { DirectedMiss } from './stats';
@@ -91,6 +92,17 @@ export function undoGradedEvent(stats: Stats, event: GradedEvent, cellBefore?: C
     const handRecent = handRecentUndone(stats.handRecent, cellId);
     if (handRecent === undefined) delete result.handRecent;
     else result.handRecent = handRecent;
+    // Note 1: the hand's combo tally loses the same answer.
+    const parsed = tableHandCards(event.hand);
+    const key = parsed ? comboKey(parsed.cards) : null;
+    if (key !== null && stats.comboStats?.[key]) {
+      const comboStats = { ...stats.comboStats };
+      const t = comboUndone(comboStats[key], event.correct, event.elapsedMs);
+      if (t === undefined) delete comboStats[key];
+      else comboStats[key] = t;
+      if (Object.keys(comboStats).length === 0) delete result.comboStats;
+      else result.comboStats = comboStats;
+    }
   }
 
   result.mistakes = {

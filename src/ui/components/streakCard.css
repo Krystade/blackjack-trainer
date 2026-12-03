@@ -74,3 +74,23 @@
   .streak-dot { width: 19px; height: 19px; }
   .streak-week { gap: 3px; }
 }
+
+/* Owner 2026-11-30 (note 4, Q9): the lost-streak reminder offer, inside the card's frame. */
+.streak-card-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: var(--surface);
+  overflow: hidden;
+}
+.streak-card-group > .streak-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.streak-card-group > .reminder-offer {
+  margin: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+}
