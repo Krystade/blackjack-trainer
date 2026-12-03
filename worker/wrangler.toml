@@ -1,0 +1,13 @@
+name = "blackjack-reminder"
+main = "reminder.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "REMINDERS"
+id = "62b23454cb984ef6a9391a305e9ac38c"
+
+[vars]
+VAPID_PUBLIC = "BO1s7j8qjFQf3lqZj2qKYwdD-AsZe1mahk4HZei-poRM0JznrvWCytCXnKRVF_r6d-53WUcuL90hMAk7in6cvCs"

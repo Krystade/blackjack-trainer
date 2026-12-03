@@ -384,3 +384,27 @@ for (const theme of ['midnight-felt', 'bone-ink', 'amoled-night', 'slate-copper'
     expect(worst, `${theme} unearned .ach-note ${worst.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test('note 4: a lost streak offers the nightly reminder once; No thanks keeps it gone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.clock.setFixedTime(at(10));
+  await withProgress(page, { days: metDays(4, -3) });
+  await page.goto('/?e2e=1');
+  const offer = page.getByTestId('reminder-offer');
+  await expect(offer).toContainText('Streak lost. Want a reminder at 9:00 PM');
+  await page.screenshot({ path: `${process.env.TEMP}/reminder-offer.png` });
+  await offer.getByRole('button', { name: 'No thanks' }).click();
+  await expect(offer).toHaveCount(0);
+  await page.evaluate(() => window.localStorage.setItem('e2e.noReseed', '1'));
+  await page.reload();
+  await expect(page.getByTestId('streak-card')).toBeVisible();
+  await expect(page.getByTestId('reminder-offer')).toHaveCount(0);
+});
+
+test('note 4: no offer while the streak is alive', async ({ page }) => {
+  await page.clock.setFixedTime(at(10));
+  await withProgress(page, { days: metDays(3, -1) });
+  await page.goto('/?e2e=1');
+  await expect(page.getByTestId('streak-card')).toBeVisible();
+  await expect(page.getByTestId('reminder-offer')).toHaveCount(0);
+});

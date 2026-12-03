@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { loadReminder, lostStreakKey } from '../../platform/reminder';
+import { ReminderOffer } from './ReminderControl';
 import { loadProgress, streakNow, habitNow, checkAchievementsNow } from '../../habits/progressStore';
 import { addDays, effectiveToday, goalFraction, goalFor, weekView } from '../../habits/progress';
 import type { Settings } from '../../store/types';
@@ -67,8 +69,13 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
   const freezeUsed = streak.frozen.has(addDays(today, -1));
   const atRisk = !streak.todayMet && streak.current > 0 && new Date(now).getHours() >= AT_RISK_HOUR;
   const fresh = Object.keys(progress.days).length === 0;
+  const [, rerender] = useState(0);
+  const reminder = loadReminder();
+  const lost = reminder.enabled ? null : lostStreakKey(progress.days, today);
+  const offer = lost !== null && reminder.promptSeenFor !== lost ? lost : null;
 
   return (
+    <>
     <button type="button" className="streak-card" data-testid="streak-card" onClick={onOpen} aria-label={`Streak ${streak.current} days. Open progress`}>
       <span className="streak-main">
         <FlameIcon lit={streak.todayMet} />
@@ -118,5 +125,7 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
         </span>
       )}
     </button>
+    {offer && <ReminderOffer lostKey={offer} onDone={() => rerender((n) => n + 1)} />}
+    </>
   );
 }

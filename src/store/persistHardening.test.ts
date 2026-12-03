@@ -370,6 +370,7 @@ const REAL_SHAPE: Record<string, string> = {
 
 /** Keys deliberately left out of a backup, each with the reason. */
 const NOT_BACKED_UP: Record<string, string> = {
+  'bjtrainer.reminder.v1': 'the nightly reminder: tied to this phone’s push subscription, which a restore on another device could not carry',
   'bjtrainer.diagnostics.v1':
     'the diagnostic log: transient, capped, and the one store that carries cabin speech and Bluetooth device names -- it must not ride along in a file the user may hand to someone',
   'bjtrainer.diagnostics.dropped.v1': 'a counter belonging to the diagnostic buffer above',

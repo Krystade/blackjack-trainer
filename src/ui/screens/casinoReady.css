@@ -6,11 +6,11 @@
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--surface-2, rgba(127, 127, 127, 0.08));
-  font-size: 0.9rem;
+  background: var(--raised);
+  font-size: var(--fs-md);
 }
-.casino-verdict-mark { font-size: 1rem; color: var(--muted, inherit); }
+.casino-verdict-mark { font-size: var(--fs-md); color: var(--ink-dim); }
 .casino-verdict[data-ready='true'] .casino-verdict-mark,
 .casino-verdict[data-ready='true'] .casino-verdict-title { color: var(--accent); }
 .casino-verdict-title { font-weight: 600; }
-.casino-verdict-detail { flex-basis: 100%; padding-left: 22px; color: var(--muted, inherit); font-size: 0.82rem; }
+.casino-verdict-detail { flex-basis: 100%; padding-left: 22px; color: var(--ink-dim); font-size: var(--fs-sm); }

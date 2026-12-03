@@ -2,6 +2,7 @@ import type { Settings } from '../../store/types';
 import { GOALS, type GoalLevel } from '../../habits/progress';
 import { CollapsibleSection } from './CollapsibleSection';
 import './habitGoalSettings.css';
+import { ReminderControl } from './ReminderControl';
 
 const LEVELS: { id: GoalLevel; name: string }[] = [
   { id: 'easy', name: 'Easy' },
@@ -40,6 +41,7 @@ export function HabitGoalSettings({ settings, onChange }: { settings: Settings; 
         A day counts once either is reached, from any mix of drills, Play and Drive. Active time stops
         when a minute goes by with no answer. A change applies from the next answer; days already met stay met.
       </div>
+      <ReminderControl />
     </CollapsibleSection>
   );
 }

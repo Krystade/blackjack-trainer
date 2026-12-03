@@ -404,3 +404,45 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(respond(event, url));
 });
+
+/*
+ * Owner 2026-11-30 (note 4): the nightly streak reminder. The worker sends an
+ * empty push only when today's goal is not met; the words come from the state
+ * the app left in Cache Storage (src/platform/reminder.ts).
+ */
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let st = null;
+      try {
+        const c = await caches.open('bjtrainer-reminder');
+        const r = await c.match('reminder-state.json');
+        st = r ? await r.json() : null;
+      } catch {
+        st = null;
+      }
+      const streak = st && typeof st.streak === 'number' ? st.streak : 0;
+      const freezes = st && typeof st.freezes === 'number' ? st.freezes : 0;
+      let title = 'Today’s goal isn’t done';
+      let body = 'A few minutes of drills keeps the habit going.';
+      if (streak > 0) {
+        title = `Keep your ${streak}-day streak`;
+        body = freezes > 0
+          ? `Today’s goal isn’t met. A freeze would cover it, but a few minutes keeps the freeze for later.`
+          : `Today’s goal isn’t met yet. A few minutes keeps it alive.`;
+      }
+      await self.registration.showNotification(title, { body, tag: 'streak-reminder', icon: 'icon-192.png', badge: 'icon-192.png' });
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of all) if ('focus' in c) return c.focus();
+      return self.clients.openWindow(self.registration.scope);
+    })(),
+  );
+});

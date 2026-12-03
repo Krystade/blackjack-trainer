@@ -1,4 +1,5 @@
 import { quarantineRaw } from '../store/quarantine';
+import { syncReminder } from '../platform/reminder';
 import type { Stats } from '../store/types';
 import { getStorage, loadSettings, loadStats, setStatsSaveObserver } from '../store/persist';
 import { loadCasinoLog } from '../store/casinoLog';
@@ -108,6 +109,7 @@ function saveProgress(p: ProgressState): void {
   } catch {
     /* full storage: the habit record is the least of it */
   }
+  syncReminder(p);
 }
 
 export function currentGoal(): DailyGoal {

@@ -23,14 +23,17 @@ export function LadderCard({
   onStart: (t: StartTarget & Pick<NextStep, 'reviewCells' | 'reviewIndexes'>) => void;
 }) {
   const { step, rungs, current } = ladder;
-  const verdict = casinoVerdict(rungs);
+  // A brand-new player has nothing to judge yet; Start stays above the fold.
+  const verdict = rungs.some((r) => r.passed) ? casinoVerdict(rungs) : null;
   return (
     <section className="next-step" aria-label="Next step" data-step={step.kind} data-card={step.card}>
+      {verdict && (
       <p className="casino-verdict" data-ready={verdict.ready ? 'true' : 'false'}>
         <span className="casino-verdict-mark" aria-hidden="true">{verdict.ready ? '♠' : '○'}</span>
         <span className="casino-verdict-title">{verdict.title}</span>
         <span className="casino-verdict-detail">{verdict.detail}</span>
       </p>
+      )}
       <span className="readiness-label">Next step</span>
       <div className="next-step-head">
         <div className="next-step-text">
