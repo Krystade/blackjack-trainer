@@ -136,3 +136,22 @@ test('with every rung done, the card rotates to the stalest skill', async ({ pag
   await expect(card(page)).toContainText('Keep it fresh: Deck estimation');
   await expect(startBtn(page)).toHaveAttribute('data-launch', 'deckest');
 });
+
+test('note 5: Home says Casino-ready only when all seven steps pass', async ({ page }) => {
+  await seed(page, RUNG_STATS[4]!);
+  await page.goto('/?e2e=1');
+  const v = card(page).locator('.casino-verdict');
+  await expect(v).toHaveAttribute('data-ready', 'false');
+  await expect(v.locator('.casino-verdict-title')).toHaveText('Not casino-ready: 3 of 7');
+  await page.evaluate(() => localStorage.clear());
+});
+
+test('note 5: all seven passed reads Casino-ready', async ({ page }) => {
+  await seed(page, RUNG_STATS[8]!);
+  await page.goto('/?e2e=1');
+  const v = card(page).locator('.casino-verdict');
+  await expect(v).toHaveAttribute('data-ready', 'true');
+  await expect(v.locator('.casino-verdict-title')).toHaveText('Casino-ready');
+  await v.screenshot({ path: process.env.TEMP + '/verdict-ready.png' }).catch(() => {});
+  await card(page).screenshot({ path: process.env.TEMP + '/verdict-card.png' }).catch(() => {});
+});

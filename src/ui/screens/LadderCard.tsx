@@ -2,6 +2,8 @@ import { TermText } from '../glossary';
 import type { Ladder, NextStep, StartTarget } from './nextStep';
 import './driveButton.css';
 import './ladderSkipped.css';
+import './casinoReady.css';
+import { casinoVerdict } from './casinoReady';
 import { CATEGORY_TARGET, MIN_CATEGORY_ANSWERS, goalPct, pctDown } from './handProgress';
 
 /**
@@ -21,8 +23,14 @@ export function LadderCard({
   onStart: (t: StartTarget & Pick<NextStep, 'reviewCells' | 'reviewIndexes'>) => void;
 }) {
   const { step, rungs, current } = ladder;
+  const verdict = casinoVerdict(rungs);
   return (
     <section className="next-step" aria-label="Next step" data-step={step.kind} data-card={step.card}>
+      <p className="casino-verdict" data-ready={verdict.ready ? 'true' : 'false'}>
+        <span className="casino-verdict-mark" aria-hidden="true">{verdict.ready ? '♠' : '○'}</span>
+        <span className="casino-verdict-title">{verdict.title}</span>
+        <span className="casino-verdict-detail">{verdict.detail}</span>
+      </p>
       <span className="readiness-label">Next step</span>
       <div className="next-step-head">
         <div className="next-step-text">
