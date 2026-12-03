@@ -54,9 +54,11 @@ const Stats = lazyScreen('stats', () => import('./screens/Stats').then((m) => m.
 // Play: the table, its game engine glue and the side-bet tables it plays.
 const Table = lazyScreen('table', () => import('./screens/Table').then((m) => m.Table));
 const Progress = lazyScreen('progress', () => import('./screens/Progress').then((m) => m.Progress));
+// Note 5B: the pre-trip check.
+const PreTripCheck = lazyScreen('pretrip', () => import('./screens/PreTripCheck').then((m) => m.PreTripCheck));
 
 /** The screens above that are their own chunk (navigate opens them in a transition). */
-const LAZY_SCREENS: ReadonlySet<string> = new Set(['fieldtest', 'testkit', 'profiles', 'sidebets', 'casino', 'table', 'stats', 'progress']);
+const LAZY_SCREENS: ReadonlySet<string> = new Set(['fieldtest', 'testkit', 'profiles', 'sidebets', 'casino', 'table', 'stats', 'progress', 'pretrip']);
 // Last, so the mute seat (B1) wins the cascade over every sheet above it.
 import './muteSeat.css';
 // Wave I: shell fit at 320 and 375 (tab bar above the home indicator, Home's one-row head).
@@ -89,7 +91,8 @@ export type Screen =
   | 'testkit'
   | 'casino'
   | 'sidebets'
-  | 'progress';
+  | 'progress'
+  | 'pretrip';
 
 /** Human names for the "Back to ..." affordance. */
 const SCREEN_LABEL: Record<Screen, string> = {
@@ -105,6 +108,7 @@ const SCREEN_LABEL: Record<Screen, string> = {
   casino: 'Casino',
   sidebets: 'Side bets',
   progress: 'Progress',
+  pretrip: 'the pre-trip check',
 };
 
 /**
@@ -481,6 +485,8 @@ function App() {
         return <SideBets activeProfile={activeProfile} onNavigate={navigate} />;
       case 'progress':
         return <Progress settings={settings} onNavigate={navigate} />;
+      case 'pretrip':
+        return <PreTripCheck activeProfile={activeProfile} onBack={() => navigate('home')} />;
       case 'charts':
         // Charts reads getChart(activeProfile.rules) at render time, so unlike
         // Table it needs no remount key -- there is no long-lived Game instance

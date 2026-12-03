@@ -1,16 +1,18 @@
 .casino-verdict {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--raised);
   font-size: var(--fs-md);
 }
-.casino-verdict-mark { font-size: var(--fs-md); color: var(--ink-dim); }
+.casino-verdict-mark { grid-row: 1; grid-column: 1; font-size: var(--fs-md); color: var(--ink-dim); }
+.casino-verdict-title { grid-row: 1; grid-column: 2 / span 2; font-weight: 600; }
+.casino-verdict-detail { grid-row: 2; grid-column: 2; color: var(--ink-dim); font-size: var(--fs-sm); }
+.casino-verdict-check { grid-row: 2; grid-column: 3; min-height: 36px; padding: 6px 12px; font-size: var(--fs-sm); white-space: nowrap; }
 .casino-verdict[data-ready='true'] .casino-verdict-mark,
 .casino-verdict[data-ready='true'] .casino-verdict-title { color: var(--accent); }
-.casino-verdict-title { font-weight: 600; }
-.casino-verdict-detail { flex-basis: 100%; padding-left: 22px; color: var(--ink-dim); font-size: var(--fs-sm); }

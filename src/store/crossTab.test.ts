@@ -141,6 +141,7 @@ describe('OWNED_KEYS', () => {
    * check the claim rather than assume the omission was considered.
    */
   const NOT_SYNCED: Record<string, string> = {
+    'bjtrainer.pretrip.v1': 'append-only: each finished check re-reads the stored list before adding itself, so no tab writes a stale copy',
     'bjtrainer.reminder.v1': 'the nightly reminder switch: written only from a tap in Settings or the streak card, and the worker holds the live state',
     // Append-only diagnostic buffers. Each tab logs its own page load under
     // its own session id, and the export is explicitly a merge of buffer and

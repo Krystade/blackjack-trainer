@@ -15,8 +15,11 @@ export function LadderCard({
   ladder,
   onStart,
   drive,
+  onPreTrip,
 }: {
   ladder: Ladder;
+  /** Note 5B: open the pre-trip check. */
+  onPreTrip?: () => void;
   /** C-R3: one tap back into the last eyes-free / voice drill. */
   drive?: { label: string; onDrive: () => void };
   /** A review step carries its due cells or indexes; a rung row only its target. */
@@ -31,6 +34,11 @@ export function LadderCard({
       <p className="casino-verdict" data-ready={verdict.ready ? 'true' : 'false'}>
         <span className="casino-verdict-mark" aria-hidden="true">{verdict.ready ? '♠' : '○'}</span>
         <span className="casino-verdict-title">{verdict.title}</span>
+        {onPreTrip && (
+          <button type="button" className="u-btn casino-verdict-check" onClick={onPreTrip}>
+            Pre-trip check
+          </button>
+        )}
         <span className="casino-verdict-detail">{verdict.detail}</span>
       </p>
       )}

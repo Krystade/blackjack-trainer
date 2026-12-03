@@ -172,6 +172,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
           <LadderCard
             ladder={ladder}
             onStart={openStep}
+            onPreTrip={() => onNavigate('pretrip')}
             drive={drive ? { label: drive.label, onDrive: startDrive } : undefined}
           />
         );

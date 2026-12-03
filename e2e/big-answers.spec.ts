@@ -26,10 +26,18 @@ for (const drill of DRILLS) {
       const preset = drill.init;
       await page.addInitScript((p) => localStorage.setItem('bjtrainer.variant.v1', p), preset);
     }
-    await page.goto('/?e2e=1');
-    await page.getByRole('button', { name: 'Drills', exact: true }).click();
-    await page.getByRole('button', { name: drill.name, exact: true }).click();
-    await expect(page.locator('.action-bar-actions')).toBeVisible();
+    // An insurance question (Deviation quiz, Mixed) has no play buttons: a
+    // fresh page draws again.
+    for (let tries = 0; ; tries++) {
+      await page.goto('/?e2e=1');
+      await page.getByRole('button', { name: 'Drills', exact: true }).click();
+      await page.getByRole('button', { name: drill.name, exact: true }).click();
+      const bar = page.locator('.action-bar-actions');
+      const ins = page.getByRole('button', { name: 'Decline insurance' });
+      await expect(bar.or(ins).first()).toBeVisible();
+      if (await bar.isVisible()) break;
+      if (tries >= 8) throw new Error('only insurance questions drawn');
+    }
 
     const hit = await boxOf(page, 'Hit');
     const stand = await boxOf(page, 'Stand');
@@ -67,8 +75,14 @@ test('Rules differences: a play question answers from the bottom bar, Hit and St
   const bar = page.locator('.rules-diff-play');
   await expect(bar).toBeVisible();
   const hit = await bar.getByRole('button', { name: 'Hit', exact: true }).boundingBox();
-  const other = await bar.locator('button:not(.is-big)').first().boundingBox();
   const vh = page.viewportSize()!.height;
+  // Some questions offer only Hit and Stand: then they are the bottom row.
+  if ((await bar.locator('button:not(.is-big)').count()) === 0) {
+    expect(hit!.height).toBeGreaterThanOrEqual(64);
+    expect(hit!.y + hit!.height).toBeGreaterThan(vh - 60);
+    return;
+  }
+  const other = await bar.locator('button:not(.is-big)').first().boundingBox();
   expect(hit!.height).toBeGreaterThan(other!.height + 4);
   expect(other!.y).toBeGreaterThan(hit!.y + hit!.height - 1);
   expect(other!.y + other!.height).toBeGreaterThan(vh - 60);
