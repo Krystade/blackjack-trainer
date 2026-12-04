@@ -57,4 +57,41 @@ test('pre-trip check: Home opens it, five sections run, results and trend are ke
   await shot(page, 'results');
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.pretrip.v1') ?? '[]').length);
   expect(kept).toBe(1);
+
+  // Owner 2026-12-03: "Drill these" replays the misses with the answer shown.
+  await results.getByRole('button', { name: 'Drill these', exact: true }).click();
+  await expect(progress).toContainText('left');
+  const first = await progress.textContent();
+  await answerAny(page, screen);
+  const fb = page.getByTestId('pretrip-drill-feedback');
+  await expect(fb).toBeVisible();
+  await shot(page, 'drill-feedback');
+  await fb.getByRole('button').click();
+  await expect(fb.or(progress).or(page.getByTestId('pretrip-drill-done')).first()).toBeVisible();
+  expect(first).toMatch(/\d+ left/);
+
+  // Note 5C: the trip card, from the active profile.
+  await page.getByRole('button', { name: 'Back', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Pre-trip check', exact: true }).click();
+  await screen.getByRole('button', { name: 'Trip card', exact: true }).click();
+  const card = page.getByTestId('trip-card');
+  await expect(card).toContainText('Rules');
+  await expect(card).toContainText('Your ramp');
+  await expect(card.locator('.trip-indexes li')).toHaveCount(8);
+  await shot(page, 'trip-card');
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(fits).toBe(true);
+  await card.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(screen).toContainText('no peeking, no hints');
 });
+
+async function answerAny(page: Page, screen: ReturnType<Page['getByTestId']>) {
+  const ins = screen.getByRole('button', { name: 'Decline', exact: true });
+  if (await ins.isVisible()) return ins.click();
+  const bar = page.locator('.action-bar button.action-btn:enabled');
+  if (await bar.count()) return bar.first().click();
+  const choice = screen.locator('.pretrip-choice');
+  if (await choice.count()) return choice.first().click();
+  await page.locator('.numpad-btn', { hasText: /^1$/ }).click();
+  await page.keyboard.press('Enter');
+}

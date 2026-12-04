@@ -204,3 +204,25 @@ describe('Wrong tap undoes the combo tally', () => {
     expect(Math.abs(back.paceMs! - 2000)).toBeLessThanOrEqual(2);
   });
 });
+
+describe('the deal follows the weights (owner 2026-12-03 check)', () => {
+  it('a slow 8 + 7 is dealt far more often than an easy 10 + 5', () => {
+    let s = 7;
+    const rng = () => ((s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32);
+    const keys = ['h15:7+8', 'h15:6+9', 'h15:5+10'];
+    const stats: ComboStats = { 'h15:7+8': tally(20, 5, 2600), 'h15:6+9': tally(20, 0, 1000), 'h15:5+10': tally(20, 0, 900) };
+    const n: Record<string, number> = {};
+    for (let i = 0; i < 4000; i++) {
+      const k = comboKey(pickComposition(15, rng, stats)!)!;
+      n[k] = (n[k] ?? 0) + 1;
+    }
+    const even: Record<string, number> = {};
+    for (let i = 0; i < 4000; i++) {
+      const k = comboKey(pickComposition(15, rng, {})!)!;
+      even[k] = (even[k] ?? 0) + 1;
+    }
+    expect(keys.every((k) => k in even)).toBe(true);
+    expect(n['h15:7+8']! / even['h15:7+8']!).toBeGreaterThan(1.5);
+    expect(n['h15:5+10']!).toBeLessThan(even['h15:5+10']!);
+  });
+});

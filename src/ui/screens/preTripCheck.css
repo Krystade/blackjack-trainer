@@ -34,3 +34,18 @@
 .pretrip-trend-bar .is-miss { background: var(--bad-line); }
 .pretrip-screen .dealer-area { margin-top: auto; }
 .pretrip-screen .message-strip { margin-bottom: auto; }
+.pretrip-card-btn { min-height: 44px; }
+.pretrip-answer { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--ink-dim); }
+.pretrip-feedback[data-right='true'] .pretrip-verdict { color: var(--good); }
+.pretrip-feedback[data-right='false'] .pretrip-verdict { color: var(--bad); }
+.trip-card { display: grid; gap: var(--space-4, 1rem); padding: var(--space-3, 0.75rem) var(--space-4, 1rem); overflow-y: auto; }
+.trip-card section { display: grid; gap: 6px; }
+.trip-card p { margin: 0; font-size: var(--fs-md); }
+.trip-card-title { margin: 0; font-size: var(--fs-sm); color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.trip-card-dim { color: var(--ink-dim); }
+.trip-ramp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
+.trip-ramp li { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; background: var(--raised); font-size: var(--fs-sm); color: var(--ink-dim); }
+.trip-ramp strong { font-size: var(--fs-lg); color: var(--accent); }
+.trip-indexes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; }
+.trip-indexes li { padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-md); }
+.trip-indexes li:first-child { border-top: 0; }

@@ -24,9 +24,15 @@ import { ActionBar } from '../components/ActionBar';
 import { NumPad } from '../components/NumPad';
 import { PlayingCard } from '../components/PlayingCard';
 import { rulesShort } from './drills/summaryLine';
+import { money, tripIndexes, tripRamp, tripRulesLine } from '../../drills/tripCard';
 import './preTripCheck.css';
 
-type Phase = { kind: 'intro' } | { kind: 'run'; section: number; q: number } | { kind: 'done'; result: CheckResult };
+type Phase =
+  | { kind: 'intro' }
+  | { kind: 'run'; section: number; q: number }
+  | { kind: 'done'; result: CheckResult }
+  | { kind: 'drill'; result: CheckResult }
+  | { kind: 'card'; back: Phase };
 
 /**
  * Owner 2026-11-30 (note 5B): the pre-trip check. Five sections on the active
@@ -41,12 +47,15 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
   const [phase, setPhase] = useState<Phase>({ kind: 'intro' });
   const tallies = useRef<Record<SectionId, SectionResult>>(blank());
   const started = useRef(0);
+  /** The questions missed this run, for "Drill these" (the count is redealt in the Count drill, not here). */
+  const missed = useRef<Question[]>([]);
   const [history, setHistory] = useState<CheckResult[]>(loadPreTrip);
   const short = rulesShort(activeProfile.rules);
   const label = activeProfile.name.includes(short) ? activeProfile.name : `${activeProfile.name} (${short})`;
 
   const start = () => {
     tallies.current = blank();
+    missed.current = [];
     started.current = Date.now();
     setPhase({ kind: 'run', section: 0, q: 0 });
   };
@@ -57,7 +66,10 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
     const t = tallies.current[id];
     t.n += 1;
     if (isRight(q, a, cp)) t.right += 1;
-    else t.misses.push(q.label);
+    else {
+      t.misses.push(q.label);
+      if (q.kind !== 'count') missed.current.push(q);
+    }
     const qs = check[id];
     if (phase.q + 1 < qs.length) return setPhase({ ...phase, q: phase.q + 1 });
     t.passed = sectionPassed(id, t.n, t.right);
@@ -91,6 +103,9 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
           <button type="button" className="u-btn u-btn-primary pretrip-start" onClick={start}>
             Start
           </button>
+          <button type="button" className="u-btn pretrip-card-btn" onClick={() => setPhase({ kind: 'card', back: phase })}>
+            Trip card
+          </button>
           <Trend history={history} />
         </div>
       )}
@@ -99,8 +114,7 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
         <RunStep
           key={`${phase.section}:${phase.q}`}
           section={SECTION_ORDER[phase.section]!}
-          index={phase.q}
-          total={check[SECTION_ORDER[phase.section]!].length}
+          progress={SECTION_ORDER[phase.section] === 'count' ? '' : `${phase.q + 1} / ${check[SECTION_ORDER[phase.section]!].length}`}
           question={check[SECTION_ORDER[phase.section]!][phase.q]!}
           onAnswer={answer}
         />
@@ -115,8 +129,14 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
             setPhase({ kind: 'intro' });
           }}
           onDone={onBack}
+          onDrill={missed.current.length > 0 ? () => setPhase({ kind: 'drill', result: phase.result }) : undefined}
+          onCard={() => setPhase({ kind: 'card', back: phase })}
         />
       )}
+
+      {phase.kind === 'drill' && <MissDrill questions={missed.current} profile={cp} onDone={() => setPhase({ kind: 'done', result: phase.result })} />}
+
+      {phase.kind === 'card' && <TripCard profile={activeProfile} label={label} onBack={() => setPhase(phase.back)} />}
     </div>
   );
 }
@@ -125,11 +145,11 @@ function blank(): Record<SectionId, SectionResult> {
   return Object.fromEntries(SECTION_ORDER.map((id) => [id, { n: 0, right: 0, passed: false, misses: [] }])) as unknown as Record<SectionId, SectionResult>;
 }
 
-function RunStep({ section, index, total, question: q, onAnswer }: { section: SectionId; index: number; total: number; question: Question; onAnswer: (q: Question, a: string | number | boolean) => void }) {
+function RunStep({ section, title, progress, question: q, onAnswer }: { section: SectionId | 'drill'; title?: string; progress: string; question: Question; onAnswer: (q: Question, a: string | number | boolean) => void }) {
   const head = (
     <p className="pretrip-progress" data-testid="pretrip-progress" data-section={section}>
-      <span>{SECTION_LABEL[section]}</span>
-      <span>{section === 'count' ? '' : `${index + 1} / ${total}`}</span>
+      <span>{title ?? (section === 'drill' ? '' : SECTION_LABEL[section])}</span>
+      <span>{progress}</span>
     </p>
   );
   if (q.kind === 'count') return <>{head}<CountStep q={q} onAnswer={(v) => onAnswer(q, v)} /></>;
@@ -239,7 +259,7 @@ function CountStep({ q, onAnswer }: { q: Extract<Question, { kind: 'count' }>; o
   return <NumPad label="Running count" onSubmit={onAnswer} />;
 }
 
-function Results({ result, history, onRetake, onDone }: { result: CheckResult; history: CheckResult[]; onRetake: () => void; onDone: () => void }) {
+function Results({ result, history, onRetake, onDone, onDrill, onCard }: { result: CheckResult; history: CheckResult[]; onRetake: () => void; onDone: () => void; onDrill?: () => void; onCard: () => void }) {
   const misses = SECTION_ORDER.flatMap((id) => (result.sections[id]?.passed ? [] : result.sections[id]?.misses ?? []));
   return (
     <div className="pretrip-results" data-testid="pretrip-results" data-passed={result.passed ? 'true' : 'false'}>
@@ -270,13 +290,21 @@ function Results({ result, history, onRetake, onDone }: { result: CheckResult; h
         </ul>
       )}
       <div className="pretrip-actions">
-        <button type="button" className="u-btn u-btn-primary" onClick={onRetake}>
+        {onDrill && (
+          <button type="button" className="u-btn u-btn-primary" onClick={onDrill}>
+            Drill these
+          </button>
+        )}
+        <button type="button" className={onDrill ? 'u-btn' : 'u-btn u-btn-primary'} onClick={onRetake}>
           Retake
         </button>
         <button type="button" className="u-btn" onClick={onDone}>
           Done
         </button>
       </div>
+      <button type="button" className="u-btn pretrip-card-btn" onClick={onCard}>
+        Trip card
+      </button>
       <Trend history={history} />
     </div>
   );
@@ -309,3 +337,103 @@ function Trend({ history }: { history: CheckResult[] }) {
   );
 }
 
+
+/**
+ * Owner 2026-12-03: "Drill these". The run's misses again, now with the answer
+ * after each one; a miss goes back to the end of the queue until every one is
+ * answered right once.
+ */
+function MissDrill({ questions, profile, onDone }: { questions: Question[]; profile: CheckProfile; onDone: () => void }) {
+  const [queue, setQueue] = useState<Question[]>(questions);
+  const [shown, setShown] = useState<{ q: Question; right: boolean } | null>(null);
+  const [n, setN] = useState(0);
+  const q = queue[0];
+  if (!q) {
+    return (
+      <div className="pretrip-results" data-testid="pretrip-drill-done">
+        <p className="pretrip-verdict">All {questions.length} right</p>
+        <div className="pretrip-actions">
+          <button type="button" className="u-btn u-btn-primary" onClick={onDone}>
+            Back to results
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (shown) {
+    const next = () => {
+      setQueue(([head, ...rest]) => (shown.right ? rest : [...rest, head!]));
+      setShown(null);
+      setN((x) => x + 1);
+    };
+    return (
+      <div className="pretrip-prompt pretrip-feedback" data-testid="pretrip-drill-feedback" data-right={shown.right ? 'true' : 'false'}>
+        <p className="pretrip-verdict">{shown.right ? 'Right' : 'Not quite'}</p>
+        <p className="pretrip-answer">{shown.q.label}</p>
+        <button type="button" className="u-btn u-btn-primary pretrip-start" onClick={next}>
+          {queue.length === 1 && shown.right ? 'Finish' : 'Next'}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <RunStep
+      key={n}
+      section="drill"
+      title="Drill these"
+      progress={`${queue.length} left`}
+      question={q}
+      onAnswer={(qq, a) => setShown({ q: qq, right: isRight(qq, a, profile) })}
+    />
+  );
+}
+
+/** Owner 2026-12-03 (note 5C): the trip card, from the active profile. Works offline like the rest of the app. */
+function TripCard({ profile, label, onBack }: { profile: Profile; label: string; onBack: () => void }) {
+  const rules = strategyRulesFor(profile);
+  const unit = money(profile.unitDollars);
+  const bankroll = money(profile.bankrollStart);
+  const exit = profile.wongExitTc ?? -2;
+  return (
+    <div className="trip-card" data-testid="trip-card">
+      <p className="pretrip-sub">{label}</p>
+      <section>
+        <h3 className="trip-card-title">Rules</h3>
+        <p>{tripRulesLine(profile.rules)}</p>
+      </section>
+      <section>
+        <h3 className="trip-card-title">Your ramp</h3>
+        <ul className="trip-ramp">
+          {tripRamp(profile.spread).map((r) => (
+            <li key={r.tc}>
+              <span>{r.tc}</span>
+              <strong>{r.units}u</strong>
+            </li>
+          ))}
+        </ul>
+        <p className="trip-card-dim">
+          {unit ? `Unit ${unit} · ` : ''}walk at TC {signedNum(exit)}
+        </p>
+      </section>
+      <section>
+        <h3 className="trip-card-title">Top indexes</h3>
+        <ul className="trip-indexes">
+          {tripIndexes(rules).map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </section>
+      {bankroll && (
+        <section>
+          <h3 className="trip-card-title">Bankroll</h3>
+          <p>{bankroll}</p>
+        </section>
+      )}
+      <div className="pretrip-actions">
+        <button type="button" className="u-btn" onClick={onBack}>
+          Back
+        </button>
+      </div>
+    </div>
+  );
+}
