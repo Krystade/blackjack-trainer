@@ -1,20 +1,145 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Content must not run under the iPhone status bar.
+ * Content must not run under the iPhone status bar, and the page must not be
+ * DRAWN under it at all.
  *
- * The PWA work set `viewport-fit=cover` and a `black-translucent` status bar,
- * which is what makes `env(safe-area-inset-*)` report real values -- and also
- * what lets the web view extend UNDER the clock. Nothing reserved that space,
- * so on an installed iPhone every screen's top bar sat beneath the status
- * bar: the operator's screenshot shows "Back to Home" with the time printed
- * through it.
+ * History: the PWA work set `viewport-fit=cover` and a `black-translucent`
+ * status bar, which let the web view extend UNDER the clock; nothing reserved
+ * that space, so the operator's screenshot showed "Back to Home" with the time
+ * printed through it. The `--safe-top` reservation below fixed that.
+ *
+ * 2026-12-08: iOS 26 frosts the top ~92px of any page drawn under the status
+ * bar, so the installed app's header was always blurred, reservation or not
+ * (solid and sticky headers did not help on the phone). index.html therefore
+ * declares NO status-bar style: the page starts below an opaque bar painted in
+ * theme-color, and env(safe-area-inset-top) is 0 in portrait. The first block
+ * pins that down; the inset specs after it still prove the reservation works
+ * should any device or mode report a top inset again.
  *
  * `env()` cannot be simulated from a test, which is exactly why the CSS reads
  * it once into `--safe-top`. These specs override that variable with a real
  * iPhone inset (47px on a 13 mini) and assert content actually moves -- so
  * the rule is verified rather than eyeballed.
  */
+
+const STATUS_BAR_META = 'apple-mobile-web-app-status-bar-style';
+
+/** The status-bar style the document declares, or null when it declares none. */
+async function statusBarStyle(page: import('@playwright/test').Page): Promise<string | null> {
+  return page.evaluate(
+    (name) => document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? null,
+    STATUS_BAR_META,
+  );
+}
+
+/** A status-bar meta in markup, ignoring HTML comments (index.html explains the omission in one). */
+function declaresStatusBarStyle(html: string): boolean {
+  return new RegExp(`<meta[^>]*${STATUS_BAR_META}`, 'i').test(html.replace(/<!--[\s\S]*?-->/g, ''));
+}
+
+/** Top of the highest text on the page, in CSS px from the top of the viewport. */
+async function topmostText(page: import('@playwright/test').Page): Promise<number> {
+  return page.evaluate(() => {
+    let min = Infinity;
+    for (const el of document.querySelectorAll('body *')) {
+      for (const node of el.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.textContent!.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const r = range.getBoundingClientRect();
+        if (r.height > 0) min = Math.min(min, r.top);
+      }
+    }
+    return min;
+  });
+}
+
+/** theme-color and the body background, both as rgb() strings. */
+async function themeColorAndBackground(page: import('@playwright/test').Page): Promise<{ meta: string; bg: string }> {
+  return page.evaluate(() => {
+    const n = parseInt(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')!.slice(1), 16);
+    return {
+      meta: `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`,
+      bg: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+}
+
+test.describe('no translucent status bar (iOS 26 top blur)', () => {
+  test.use({ viewport: { width: 375, height: 762 } });
+
+  test('index.html declares no status-bar style and keeps viewport-fit=cover', async ({ page }) => {
+    // The served source, so a tag added anywhere in the markup is caught even
+    // if something later removed it from the live DOM.
+    const html = await (await page.request.get('/')).text();
+    expect(declaresStatusBarStyle(html), 'index.html declares a status-bar style again').toBe(false);
+
+    await page.goto('/?e2e=1');
+    expect(await statusBarStyle(page)).toBeNull();
+    // Still needed: the tab bar pads by env(safe-area-inset-bottom).
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
+  });
+
+  test('the tag checks are discriminating: a translucent tag is seen in markup and in the DOM', async ({ page }) => {
+    const tag = `<meta name="${STATUS_BAR_META}" content="black-translucent" />`;
+    expect(declaresStatusBarStyle(`<head>${tag}</head>`)).toBe(true);
+    expect(declaresStatusBarStyle(`<head><!-- ${tag} --></head>`)).toBe(false);
+    await page.goto('/?e2e=1');
+    await page.evaluate((t) => document.head.insertAdjacentHTML('beforeend', t), tag);
+    expect(await statusBarStyle(page)).toBe('black-translucent');
+  });
+
+  // With the page below the bar, the real top inset is 0: every header starts
+  // at the top of the page with no phantom band reserved above it (a
+  // hard-coded inset would show up here as a gap), and nothing is cut off.
+  for (const [tab, root] of [
+    ['Home', '.home-screen'],
+    ['Play', '.table-screen'],
+    ['Charts', '.charts-screen'],
+    ['Settings', '.settings-screen'],
+  ] as const) {
+    test(`${tab}: header sits at the top of the page, clear of it, no reserved band`, async ({ page }) => {
+      await page.goto('/?e2e=1');
+      await page.getByRole('button', { name: tab, exact: true }).first().click();
+      await expect(page.locator(root)).toBeVisible();
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingTop)).toBe('0px');
+      const top = await topmostText(page);
+      expect(top, 'header text is cut off at the top of the page').toBeGreaterThanOrEqual(0);
+      expect(top, 'a band is reserved above the header').toBeLessThan(40);
+    });
+  }
+
+  test('the header check is discriminating: a hard-coded top inset is caught', async ({ page }) => {
+    await page.goto('/?e2e=1');
+    await page.getByRole('button', { name: 'Charts', exact: true }).first().click();
+    await expect(page.locator('.charts-screen')).toBeVisible();
+    await page.addStyleTag({ content: ':root { --safe-top: 47px; }' });
+    expect(await topmostText(page)).toBeGreaterThanOrEqual(40);
+  });
+
+  // The opaque bar is painted in theme-color, so it must be the page's own
+  // background on every theme (the pre-paint script and applyTheme both set it).
+  for (const theme of ['midnight-felt', 'bone-ink', 'amoled-night', 'slate-copper']) {
+    test(`${theme}: theme-color is the page background`, async ({ page }) => {
+      await page.addInitScript(
+        (t) => localStorage.setItem('bjtrainer.settings.v1', JSON.stringify({ version: 1, theme: t })),
+        theme,
+      );
+      await page.goto('/?e2e=1');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const { meta, bg } = await themeColorAndBackground(page);
+      expect(meta).toBe(bg);
+    });
+  }
+
+  test('the theme-color check is discriminating: a page background that drifts is caught', async ({ page }) => {
+    await page.goto('/?e2e=1');
+    await page.addStyleTag({ content: 'body { background: rgb(1, 2, 3) !important; }' });
+    const { meta, bg } = await themeColorAndBackground(page);
+    expect(meta).not.toBe(bg);
+  });
+});
 
 const INSET = 47;
 

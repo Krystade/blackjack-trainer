@@ -35,13 +35,20 @@
       })();
     </script>
 
-    <!-- iOS ignores most of the manifest, so the standalone launch, the
-         status-bar treatment and the home-screen icon are declared again
-         here. black-translucent lets the felt run under the status bar,
-         which is why the safe-area padding above matters. -->
+    <!-- iOS ignores most of the manifest, so the standalone launch and the
+         home-screen icon are declared again here.
+         NO STATUS-BAR-STYLE META, ON PURPOSE (2026-12-08). The old
+         translucent style drew the page under the status bar, and iOS 26
+         frosts the top ~92px of any page drawn there, so the installed app's
+         header was always blurred; solid or sticky headers do not stop it
+         (proven on the Session Board 2026-12-07; github.com/rexdotsh/ios-pwa-top-blur).
+         With no style tag the page starts below an opaque status bar painted
+         in theme-color (kept in step with the theme above), and
+         env(safe-area-inset-top) is 0 in portrait. e2e/safe-area.spec.ts
+         fails if the tag comes back. An installed icon keeps its old mode
+         until it is deleted and re-added to the Home Screen. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Card Counter" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 

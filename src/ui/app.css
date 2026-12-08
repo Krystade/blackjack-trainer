@@ -4773,7 +4773,10 @@ body[data-screen='fieldtest'] .fieldtest-topbar {
    two agree (every browser tab, and the headless suite, which never runs
    standalone), and minus the top inset in the installed app. Pinned bars are
    moved down by it instead of re-anchored, so if a future iOS fixes the
-   viewport the correction quietly becomes zero. */
+   viewport the correction quietly becomes zero.
+   2026-12-08: the black-translucent style is gone from index.html, so the
+   page no longer draws under the status bar; if WebKit then agrees on svh and
+   vh, --vp-gap is simply 0. */
 :root {
   --app-h: 100svh;
   --vp-gap: 0px;

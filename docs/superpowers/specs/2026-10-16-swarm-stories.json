@@ -669,7 +669,8 @@
      "shots/006-home-bone-after-reload.png"
     ],
     "likelyFile": "index.html (meta apple-mobile-web-app-status-bar-style, theme-color), src/ui/theme.ts applyTheme",
-    "suggestedFix": "Check on the 13 mini. If confirmed, give Bone a darker top band behind the status bar (status-bar style can't change at runtime once installed). Also update meta theme-color in applyTheme per theme."
+    "suggestedFix": "Check on the 13 mini. If confirmed, give Bone a darker top band behind the status bar (status-bar style can't change at runtime once installed). Also update meta theme-color in applyTheme per theme.",
+    "resolution": "2026-12-08: the black-translucent status-bar style was removed from index.html (iOS 26 frosted the top ~92px of every page drawn under the status bar). The page now starts below an opaque status bar painted in theme-color, which applyTheme and the pre-paint script in index.html set per theme (clock legibility on Bone & Ink still wants one look on the phone). e2e/safe-area.spec.ts guards the tag's absence and the theme-color match."
    },
    {
     "severity": "low",

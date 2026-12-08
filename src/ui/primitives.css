@@ -279,6 +279,11 @@ body:has(.fieldtest-running) .fieldtest-screen {
  * `--safe-top` to a real inset and assert content actually moves. env()
  * itself cannot be simulated from a test, so a rule written directly against
  * it could only ever be eyeballed.
+ *
+ * 2026-12-08: index.html no longer sets a status-bar style (iOS 26 blurred the
+ * top of any page drawn under the bar), so the page now starts BELOW an opaque
+ * bar and the top inset is 0 in portrait. These rules stay, inert, for any
+ * device or mode that still reports a top inset.
  */
 :root {
   /* Owner 2026-11-06: a little air below the status bar on a notched phone
