@@ -298,6 +298,13 @@ body:has(.fieldtest-running) .fieldtest-screen {
      44px mute strip on top of it (`--mute-h`); D3 (bc05bc0) seated the disc in
      each screen's top bar instead, and the strip is gone. */
   --chrome-top: var(--safe-top);
+  /* THE TOP EDGE OF EVERY SCREEN IS THE PAGE BACKGROUND (2026-12-08). iOS now
+     paints the status bar opaque in theme-color, which is --bg, so anything
+     at y=0 in another shade shows as a step under the clock. Top bars start
+     at --bg and settle into their own --bg-sunken; the top glows on Home and
+     Drills fade in from --bg. e2e/safe-area.spec.ts samples the top row. */
+  --topbar-fill: linear-gradient(to bottom, var(--bg), var(--bg-sunken));
+  --top-fade: linear-gradient(to bottom, var(--bg), transparent 4rem);
 }
 
 /* Reserve the status-bar inset above every screen, once, here. Screens

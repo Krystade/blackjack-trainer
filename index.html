@@ -53,8 +53,35 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
     <title>Card Counter</title>
+    <!-- THE STATUS-BAR STRIP (2026-12-08). Dropping the translucent style was
+         not enough: iOS 26 still frosts the top of the page unless a fixed or
+         sticky element covers the top centre (hit-tested 4px down), spans at
+         least 90% of the width, is visible and declares a background colour.
+         WebKit then paints the status bar in that element's background-color
+         and hides the blur. This strip is that element: 11px (over 10px, so the
+         colour is read from CSS, not sampled), on top of everything, ignoring
+         touches, and background-clip:text so it paints nothing itself. Its
+         colour is --bg, which is also the top edge of every screen (see
+         --topbar-fill / --top-fade in primitives.css). It is in the HTML so it
+         exists on the first paint. Recipe: github.com/rexdotsh/ios-pwa-top-blur
+         (zenn); e2e/safe-area.spec.ts fails if it goes. -->
+    <style>
+      .status-strip {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 11px;
+        z-index: 2147483647;
+        pointer-events: none;
+        background-color: var(--bg, #0d2318);
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+    </style>
   </head>
   <body>
+    <div class="status-strip" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

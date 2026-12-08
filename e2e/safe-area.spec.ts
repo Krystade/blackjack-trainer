@@ -66,6 +66,43 @@ async function themeColorAndBackground(page: import('@playwright/test').Page): P
   });
 }
 
+/**
+ * WebKit's choice of the top edge (github.com/rexdotsh/ios-pwa-top-blur,
+ * "WebKit's rules" 3-8): hit-test the top centre 4px down ignoring
+ * pointer-events, walk up to the first fixed or sticky box, and accept it if
+ * it spans >= 90% of (viewport - 8px), is more than 10px tall, visible and
+ * declares a background colour. That colour is what iOS paints behind the
+ * status bar; with no candidate iOS 26 frosts the top of the page instead.
+ */
+async function topEdgeCandidate(
+  page: import('@playwright/test').Page,
+): Promise<{ who: string; color: string } | null> {
+  return page.evaluate(() => {
+    const off = document.createElement('style');
+    off.textContent = '* { pointer-events: auto !important; }';
+    document.head.append(off);
+    const vw = document.documentElement.clientWidth;
+    let el = document.elementFromPoint(vw / 2, 4);
+    off.remove();
+    for (; el && el !== document.documentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+      const r = el.getBoundingClientRect();
+      const ok =
+        r.top <= 4 &&
+        r.width >= 0.9 * (vw - 8) &&
+        r.height > 10 &&
+        cs.visibility === 'visible' &&
+        Number(cs.opacity) >= 0.1 &&
+        cs.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+        cs.backdropFilter === 'none';
+      if (!ok) return null; // the first fixed/sticky box ends the walk either way
+      return { who: el.className || el.tagName, color: cs.backgroundColor };
+    }
+    return null;
+  });
+}
+
 test.describe('no translucent status bar (iOS 26 top blur)', () => {
   test.use({ viewport: { width: 375, height: 762 } });
 
@@ -132,6 +169,35 @@ test.describe('no translucent status bar (iOS 26 top blur)', () => {
       expect(meta).toBe(bg);
     });
   }
+
+  // The blur only goes when WebKit finds a top edge (removing the tag was not
+  // enough on the phone, 2026-12-08). Every tab, every theme: the edge exists
+  // and its colour is the page background. (That the top row of every screen
+  // is that colour too, so there is no step, is checked on rendered pixels.)
+  for (const theme of ['midnight-felt', 'bone-ink', 'amoled-night', 'slate-copper']) {
+    test(`${theme}: every tab gives iOS a top edge in the page colour`, async ({ page }) => {
+      await page.addInitScript(
+        (t) => localStorage.setItem('bjtrainer.settings.v1', JSON.stringify({ version: 1, theme: t })),
+        theme,
+      );
+      // A fresh load per tab: Play hides the tab bar.
+      for (const tab of ['Home', 'Play', 'Drills', 'Charts', 'You', 'Casino', 'Settings']) {
+        await page.goto('/?e2e=1');
+        await page.getByRole('button', { name: tab, exact: true }).first().click();
+        const edge = await topEdgeCandidate(page);
+        const { bg } = await themeColorAndBackground(page);
+        expect(edge, `${tab}: no top edge, so iOS 26 blurs the header`).not.toBeNull();
+        expect(edge!.color, `${tab}: status bar colour`).toBe(bg);
+      }
+    });
+  }
+
+  test('the top-edge check is discriminating: without the strip Home has no edge', async ({ page }) => {
+    await page.goto('/?e2e=1');
+    await expect(page.locator('.status-strip')).toHaveCount(1);
+    await page.evaluate(() => document.querySelector('.status-strip')!.remove());
+    expect(await topEdgeCandidate(page)).toBeNull();
+  });
 
   test('the theme-color check is discriminating: a page background that drifts is caught', async ({ page }) => {
     await page.goto('/?e2e=1');
