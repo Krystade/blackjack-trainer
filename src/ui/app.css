@@ -1311,13 +1311,18 @@ button {
 
 .quiz-index-select {
   min-height: 48px;
-  min-width: 12rem;
+  /* A native select is as wide as its longest option; at 16px that pushed it
+     onto a line of its own under "Index". Fixed width that may shrink keeps
+     it beside the label. */
+  width: 15rem;
+  min-width: 0;
   max-width: 100%;
+  flex: 0 1 auto;
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   padding: 0 0.5rem;
 }
 
@@ -1897,7 +1902,7 @@ button {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   padding: 0 0.5rem;
 }
 
@@ -2107,7 +2112,7 @@ button {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   padding: 0 0.6rem;
 }
 
@@ -2203,7 +2208,7 @@ button {
   background: var(--surface);
   color: var(--ink);
   font-family: monospace;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   padding: 0.6rem;
   resize: vertical;
 }
@@ -2233,7 +2238,7 @@ button {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   padding: 0 0.6rem;
 }
 
@@ -4105,7 +4110,7 @@ details.stats-section > summary::after {
   box-sizing: border-box;
   padding: 6px 8px;
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);

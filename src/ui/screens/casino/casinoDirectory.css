@@ -272,7 +272,7 @@
   width: 100%;
   box-sizing: border-box;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md); /* >= 16px or iOS zooms the page on focus */
 }
 
 /* ---------- Review S1: a figure with its interval and what it is ---------- */
