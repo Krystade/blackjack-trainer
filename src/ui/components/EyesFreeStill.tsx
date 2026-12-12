@@ -7,7 +7,7 @@ import './eyesFreeStill.css';
  * that changes -- just this card over every screen, and one button (for when
  * parked) that turns eyes-free off and gives the screen back.
  *
- * Off under `?e2e=1` unless a spec opts in with localStorage
+ * Off under automation (`?e2e=1` or navigator.webdriver) unless a spec opts in with localStorage
  * `e2e.eyesFreeStill = '1'`: the audio specs drive the drill underneath, and
  * a card intercepting their taps would test the card, not the drill.
  */
@@ -35,7 +35,9 @@ export function EyesFreeStill() {
 
 function enabledHere(): boolean {
   if (typeof window === 'undefined') return false;
-  if (!window.location.search.includes('e2e=1')) return true;
+  // Any automated browser (navigator.webdriver), not only ?e2e=1: the audio
+  // and offline projects run without the flag. A real phone never sets it.
+  if (!window.location.search.includes('e2e=1') && !navigator.webdriver) return true;
   try {
     return window.localStorage.getItem('e2e.eyesFreeStill') === '1';
   } catch {
