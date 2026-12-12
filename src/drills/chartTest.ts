@@ -2,13 +2,15 @@ import { getChart } from '../engine/charts';
 import type { Action } from '../engine/deviations';
 import type { GradedEvent } from '../engine/grade';
 import type { RuleSet } from '../engine/ruleset';
-import { applyEvents } from '../store/stats';
+import { applyEvents, tallyCellIdFor } from '../store/stats';
 import { loadStats, saveStats } from '../store/persist';
+import { recordMisclick } from '../store/undoEvent';
+import type { CellTally } from '../store/cellStats';
 import { PAINT_SECTIONS, PAINT_UPCARDS, cellIdAt } from './cellSelection';
 import type { PaintRow, PaintSection } from './cellSelection';
 import { actionAt, familyOf } from './chartFamily';
 import { cellCategory, loadFlashSr, saveFlashSr } from './gradeAnswer';
-import { reviewCard, SCREEN_CHANNEL } from './spacedRepetition';
+import { restoreSrCard, reviewCard, SCREEN_CHANNEL, type SrCard } from './spacedRepetition';
 
 /**
  * F12 (W2-21, D3): Charts "Test me" -- a blank chart for the active profile's
@@ -129,17 +131,53 @@ export function chartTestEvents(result: ChartTestResult, now: number): GradedEve
     }));
 }
 
+/** What one graded table wrote, so an undo can take all of it back (spec 2026-12-12 §7). */
+export interface ChartTestRecord {
+  events: GradedEvent[];
+  /** Each missed cell's flashcard before the check (undefined = never reviewed). */
+  prev: Record<string, SrCard | undefined>;
+  /** Each event's B3 chart cell before the check, in event order. */
+  cellBefore: (CellTally | null)[];
+}
+
 /**
  * Write a graded table: each miss is a wrong review of its flashcard (box 0,
  * due now) and a wrong answer in Stats. Correct cells are not written at all.
- * One load and one save per store. Returns the events written.
+ * One load and one save per store. Returns what was written.
  */
-export function recordChartTest(result: ChartTestResult, now: number): GradedEvent[] {
+export function recordChartTest(result: ChartTestResult, now: number): ChartTestRecord {
   const events = chartTestEvents(result, now);
-  if (events.length === 0) return events;
-  const deck = { ...loadFlashSr() };
-  for (const id of result.misses) deck[id] = reviewCard(deck[id], false, now, { channel: SCREEN_CHANNEL });
+  const record: ChartTestRecord = { events, prev: {}, cellBefore: [] };
+  if (events.length === 0) return record;
+  const stored = loadFlashSr();
+  const deck = { ...stored };
+  for (const id of result.misses) {
+    record.prev[id] = stored[id];
+    deck[id] = reviewCard(deck[id], false, now, { channel: SCREEN_CHANNEL });
+  }
   saveFlashSr(deck);
-  saveStats(applyEvents(loadStats(), events));
-  return events;
+  const before = loadStats();
+  record.cellBefore = events.map((e) => {
+    const cellId = tallyCellIdFor(e);
+    return cellId === null ? null : (before.cellStats?.[cellId] ?? null);
+  });
+  saveStats(applyEvents(before, events));
+  return record;
+}
+
+/**
+ * The table's undo: every missed card goes back as it was and every event
+ * leaves Stats (each withdrawn miss counts a misclick, as a Wrong tap does).
+ * The stored deck is re-read so only the table's cells change.
+ */
+export function undoChartTest(record: ChartTestRecord): void {
+  if (record.events.length === 0) return;
+  let deck = loadFlashSr();
+  for (const [id, prev] of Object.entries(record.prev)) deck = restoreSrCard(deck, id, prev);
+  saveFlashSr(deck);
+  let stats = loadStats();
+  for (let i = record.events.length - 1; i >= 0; i -= 1) {
+    stats = recordMisclick(stats, record.events[i]!, record.cellBefore[i]);
+  }
+  saveStats(stats);
 }

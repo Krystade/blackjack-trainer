@@ -29,7 +29,7 @@ import { quizCtxFor } from './deviationQuiz';
 import type { IndexTestItem } from './indexTest';
 import { buildIndexTestEvent } from './indexTest';
 import { withCountAdvice } from './withCount';
-import { reviewCard, isGapReview, migrateSrDeck, SCREEN_CHANNEL } from './spacedRepetition';
+import { reviewCard, isGapReview, migrateSrDeck, restoreSrCard, SCREEN_CHANNEL } from './spacedRepetition';
 import { trackedElapsedMs } from './idleAnswer';
 import type { AnswerChannel } from './spacedRepetition';
 import type { SrCard, SrDeck } from './spacedRepetition';
@@ -100,6 +100,26 @@ export function loadQuizSr(): SrDeck {
 
 export function saveQuizSr(deck: SrDeck): void {
   saveSrDeck(QUIZ_SR_KEY, deck);
+}
+
+/** Spec 2026-12-12 §7: the one SR card an answer reviewed, as it was before. */
+export interface SrAnswerUndo {
+  deck: 'flash' | 'quiz';
+  key: string;
+  /** The card before the review; undefined = never reviewed (it leaves the deck). */
+  prev: SrCard | undefined;
+}
+
+/**
+ * Put an undone answer's card back. Re-reads the stored deck and replaces only
+ * that key (spec §8), and returns the deck now stored, for the caller's ref.
+ */
+export function undoSrAnswer(undo: SrAnswerUndo): SrDeck {
+  const quiz = undo.deck === 'quiz';
+  const deck = restoreSrCard(quiz ? loadQuizSr() : loadFlashSr(), undo.key, undo.prev);
+  if (quiz) saveQuizSr(deck);
+  else saveFlashSr(deck);
+  return deck;
 }
 
 /** Build a retention-history row for a gap review (a learned item recalled
@@ -480,6 +500,8 @@ export interface FlashGradeResult {
    * "Wrong tap".
    */
   indexReview?: { key: string; prev: SrCard | undefined };
+  /** Spec §7: what an undo of this answer puts back (the index's card for an index answer). */
+  srUndo: SrAnswerUndo;
 }
 
 /**
@@ -532,7 +554,14 @@ export function gradeFlashcardAnswer(
     const retention = prevIndex && isGapReview(prevIndex, now) ? retentionRow(deviationId, prevIndex, correct, now) : null;
     saveQuizSr({ ...quizDeck, [deviationId]: reviewCard(prevIndex, correct, now, review) });
     const cellBefore = persistGrade(event, retention);
-    return { event, correctAction, nextDeck: deck, cellBefore, indexReview: { key: deviationId, prev: prevIndex } };
+    return {
+      event,
+      correctAction,
+      nextDeck: deck,
+      cellBefore,
+      indexReview: { key: deviationId, prev: prevIndex },
+      srUndo: { deck: 'quiz', key: deviationId, prev: prevIndex },
+    };
   }
 
   // RV4: classify the gap review against the cell's PRE-review state, then
@@ -544,7 +573,7 @@ export function gradeFlashcardAnswer(
 
   const cellBefore = persistGrade(event, retention);
 
-  return { event, correctAction, nextDeck, cellBefore };
+  return { event, correctAction, nextDeck, cellBefore, srUndo: { deck: 'flash', key: card.cellId, prev } };
 }
 
 /**
@@ -580,6 +609,8 @@ export interface QuizGradeResult {
   nextDeck: SrDeck;
   /** B3: the answered cell's tally before this answer, for "Wrong tap". */
   cellBefore: CellTally | null;
+  /** Spec §7: what an undo puts back; null for a distractor (nothing scheduled). */
+  srUndo: SrAnswerUndo | null;
 }
 
 /**
@@ -608,8 +639,10 @@ export function gradeQuizAnswer(
 
   let nextDeck = deck;
   let retention: RetentionRow | null = null;
+  let srUndo: SrAnswerUndo | null = null;
   if (item.deviationId) {
     const prev = deck[item.deviationId];
+    srUndo = { deck: 'quiz', key: item.deviationId, prev };
     retention = prev && isGapReview(prev, now) ? retentionRow(item.deviationId, prev, event.correct, now) : null;
     nextDeck = {
       ...deck,
@@ -620,7 +653,7 @@ export function gradeQuizAnswer(
 
   const cellBefore = persistGrade(event, retention);
 
-  return { event, nextDeck, cellBefore };
+  return { event, nextDeck, cellBefore, srUndo };
 }
 
 /**
@@ -638,12 +671,12 @@ export function gradeIndexTestAnswer(
   // #24 (R8): the answer was shown after a miss this session -- a copy, not a recall.
   answerShown = false,
   elapsedMs?: number,
-): { event: GradedEvent; nextDeck: SrDeck; correct: boolean } {
+): { event: GradedEvent; nextDeck: SrDeck; correct: boolean; srUndo: SrAnswerUndo; cellBefore: CellTally | null } {
   const event: GradedEvent = { ...buildIndexTestEvent(item, answer), at: new Date(now).toISOString() };
   const prev = deck[item.deviationId];
   const retention = prev && isGapReview(prev, now) ? retentionRow(item.deviationId, prev, event.correct, now) : null;
   const nextDeck = { ...deck, [item.deviationId]: reviewCard(prev, event.correct, now, { elapsedMs, channel, answerShown }) };
   saveQuizSr(nextDeck);
-  persistGrade(event, retention);
-  return { event, nextDeck, correct: event.correct };
+  const cellBefore = persistGrade(event, retention);
+  return { event, nextDeck, correct: event.correct, srUndo: { deck: 'quiz', key: item.deviationId, prev }, cellBefore };
 }

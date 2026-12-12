@@ -22,6 +22,7 @@ interface StoredCard {
   box: number;
   channels?: number;
   paceMs?: number;
+  reviews?: number;
 }
 
 async function readFlashSr(page: Page): Promise<Record<string, StoredCard>> {
@@ -42,7 +43,9 @@ async function reviewCount(page: Page): Promise<number> {
  * correct answer records a channel, so this is what the assertions need.
  */
 function firstPromoted(deck: Record<string, StoredCard>): StoredCard | undefined {
-  return Object.values(deck).find((c) => c.box >= 1);
+  // Spec 2026-12-12: one right answer moves a new card to its 10m learning
+  // step (box 0), so the card is found by its review, not by a box.
+  return Object.values(deck).find((c) => (c.reviews ?? 0) >= 1);
 }
 
 /**

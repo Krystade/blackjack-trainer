@@ -12,6 +12,7 @@ import {
   undoneLine,
   type HandResult,
 } from '../handResult';
+import { undoLabel } from '../wrongTap';
 import './handResultStrip.css';
 import './wrongTap.css';
 import './handResultIndex.css';
@@ -50,7 +51,8 @@ export function HandResultStrip({
   /** Opens the chart on the ANSWERED hand. Omitted when there is no chart
    *  cell for it (an insurance question). */
   onShowChart?: (result: HandResult) => void;
-  /** #22: withdraws this miss. Passed only while it can still be withdrawn,
+  /** #22 / spec 2026-12-12 §7: withdraws this answer ("Wrong tap" on a miss,
+   *  "Undo" on a correct one). Passed only while it can still be withdrawn,
    *  i.e. until the next answer, and never in Play's test mode. */
   onWrongTap?: () => void;
 }) {
@@ -97,6 +99,11 @@ export function HandResultStrip({
           <div className="hand-result-row">
             <LastHand />
             <div className="hand-result-ok result-correct">{correctLine(result)}</div>
+            {onWrongTap && (
+              <button type="button" className="hand-result-wrongtap" onClick={onWrongTap}>
+                {undoLabel(true)}
+              </button>
+            )}
           </div>
           {result.label && <div className="hand-result-label quiz-label">{result.label}</div>}
           {indexNote}
@@ -126,7 +133,7 @@ export function HandResultStrip({
           </span>
           {onWrongTap && (
             <button type="button" className="hand-result-wrongtap" onClick={onWrongTap}>
-              Wrong tap
+              {undoLabel(false)}
             </button>
           )}
         </div>

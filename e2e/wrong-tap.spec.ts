@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readStats, shownHandRightPlay, withStats } from './helpers';
+import { readStats, shownHandRightPlay, withSettings, withStats } from './helpers';
 import { EMPTY_STATS } from '../src/store/types';
 
 /**
@@ -33,12 +33,22 @@ async function snapshot(page: Page, srKeys: string[]) {
   }, srKeys);
 }
 
+/** The item on screen: its SR key (e2e only) and the hand as drawn. */
+async function shownItem(page: Page) {
+  return page.evaluate(() => ({
+    key: document.querySelector('[data-item-key]')?.getAttribute('data-item-key') ?? null,
+    hand: document.querySelector('.hands-row')?.textContent ?? document.querySelector('.quiz-insurance-prompt')?.textContent ?? null,
+    up: document.querySelector('.dealer-area')?.textContent ?? null,
+    tc: document.querySelector('.quiz-tc')?.textContent ?? null,
+  }));
+}
+
 /** Answer with the first enabled button until a miss is on the strip; return
- *  the state as it was just before the miss. */
+ *  the state as it was just before the miss, and the item that was missed. */
 async function answerUntilMiss(page: Page, srKeys: string[]) {
   const strip = page.locator('[data-testid="result-strip"]');
   for (let i = 0; i < 40; i += 1) {
-    const before = await snapshot(page, srKeys);
+    const before = { ...(await snapshot(page, srKeys)), item: await shownItem(page) };
     const result = strip.locator('.hand-result');
     const prevId = (await result.count()) > 0 ? await result.getAttribute('data-result-id') : null;
     await page.locator('.action-bar button:not([disabled])').first().click();
@@ -67,22 +77,67 @@ for (const [drill, srKeys] of [
     const beforeStats = (before.stats ?? {}) as Record<string, unknown>;
     expect(after.sr).toEqual(before.sr);
     expect(after.stats).toEqual({ ...beforeStats, misclicks: ((beforeStats.misclicks as number) ?? 0) + 1 });
+    // Spec 2026-12-12 §7: Anki returns you to the card -- the same one is asked again.
+    expect(await shownItem(page)).toEqual(before.item);
   });
 }
 
-test('wrong tap is offered only until the next answer, and never on a correct strip', async ({ page }) => {
+test('undo is offered only until the next answer; a correct strip offers "Undo" and it leaves no misclick', async ({ page }) => {
   await openDrill(page, 'Flashcards');
   await answerUntilMiss(page, []);
   const strip = page.locator('[data-testid="result-strip"]');
   await expect(strip.getByRole('button', { name: 'Wrong tap' })).toHaveCount(1);
 
-  // A CORRECT strip never carries the link, and the miss before it can no
-  // longer be withdrawn. Answer the shown hand's basic-strategy play.
+  // A CORRECT strip carries "Undo", and the miss before it can no longer be
+  // withdrawn. Answer the shown hand's basic-strategy play.
+  const before = { ...(await snapshot(page, ['bjtrainer.flashsr.v1'])), item: await shownItem(page) };
   const prevId = await strip.locator('.hand-result').getAttribute('data-result-id');
   await page.locator('.action-bar button.action-btn', { hasText: await shownHandRightPlay(page) }).click();
   await expect(strip.locator('.hand-result')).not.toHaveAttribute('data-result-id', prevId!);
   await expect(strip).toHaveAttribute('data-tone', 'ok');
   await expect(strip.getByRole('button', { name: 'Wrong tap' })).toHaveCount(0);
+
+  await strip.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(strip.getByTestId('hand-result-undone')).toContainText('Not counted:');
+  await expect(strip.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  const after = await snapshot(page, ['bjtrainer.flashsr.v1']);
+  expect(after.sr).toEqual(before.sr);
+  expect(after.stats).toEqual(before.stats);
+  expect(await shownItem(page)).toEqual(before.item);
+});
+
+test('eyes-free: a two-finger tap on the blind pad undoes the last answer and asks that card again', async ({ page }) => {
+  await withStats(page, EMPTY_STATS as unknown as Record<string, unknown>);
+  await withSettings(page, { audio: { enabled: true, answerPauseMs: 0 } });
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: 'Drills', exact: true }).click();
+  await page.getByRole('button', { name: 'Flashcards', exact: true }).click();
+  await page.getByLabel('Eyes-free audio').check();
+  const pad = page.locator('.zone-pad');
+  await expect(page.locator('.zone-pad-quadrants')).toBeVisible();
+
+  const before = { ...(await snapshot(page, ['bjtrainer.flashsr.v1'])), item: await shownItem(page) };
+  // Hit (top-left quadrant), right or wrong; the auto-advance then deals the next card.
+  let box = (await pad.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.1);
+  await expect.poll(async () => (await snapshot(page, ['bjtrainer.flashsr.v1'])).sr).not.toEqual(before.sr);
+  // Past the spoken correction to the next card, where the pad is back.
+  await page.locator('.drill-next-btn').click();
+  await expect(page.locator('.zone-pad-quadrants')).toBeVisible();
+  expect(await shownItem(page)).not.toEqual(before.item);
+
+  box = (await pad.boundingBox())!;
+  const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 4, bubbles: true, isPrimary: false };
+  await pad.dispatchEvent('pointerdown', { ...at, pointerId: 11, isPrimary: true });
+  await pad.dispatchEvent('pointerdown', { ...at, pointerId: 12 });
+  await pad.dispatchEvent('pointerup', { ...at, pointerId: 12 });
+  await pad.dispatchEvent('pointerup', { ...at, pointerId: 11, isPrimary: true });
+
+  await expect.poll(async () => (await snapshot(page, ['bjtrainer.flashsr.v1'])).sr).toEqual(before.sr);
+  expect(await shownItem(page)).toEqual(before.item);
+  const stats = (await snapshot(page, [])).stats as Record<string, unknown>;
+  const beforeStats = before.stats as Record<string, unknown>;
+  expect({ ...stats, misclicks: undefined }).toEqual({ ...beforeStats, misclicks: undefined });
 });
 
 test('wrong tap (mastery): the run goes back to where it was, the same hand returns, Stats show the misclick', async ({ page }) => {

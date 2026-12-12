@@ -126,8 +126,9 @@ test('copying the answer shown after a miss holds the index at "soon"; a later r
     if (id !== missed.id) continue;
     copies += 1;
     // First right answer after the miss is a copy: held at box 0, due soon.
-    // The second is a recall and earns the next box (tomorrow).
-    await expect(result).toContainText(copies === 1 ? 'again soon' : 'again tomorrow');
+    // The second is a recall and graduates the relearning card; spec
+    // 2026-12-12 §1: FSRS sets that interval (a day or more), not a fixed box.
+    await expect(result).toContainText(copies === 1 ? 'again soon' : /again (tomorrow|in \d+ days)/);
   }
   expect(copies).toBe(2);
 });

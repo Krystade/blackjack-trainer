@@ -24,7 +24,7 @@ import { useWheelCommand } from '../../useWheelCommand';
 import { focusSwallowsKey } from '../../keyboardFocus';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
 import { useEyesFreeToggle } from '../../eyesFreeSession';
-import { withdrawAnswer, wrongTapOffered, type WrongTapRecord } from '../../wrongTap';
+import { NOTHING_TO_UNDO_TEXT, UNDONE_TEXT, undoOffered, withdrawAnswer, type WrongTapRecord } from '../../wrongTap';
 import type { HandResult } from '../../handResult';
 import type { DrillHandResult } from './drillMiss';
 import { chartTargetFrom, type AnswerFeedback, type ChartTarget } from './handDrillShared';
@@ -93,10 +93,18 @@ export function useControlStripBottom() {
 export function useHandResult() {
   const [lastResult, setLastResult] = useState<DrillHandResult | null>(null);
   const [chartTarget, setChartTarget] = useState<ChartTarget | null>(null);
-  // #22: the miss now on the strip, while it can still be withdrawn. Cleared
-  // by every graded answer (`clearWrongTap`), on every channel, so the link
-  // never outlives the next answer.
-  const [wrongTap, setWrongTap] = useState<WrongTapRecord | null>(null);
+  // #22 / spec 2026-12-12 §7: the answer now on the strip, while it can still
+  // be withdrawn. Cleared by every graded answer (`clearWrongTap`), on every
+  // channel, so the undo never outlives the next answer. A ref as well: a
+  // spoken "undo" can arrive through an older render's closure.
+  const [wrongTap, setWrongTapState] = useState<WrongTapRecord | null>(null);
+  const wrongTapRef = useRef<WrongTapRecord | null>(null);
+  const setWrongTap = (record: WrongTapRecord | null) => {
+    wrongTapRef.current = record;
+    setWrongTapState(record);
+  };
+  // Spec §7: the card an undo deals again is announced "Undone." first.
+  const undonePrefixRef = useRef(false);
   // F7: this session's graded answers, for the car status line.
   const [score, setScore] = useState({ right: 0, total: 0 });
   const idRef = useRef(0);
@@ -104,7 +112,9 @@ export function useHandResult() {
     idRef.current += 1;
     return idRef.current;
   };
-  /** Freeze an answered hand into the strip, offering "Wrong tap" on a miss. */
+  /** Freeze an answered hand into the strip, offering its undo ("Wrong tap"
+   *  on a miss, "Undo" on a correct answer). `revert` puts the drill's own
+   *  state back and deals the same card again. */
   const showResult = (
     result: DrillHandResult,
     event: GradedEvent,
@@ -113,19 +123,37 @@ export function useHandResult() {
   ) => {
     setLastResult(result);
     setScore((s) => ({ right: s.right + (event.correct ? 1 : 0), total: s.total + 1 }));
-    setWrongTap(wrongTapOffered(event) ? { resultId: result.id, event, revert, cellBefore } : null);
+    setWrongTap(undoOffered(event) ? { resultId: result.id, event, revert, cellBefore } : null);
   };
   const clearWrongTap = () => setWrongTap(null);
-  /** The strip's onWrongTap for `result`, or undefined when not offered. */
+  const undo = (record: WrongTapRecord) => {
+    setWrongTap(null);
+    // A withdrawn answer never happened: it leaves the score too.
+    setScore((s) => ({
+      right: Math.max(0, s.right - (record.event.correct ? 1 : 0)),
+      total: Math.max(0, s.total - 1),
+    }));
+    setLastResult((r) => (r && r.id === record.resultId ? { ...r, undone: true } : r));
+    undonePrefixRef.current = true;
+    withdrawAnswer(record);
+  };
+  /** The strip's undo for `result`, or undefined when not offered. */
   const wrongTapFor = (result: HandResult): (() => void) | undefined => {
     if (!wrongTap || wrongTap.resultId !== result.id) return undefined;
-    return () => {
-      withdrawAnswer(wrongTap);
-      setWrongTap(null);
-      // A withdrawn miss never happened: it leaves the score too.
-      setScore((s) => ({ ...s, total: Math.max(0, s.total - 1) }));
-      setLastResult((r) => (r && r.id === wrongTap.resultId ? { ...r, undone: true } : r));
-    };
+    return () => undo(wrongTap);
+  };
+  /** Withdraw the last answer, if it can still be; false when there is none. */
+  const undoLast = (): boolean => {
+    const record = wrongTapRef.current;
+    if (!record) return false;
+    undo(record);
+    return true;
+  };
+  /** "Undone. " when the card about to be said was dealt again by an undo. Read once. */
+  const takeUndonePrefix = (): string => {
+    const said = undonePrefixRef.current ? `${UNDONE_TEXT} ` : '';
+    undonePrefixRef.current = false;
+    return said;
   };
   return {
     lastResult,
@@ -136,6 +164,8 @@ export function useHandResult() {
     showResult,
     clearWrongTap,
     wrongTapFor,
+    undoLast,
+    takeUndonePrefix,
   };
 }
 
@@ -324,6 +354,12 @@ export function useAnswerSession(settings: Settings, context: string) {
   /** Interrupting whatever is being said (a refusal, an echo, a repeat). */
   const speakNow = (text: string) => speak(text, speechOptsFrom(settings.audio, { interrupt: true }));
 
+  /** Spec §7: "undo" said, or the blind pad's two-finger tap. The drill deals
+   *  the withdrawn card again and its prompt says "Undone." first. */
+  const undoSpoken = () => {
+    if (!hand.undoLast()) speakNow(NOTHING_TO_UNDO_TEXT);
+  };
+
   /**
    * The timed correction screen (eyes-free, voice, the wheel, a blind
    * timeout): freeze the strip, show the panel, advance once it has been said.
@@ -429,6 +465,7 @@ export function useAnswerSession(settings: Settings, context: string) {
     speakCorrectionOnceGated,
     speakQueued,
     speakNow,
+    undoSpoken,
     completeTimed,
     leave,
   };

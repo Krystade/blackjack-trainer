@@ -30,7 +30,7 @@ import { withMissDetail, type DrillHandResult } from './drillMiss';
 import { MissHistoryLine } from './MissHistoryLine';
 import { MissWhyLine } from './MissWhyLine';
 import { ComboLine } from './HandDrillParts';
-import { withdrawAnswer, wrongTapOffered, type WrongTapRecord } from '../../wrongTap';
+import { undoOffered, withdrawAnswer, type WrongTapRecord } from '../../wrongTap';
 import { answerTooSoon } from '../../answerBounce';
 import { StudyChartOverlay } from '../../components/StudyChartOverlay';
 import { HandDeckControls } from './HandDeckControls';
@@ -193,7 +193,7 @@ export function MasteryChallengeView({
     const prevRun = run;
     const prevForeign = foreignRun;
     setWrongTap(
-      wrongTapOffered(event)
+      undoOffered(event)
         ? {
             resultId,
             event,

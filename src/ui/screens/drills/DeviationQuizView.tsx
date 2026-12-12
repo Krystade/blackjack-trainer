@@ -17,13 +17,14 @@ import type { QuizItem } from '../../../drills/deviationQuiz';
 import {
   gradeQuizAnswer as gradeQuiz,
   loadQuizSr,
-  saveQuizSr,
+  undoSrAnswer,
   TIMEOUT_ANSWER,
   SELF_REPORT_HAD,
   SELF_REPORT_MISSED } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
-import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, srCaughtUp, srQueuePick, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import type { SrDeck } from '../../../drills/spacedRepetition';
+import { srCaughtUp, srQueuePick, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import type { SrAnswerUndo } from '../../../drills/gradeAnswer';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
 import { saveSettings } from '../../../store/persist';
 import { ActionBar } from '../../components/ActionBar';
@@ -131,8 +132,10 @@ export function DeviationQuizView({
   // R3 (docs/BACKLOG.md, spaced-repetition): per-index miss-weight map,
   // loaded once per mount exactly like FlashcardsView's srDeckRef.
   const srDeckRef = useRef<SrDeck>(loadQuizSr());
-  // #22: the answered index's card before its review, set at the grade.
-  const prevSrRef = useRef<{ key: string; prev: SrCard | undefined } | null>(null);
+  // #22 / spec 2026-12-12 §7: what undoing the last answer puts back, set at the grade.
+  const srUndoRef = useRef<SrAnswerUndo | null>(null);
+  // Spec §7: an undone answer's item, which the next draw asks again.
+  const pinnedRef = useRef<QuizItem | null>(null);
   // B3: the answered cell's tally before the answer, for "Wrong tap".
   const cellBeforeRef = useRef<CellTally | null>(null);
 
@@ -202,10 +205,11 @@ export function DeviationQuizView({
     // Wave A review: voice counts as eyes-free here as in Flashcards --
     // someone answering out loud is not reading the screen, and a prompt
     // spoken through sayFull had no end to start the answer clock from.
+    const undone = session.takeUndonePrefix();
     if (eyesFree || voiceOn) {
       // Wave A F3: the answer clock starts when the question has been said.
       const runId = runIdRef.current;
-      speak(narrateQuizPrompt(item.cards, item.up, item.tc), {
+      speak(undone + narrateQuizPrompt(item.cards, item.up, item.tc), {
         ...speechOptsFrom(settings.audio, { interrupt: true }),
         onEnd: () => {
           if (runIdRef.current !== runId || feedbackRef.current) return;
@@ -214,7 +218,7 @@ export function DeviationQuizView({
         },
       });
     } else {
-      audio.sayFull(narrateQuizPrompt(item.cards, item.up, item.tc));
+      audio.sayFull(undone + narrateQuizPrompt(item.cards, item.up, item.tc));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, eyesFree, voiceOn]);
@@ -228,7 +232,8 @@ export function DeviationQuizView({
     // (its cards/dealerUp are live props), and the learner closed it onto a
     // hand they had never been asked about.
     setShowChart(false);
-    const drawn = drawItem(filter, distractorPct);
+    const drawn = pinnedRef.current ?? drawItem(filter, distractorPct);
+    pinnedRef.current = null;
     // R7: an empty review is a finished one.
     if (!drawn) {
       finishReview();
@@ -282,10 +287,6 @@ export function DeviationQuizView({
     const elapsedMs = answerElapsedMs(performance.now() - answerClockRef.current, clockGraceRef.current);
     // Somebody is there: an answer restarts a clock stopped for idleness.
     if (taken !== TIMEOUT_ANSWER) clock.noteAnswered();
-    // #22: the index's schedule before this answer, for "Wrong tap". A
-    // distractor has no index and nothing scheduled to put back.
-    const srKey = item.deviationId;
-    prevSrRef.current = srKey ? { key: srKey, prev: srDeckRef.current[srKey] } : null;
     clearWrongTap();
     const result = gradeQuiz(
       item,
@@ -299,6 +300,8 @@ export function DeviationQuizView({
     );
     srDeckRef.current = result.nextDeck;
     cellBeforeRef.current = result.cellBefore;
+    // #22: a distractor has no index and nothing scheduled to put back (null).
+    srUndoRef.current = result.srUndo;
     // R7: a right answer takes the index out of a review.
     review.answered(item.deviationId, result.event.correct);
     return result.event;
@@ -311,7 +314,8 @@ export function DeviationQuizView({
    * latest answer (review fix a; see FlashcardsView's freezeResult).
    */
   const freezeResult = (event: GradedEvent) => {
-    const prevSr = prevSrRef.current;
+    const srUndo = srUndoRef.current;
+    const answered = item;
     showResult(
       // B6: the miss's cost and history (the region rule is a no-op for quiz events).
       withMissDetail(
@@ -326,10 +330,12 @@ export function DeviationQuizView({
         activeProfile.rules,
       ),
       event,
+      // Spec §7: the index's card goes back and the same item is asked again.
       () => {
-        if (!prevSr) return;
-        srDeckRef.current = restoreSrCard(srDeckRef.current, prevSr.key, prevSr.prev);
-        saveQuizSr(srDeckRef.current);
+        if (srUndo) srDeckRef.current = undoSrAnswer(srUndo);
+        review.unanswered(answered.deviationId);
+        pinnedRef.current = { ...answered };
+        next();
       },
       cellBeforeRef.current,
     );
@@ -436,6 +442,10 @@ export function DeviationQuizView({
    */
   const handleVoiceAction = (action: VoiceAction) => {
     if (review.doneRef.current) return;
+    if (action === 'undo') {
+      session.undoSpoken();
+      return;
+    }
     if (action === 'repeat') {
       handleRepeat();
       return;
@@ -671,6 +681,7 @@ export function DeviationQuizView({
             mode={item.cards === null ? 'insurance' : 'action'}
             onAnswer={handleZoneAnswer}
             onRepeat={handleRepeat}
+            onUndo={session.undoSpoken}
             visible={!settings.audio.dimZones}
             legal={quizLegalActions(item, strategyRulesFor(activeProfile))}
           />

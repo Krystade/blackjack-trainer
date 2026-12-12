@@ -17,12 +17,12 @@ import {
   gradeQuizAnswer as gradeQuiz,
   loadFlashSr,
   loadQuizSr,
-  saveFlashSr,
-  saveQuizSr,
+  undoSrAnswer,
   SELF_REPORT_HAD,
   SELF_REPORT_MISSED } from '../../../drills/gradeAnswer';
-import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, SCREEN_CHANNEL } from '../../../drills/spacedRepetition';
+import type { SrDeck } from '../../../drills/spacedRepetition';
+import { SCREEN_CHANNEL } from '../../../drills/spacedRepetition';
+import type { SrAnswerUndo } from '../../../drills/gradeAnswer';
 import { drawMixedFlashcard, mixedFlashLabel, mixedPrompt, pickMixedType } from '../../../drills/mixedSession';
 import type { MixedItemType } from '../../../drills/mixedSession';
 import { ActionBar } from '../../components/ActionBar';
@@ -138,8 +138,10 @@ export function MixedSessionView({
   // so a mixed session's misses/decays feed the same persisted weighting.
   const flashSrRef = useRef<SrDeck>(loadFlashSr());
   const quizSrRef = useRef<SrDeck>(loadQuizSr());
-  // #22: the answered item's card before its review, set at the grade.
-  const prevSrRef = useRef<{ deck: 'flash' | 'quiz'; key: string; prev: SrCard | undefined } | null>(null);
+  // #22 / spec 2026-12-12 §7: what undoing the last answer puts back, set at the grade.
+  const srUndoRef = useRef<SrAnswerUndo | null>(null);
+  // Spec §7: an undone answer's item, which the next draw asks again.
+  const pinnedRef = useRef<MixedCurrent | null>(null);
   // B3: the answered cell's tally before the answer, for "Wrong tap".
   const cellBeforeRef = useRef<CellTally | null>(null);
 
@@ -224,17 +226,18 @@ export function MixedSessionView({
   // which told the ear what the eye was no longer being told.
   useEffect(() => {
     // Wave A review: voice is spoken to like eyes-free (see the quiz view).
+    const undone = session.takeUndonePrefix();
     if (eyesFree || voiceOn) {
       // Wave A F3: the answer clock starts when the question has been said.
       const runId = runIdRef.current;
-      speak(promptFor(current), {
+      speak(undone + promptFor(current), {
         ...speechOptsFrom(settings.audio, { interrupt: true }),
         onEnd: () => {
           if (runIdRef.current === runId && !feedbackRef.current) answerClockRef.current = performance.now();
         },
       });
     } else {
-      audio.sayFull(promptFor(current));
+      audio.sayFull(undone + promptFor(current));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, eyesFree, voiceOn]);
@@ -248,9 +251,15 @@ export function MixedSessionView({
     // (its cards/dealerUp are live props), and the learner closed it onto a
     // hand they had never been asked about.
     setShowChart(false);
-    const idx = itemIndexRef.current + 1;
-    itemIndexRef.current = idx;
-    setCurrent(drawFor(pickMixedType(sessionSeed(), idx)));
+    const pinned = pinnedRef.current;
+    pinnedRef.current = null;
+    if (pinned) {
+      setCurrent(pinned);
+    } else {
+      const idx = itemIndexRef.current + 1;
+      itemIndexRef.current = idx;
+      setCurrent(drawFor(pickMixedType(sessionSeed(), idx)));
+    }
     session.resetAnswer();
     session.restartClocks();
   };
@@ -281,15 +290,13 @@ export function MixedSessionView({
     const elapsedMs = performance.now() - answerClockRef.current;
     clearWrongTap();
     if (current.type === 'flash') {
-      // #22: the card's schedule before this answer, for "Wrong tap".
-      const key = current.card.cellId;
-      prevSrRef.current = { deck: 'flash', key, prev: flashSrRef.current[key] };
       const result = gradeFlashcard(
         current.card, taken as Action, activeProfile.rules, elapsedMs, flashSrRef.current, Date.now(),
         SCREEN_CHANNEL,
       );
       flashSrRef.current = result.nextDeck;
       cellBeforeRef.current = result.cellBefore;
+      srUndoRef.current = result.srUndo;
       // E1: with a count on the card, a phantom deviation is index knowledge
       // (R9) and was reviewed in the QUIZ deck under that index (F4b), which
       // the grader wrote straight to storage. The quiz ref is re-read, or the
@@ -297,12 +304,9 @@ export function MixedSessionView({
       // index's card rather than the untouched cell's.
       if (result.indexReview) {
         quizSrRef.current = loadQuizSr();
-        prevSrRef.current = { deck: 'quiz', key: result.indexReview.key, prev: result.indexReview.prev };
       }
       return { correct: result.event.correct, correctAction: result.correctAction, event: result.event };
     }
-    const quizKey = current.item.deviationId;
-    prevSrRef.current = quizKey ? { deck: 'quiz', key: quizKey, prev: quizSrRef.current[quizKey] } : null;
     // ...AND GRADED AGAINST THEM TOO. The standalone quiz grades with
     // `strategyRulesFor`; grading a surrender index with the bare rules
     // marks a correct surrender wrong.
@@ -312,6 +316,7 @@ export function MixedSessionView({
     );
     quizSrRef.current = result.nextDeck;
     cellBeforeRef.current = result.cellBefore;
+    srUndoRef.current = result.srUndo;
     return { correct: result.event.correct, event: result.event };
   };
 
@@ -341,16 +346,18 @@ export function MixedSessionView({
               note: tableMaskNote(current.item, strategyRulesFor(activeProfile)),
             },
           );
-    const prevSr = prevSrRef.current;
+    const srUndo = srUndoRef.current;
+    const answered = current;
+    // Spec §7: the card goes back in the deck it was reviewed in, and the
+    // same item is asked again.
     showResult(withMissDetail(snapshot, event, cellBeforeRef.current ?? null, activeProfile.rules), event, () => {
-      if (!prevSr) return;
-      if (prevSr.deck === 'flash') {
-        flashSrRef.current = restoreSrCard(flashSrRef.current, prevSr.key, prevSr.prev);
-        saveFlashSr(flashSrRef.current);
-      } else {
-        quizSrRef.current = restoreSrCard(quizSrRef.current, prevSr.key, prevSr.prev);
-        saveQuizSr(quizSrRef.current);
+      if (srUndo) {
+        const deck = undoSrAnswer(srUndo);
+        if (srUndo.deck === 'flash') flashSrRef.current = deck;
+        else quizSrRef.current = deck;
       }
+      pinnedRef.current = { ...answered };
+      next();
     }, cellBeforeRef.current);
   };
 
@@ -421,6 +428,10 @@ export function MixedSessionView({
    * really is a yes/no.
    */
   const handleVoiceAction = (action: VoiceAction) => {
+    if (action === 'undo') {
+      session.undoSpoken();
+      return;
+    }
     if (action === 'repeat') {
       handleRepeat();
       return;
@@ -585,6 +596,7 @@ export function MixedSessionView({
             mode={isInsuranceItem ? 'insurance' : 'action'}
             onAnswer={handleZoneAnswer}
             onRepeat={handleRepeat}
+            onUndo={session.undoSpoken}
             visible={!settings.audio.dimZones}
             legal={legal}
           />

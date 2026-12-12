@@ -109,7 +109,7 @@ describe('F12: recording a chart test (misses only)', () => {
     painted['soft-18-v-9'] = 'stand'; // hit
     painted['soft-13-v-5'] = 'hit'; // double
     const r = gradeChartTest(painted, H17, 'soft');
-    const events = recordChartTest(r, NOW);
+    const events = recordChartTest(r, NOW).events;
 
     expect(events).toHaveLength(2);
     for (const e of events) expect(e).toMatchObject({ source: 'chartTest', correct: false, kind: 'action' });
@@ -134,7 +134,7 @@ describe('F12: recording a chart test (misses only)', () => {
   });
 
   it('a perfect table writes nothing at all', () => {
-    expect(recordChartTest(gradeChartTest(engineKey(S17, 'pair'), S17, 'pair'), NOW)).toEqual([]);
+    expect(recordChartTest(gradeChartTest(engineKey(S17, 'pair'), S17, 'pair'), NOW).events).toEqual([]);
     expect(store.size).toBe(0);
   });
 

@@ -22,7 +22,9 @@ import { BLIND_TAP_CHANNEL, SCREEN_CHANNEL } from '../../../drills/spacedRepetit
 import { PlayingCard } from '../../components/PlayingCard';
 import { ResultStrip } from '../../components/ResultStrip';
 import { LastHand } from '../../components/HandResultStrip';
-import { releaseAnswerFocus, resultHandLine } from '../../handResult';
+import { releaseAnswerFocus, resultHandLine, undoneLine } from '../../handResult';
+import { undoLabel, UNDONE_TEXT, withdrawAnswer } from '../../wrongTap';
+import { undoSrAnswer } from '../../../drills/gradeAnswer';
 import { answerTooSoon } from '../../answerBounce';
 import { signed } from '../../../drills/signed';
 import { focusSwallowsKey } from '../../keyboardFocus';
@@ -60,6 +62,18 @@ interface SpeedResult {
   q: SpeedQuestion;
   saidYes: boolean;
   correct: boolean;
+  /** Spec 2026-12-12 §7: withdrawn, so it no longer counts anywhere. */
+  undone?: boolean;
+}
+
+/** Spec §7: the last answer, while it can be withdrawn. `graded` is null for a
+ *  correct answer, which D-R9 never wrote; `timed` = its time is in `times`. */
+interface SpeedUndo {
+  id: number;
+  q: SpeedQuestion;
+  graded: ReturnType<typeof gradeSpeedAnswer>;
+  correct: boolean;
+  timed: boolean;
 }
 
 function Word({ yes }: { yes: boolean }) {
@@ -124,6 +138,9 @@ function SpeedSession({
   const [last, setLast] = useState<SpeedResult | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
   const [times, setTimes] = useState<number[]>([]);
+  const [undo, setUndo] = useState<SpeedUndo | null>(null);
+  // Spec §7: the hand an undo asks again is announced "Undone." first.
+  const undonePrefixRef = useRef(false);
   const shownAtRef = useRef(performance.now());
   const idRef = useRef(0);
   const audio = useAudio(settings.audio);
@@ -147,6 +164,7 @@ function SpeedSession({
     firstKey.current = sessionKey;
     setQuestion(drawSpeedQuestion(mode, deck, rules, randomSeed()));
     setLast(null);
+    setUndo(null);
     setScore({ right: 0, total: 0 });
     setTimes([]);
     shownAtRef.current = performance.now();
@@ -162,7 +180,8 @@ function SpeedSession({
       if (feedbackRef.current) nextAfterVerdict();
       return;
     }
-    if (question && !feedbackRef.current) say(narrateSpeedPrompt(question));
+    if (question && !feedbackRef.current) say((undonePrefixRef.current ? `${UNDONE_TEXT} ` : '') + narrateSpeedPrompt(question));
+    undonePrefixRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question, eyesFree]);
 
@@ -187,9 +206,10 @@ function SpeedSession({
     // feeds Review. A correct answer stays out (Wave A F20: "Double? No" on
     // A,7 v 9 says nothing about whether you hit or stand it). Wheel and
     // tapped alike.
-    gradeSpeedAnswer(question, saidYes, elapsedMs, now, eyesFree ? BLIND_TAP_CHANNEL : SCREEN_CHANNEL);
+    const graded = gradeSpeedAnswer(question, saidYes, elapsedMs, now, eyesFree ? BLIND_TAP_CHANNEL : SCREEN_CHANNEL);
     idRef.current += 1;
     setLast({ id: idRef.current, q: question, saidYes, correct: event.correct });
+    setUndo({ id: idRef.current, q: question, graded, correct: event.correct, timed: !eyesFree && event.elapsedMs !== undefined });
     setScore((s) => ({ right: s.right + (event.correct ? 1 : 0), total: s.total + 1 }));
     if (eyesFree) {
       // The verdict, then the next question once it has been said (or at
@@ -211,6 +231,34 @@ function SpeedSession({
     setQuestion(drawSpeedQuestion(mode, deck, rules, randomSeed(), question.cellId));
     shownAtRef.current = performance.now();
     releaseAnswerFocus();
+  };
+
+  /** Spec §7: withdraw the last answer (a miss leaves Stats and the review
+   *  schedule; a correct one was never written) and ask the same hand again. */
+  const undoLast = () => {
+    const u = undo;
+    if (!u) return;
+    setUndo(null);
+    const graded = u.graded;
+    if (graded) {
+      withdrawAnswer({
+        resultId: u.id,
+        event: graded.event,
+        cellBefore: graded.cellBefore,
+        revert: () => {
+          undoSrAnswer(graded.srUndo);
+        },
+      });
+    }
+    setScore((s) => ({ right: Math.max(0, s.right - (u.correct ? 1 : 0)), total: Math.max(0, s.total - 1) }));
+    if (u.timed) setTimes((t) => t.slice(0, -1));
+    setLast((l) => (l && l.id === u.id ? { ...l, undone: true } : l));
+    clearAdvance();
+    feedbackRef.current = null;
+    setVerdictPending(false);
+    undonePrefixRef.current = eyesFree;
+    setQuestion({ ...u.q });
+    shownAtRef.current = performance.now();
   };
 
   // C-R1: the wheel, eyes-free only. Both buttons answer (there is no
@@ -328,10 +376,14 @@ function SpeedSession({
 
       <div className="message-strip">
         {last && (
-          <ResultStrip id={last.id} tone={last.correct ? 'ok' : 'miss'}>
+          <ResultStrip id={last.id} tone={last.correct || last.undone ? 'ok' : 'miss'}>
             <div className="speed-result" data-testid="speed-result" data-cell-id={last.q.cellId}>
               {/* D6: inline, so it costs no height. */}
-              {last.correct ? (
+              {last.undone ? (
+                <div className="hand-result-undone" data-testid="hand-result-undone">
+                  <LastHand text="Last" /> {undoneLine(last.q)}
+                </div>
+              ) : last.correct ? (
                 <div className="result-correct">
                   <LastHand text="Last" /> Correct! {resultHandLine(last.q)} — <Word yes={last.q.answer} />
                 </div>
@@ -346,6 +398,11 @@ function SpeedSession({
               <div className="speed-result-reason" data-testid="speed-result-reason">
                 {speedReason(last.q)}
               </div>
+              {undo?.id === last.id && (
+                <button type="button" className="hand-result-wrongtap" onClick={undoLast}>
+                  {undoLabel(last.correct)}
+                </button>
+              )}
             </div>
           </ResultStrip>
         )}

@@ -703,7 +703,8 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     }
 
     if (game.phase === 'player') {
-      if (command === 'yes' || command === 'no') return;
+      // Spec 2026-12-12: Play answers get no undo (out of scope).
+      if (command === 'yes' || command === 'no' || command === 'undo') return;
       if (!legal.includes(command)) {
         audio.say(actionUnavailable(command));
         return;

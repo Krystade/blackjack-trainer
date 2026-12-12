@@ -17,7 +17,8 @@ import {
   narrateIndexTestPrompt,
   type IndexTestItem,
 } from '../../../drills/indexTest';
-import { gradeIndexTestAnswer, loadQuizSr } from '../../../drills/gradeAnswer';
+import { gradeIndexTestAnswer, loadQuizSr, undoSrAnswer } from '../../../drills/gradeAnswer';
+import { NOTHING_TO_UNDO_TEXT, UNDONE_TEXT, undoLabel, withdrawAnswer } from '../../wrongTap';
 import type { AnswerChannel, SrDeck } from '../../../drills/spacedRepetition';
 import { SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import { formatReviewPlain } from '../../../drills/srStatus';
@@ -59,6 +60,17 @@ interface IndexResult {
   index: number;
   playLine: string;
   review: string | null;
+  /** Spec 2026-12-12 §7: withdrawn, so it no longer counts anywhere. */
+  undone?: boolean;
+}
+
+/** Spec §7: the last answer, while it can be withdrawn. */
+interface IndexUndo {
+  id: number;
+  item: IndexTestItem;
+  graded: ReturnType<typeof gradeIndexTestAnswer>;
+  /** Puts back the index's card and this session's shown-answer memory. */
+  revert: () => void;
 }
 
 function randomSeed(): number {
@@ -94,6 +106,17 @@ export function IndexTestView({
   const pending = /\d/.test(padValue) ? parseInt(padValue, 10) : null;
   const setPending = (v: number | null) => setPadValue(v === null ? '' : String(v));
   const [result, setResult] = useState<IndexResult | null>(null);
+  // Spec §7: a ref as well, as a spoken "undo" can arrive through an older closure.
+  const [undo, setUndoState] = useState<IndexUndo | null>(null);
+  const undoRef = useRef<IndexUndo | null>(null);
+  const setUndo = (u: IndexUndo | null) => {
+    undoRef.current = u;
+    setUndoState(u);
+  };
+  // Spec §7: the index an undo asks again is announced "Undone." first, and
+  // is the next draw.
+  const undonePrefixRef = useRef(false);
+  const pinnedRef = useRef<IndexTestItem | null>(null);
   const resultIdRef = useRef(0);
   const correctionRef = useRef('');
   const runIdRef = useRef(0);
@@ -132,8 +155,10 @@ export function IndexTestView({
 
   // The question, said on every new item -- eyes-free or answering out loud.
   useEffect(() => {
-    if (spoken) say(narrateIndexTestPrompt(item));
-    else audio.sayFull(narrateIndexTestPrompt(item));
+    const undone = undonePrefixRef.current ? `${UNDONE_TEXT} ` : '';
+    undonePrefixRef.current = false;
+    if (spoken) say(undone + narrateIndexTestPrompt(item));
+    else audio.sayFull(undone + narrateIndexTestPrompt(item));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, eyesFree, voiceOn]);
 
@@ -146,7 +171,8 @@ export function IndexTestView({
     phaseRef.current = 'answering';
     setPhase('answering');
     setPending(null);
-    setItem(drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now(), sessionRef.current.recent));
+    setItem(pinnedRef.current ?? drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now(), sessionRef.current.recent));
+    pinnedRef.current = null;
     promptShownAtRef.current = performance.now();
   };
 
@@ -160,8 +186,18 @@ export function IndexTestView({
     const elapsedMs = performance.now() - promptShownAtRef.current;
     const graded = gradeIndexTestAnswer(item, answer, srDeckRef.current, now, channel, shown, elapsedMs);
     srDeckRef.current = graded.nextDeck;
+    const sessionBefore = sessionRef.current;
     sessionRef.current = afterIndexAnswer(sessionRef.current, item.deviationId, graded.correct);
     resultIdRef.current += 1;
+    setUndo({
+      id: resultIdRef.current,
+      item,
+      graded,
+      revert: () => {
+        srDeckRef.current = undoSrAnswer(graded.srUndo);
+        sessionRef.current = sessionBefore;
+      },
+    });
     setResult({
       id: resultIdRef.current,
       correct: graded.correct,
@@ -195,6 +231,19 @@ export function IndexTestView({
 
   const repeatPrompt = () => say(narrateIndexTestPrompt(item));
 
+  /** Spec §7: withdraw the last answer and ask the same index again. */
+  const undoLast = (): boolean => {
+    const u = undoRef.current;
+    if (!u) return false;
+    setUndo(null);
+    withdrawAnswer({ resultId: u.id, event: u.graded.event, cellBefore: u.graded.cellBefore, revert: u.revert });
+    setResult((r) => (r && r.id === u.id ? { ...r, undone: true } : r));
+    undonePrefixRef.current = true;
+    pinnedRef.current = { ...u.item };
+    next();
+    return true;
+  };
+
   const handleBack = () => {
     cancelSpeech();
     clearAdvanceTimer();
@@ -227,6 +276,10 @@ export function IndexTestView({
   };
 
   const onAction = (action: VoiceAction) => {
+    if (action === 'undo') {
+      if (!undoLast()) say(NOTHING_TO_UNDO_TEXT);
+      return;
+    }
     if (phaseRef.current === 'feedback') {
       if (action === 'yes') next();
       else if (action === 'repeat') say(correctionRef.current);
@@ -357,11 +410,15 @@ export function IndexTestView({
 
       <div className="message-strip">
         {result && (
-          <ResultStrip id={result.id} tone={result.correct ? 'ok' : 'miss'}>
+          <ResultStrip id={result.id} tone={result.correct || result.undone ? 'ok' : 'miss'}>
             <div className="index-test-result" data-testid="index-test-result">
               {/* #28: two lines, not four, so a miss strip and the keypad
                   fit an 812-tall phone with its insets. */}
-              {result.correct ? (
+              {result.undone ? (
+                <div className="hand-result-undone" data-testid="hand-result-undone">
+                  {`Not counted: ${handText(result.cards, result.up)}`}
+                </div>
+              ) : result.correct ? (
                 <div className="index-test-verdict">
                   {`Correct! ${handText(result.cards, result.up)} — index ${signed(result.index)}`}
                 </div>
@@ -383,6 +440,11 @@ export function IndexTestView({
                 </span>
               </div>
               {result.review && <div className="index-test-review">{result.review}</div>}
+              {undo?.id === result.id && (
+                <button type="button" className="hand-result-wrongtap" onClick={() => undoLast()}>
+                  {undoLabel(result.correct)}
+                </button>
+              )}
             </div>
           </ResultStrip>
         )}

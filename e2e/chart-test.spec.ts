@@ -148,22 +148,26 @@ test('F12: paint Soft from memory with two misses; Check rings exactly those two
     now: Date.now(),
   }));
   expect(Object.keys(stored.sr).sort()).toEqual(['soft-13-v-5', 'soft-18-v-9']);
-  for (const card of Object.values(stored.sr) as { dueAt: number; box: number }[]) {
+  // Spec 2026-12-12: a miss goes on the 1m learning step, so each is due
+  // within a minute -- in Review straight after, not tomorrow.
+  for (const card of Object.values(stored.sr) as { dueAt: number; box: number; state: string; step: number }[]) {
     expect(card.box).toBe(0);
-    expect(card.dueAt).toBeLessThanOrEqual(stored.now);
+    expect(card.state).toBe('learning');
+    expect(card.step).toBe(0);
+    expect(card.dueAt).toBeLessThanOrEqual(stored.now + 60_000);
   }
   const bucket = stored.stats.bySource?.chartTest as Record<string, { right: number; wrong: number }>;
   expect(Object.values(bucket).reduce((n, t) => n + t.wrong, 0)).toBe(2);
   expect(Object.values(bucket).reduce((n, t) => n + t.right, 0)).toBe(0);
 
-  // ...and the review schedule shows them due now. (Home's "Review N due"
-  // card counts graduated cards only -- "a card missed today waits", as for
-  // a missed flashcard -- so the schedule itself is where a fresh miss shows.)
+  // ...and the review schedule shows them coming due (within the minute of
+  // their learning step). (Home's "Review N due" card counts graduated cards
+  // only, so the schedule itself is where a fresh miss shows.)
   await page.locator('.tab-bar').getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: 'All stats', exact: true }).click();
   await page.locator('.stats-tabs [role="tab"]', { hasText: 'Over time' }).click();
   const sr = page.locator('.stats-section', { hasText: 'Spaced repetition — Flashcards' }).first();
-  await expect(sr.locator('.mistake-row', { hasText: 'Due now' })).toHaveText(/Due now\s*2$/);
+  await expect(sr.locator('.mistake-row', { hasText: /Due (now|in the next 24 hours)/ })).toHaveText(/Due (now|in the next 24 hours)\s*2$/);
   const box0 = sr.locator('.sr-bar-col', { has: page.locator('.sr-bar-label', { hasText: 'Box 0' }) });
   await expect(box0.locator('.sr-bar-count')).toHaveText('2');
 });

@@ -4,7 +4,8 @@ import type { Action } from '../../engine/deviations';
 import type { RuleSet } from '../../engine/ruleset';
 import { PAINT_UPCARDS, cellIdAt, cellsInRect } from '../../drills/cellSelection';
 import type { PaintSection } from '../../drills/cellSelection';
-import { TEST_TABLES, gradeChartTest, recordChartTest, scoreLine, tableCellIds } from '../../drills/chartTest';
+import { TEST_TABLES, gradeChartTest, recordChartTest, scoreLine, tableCellIds, undoChartTest } from '../../drills/chartTest';
+import type { ChartTestRecord } from '../../drills/chartTest';
 import type { ChartTestResult } from '../../drills/chartTest';
 import { usePaintStroke } from '../components/usePaintStroke';
 
@@ -44,6 +45,8 @@ export function ChartTest({ rules }: { rules: RuleSet }) {
   const [brush, setBrush] = useState<Action>('hit');
   const [painted, setPainted] = useState<Painted>({});
   const [results, setResults] = useState<Partial<Record<PaintSection, ChartTestResult>>>({});
+  // Spec 2026-12-12 §7: the last check's writes, until the next check or Try again.
+  const [undo, setUndo] = useState<{ section: PaintSection; record: ChartTestRecord } | null>(null);
 
   const table = TEST_TABLES.find((t) => t.section === section)!;
   const mine = painted[section] ?? {};
@@ -65,11 +68,20 @@ export function ChartTest({ rules }: { rules: RuleSet }) {
   const check = () => {
     if (left > 0 || result) return;
     const r = gradeChartTest(mine, rules, section);
-    recordChartTest(r, Date.now());
+    setUndo({ section, record: recordChartTest(r, Date.now()) });
     setResults((prev) => ({ ...prev, [section]: r }));
   };
 
+  /** Withdraw the check and go back to the painted table, as it was. */
+  const undoCheck = () => {
+    if (!undo || undo.section !== section) return;
+    undoChartTest(undo.record);
+    setUndo(null);
+    setResults((prev) => ({ ...prev, [section]: undefined }));
+  };
+
   const again = () => {
+    setUndo(null);
     setResults((prev) => ({ ...prev, [section]: undefined }));
     setPainted((prev) => ({ ...prev, [section]: {} }));
   };
@@ -177,6 +189,11 @@ export function ChartTest({ rules }: { rules: RuleSet }) {
             <p className="ct-score" data-testid="chart-test-score" role="status">
               {scoreLine(result)}
             </p>
+            {undo?.section === section && (
+              <button type="button" className="ct-again" onClick={undoCheck}>
+                Undo
+              </button>
+            )}
             <button type="button" className="ct-again" onClick={again}>
               Try again
             </button>

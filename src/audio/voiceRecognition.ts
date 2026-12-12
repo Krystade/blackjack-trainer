@@ -41,6 +41,7 @@ export const VOICE_ACTIONS = {
   yes: 'yes',
   no: 'no',
   repeat: 'repeat',
+  undo: 'undo',
 } as const;
 
 export type VoiceAction = keyof typeof VOICE_ACTIONS;
@@ -102,6 +103,10 @@ const ALIASES: Record<string, VoiceAction> = {
   yes: 'yes', yeah: 'yes', yep: 'yes', yup: 'yes', 'yes please': 'yes',
   no: 'no', nope: 'no', nah: 'no', 'no thanks': 'no',
   repeat: 'repeat', again: 'repeat', 'say again': 'repeat',
+  // Spec 2026-12-12 §7: withdraw the last answer and hear its card again.
+  // Two words at most, like every phrase: "take that back" would reach the
+  // echo guard's floor (voiceRecognition.test.ts, selfEcho.test.ts).
+  undo: 'undo', 'undo that': 'undo', 'scratch that': 'undo',
 };
 
 /**
@@ -139,6 +144,7 @@ export const SPOKEN_FORM: Record<VoiceAction, string> = {
   yes: 'yes',
   no: 'no',
   repeat: 'repeat',
+  undo: 'undo',
 };
 
 /**

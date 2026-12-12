@@ -21,15 +21,14 @@ import {
   gradeFlashcardAnswer as gradeFlashcard,
   loadFlashSr,
   loadQuizSr,
-  saveFlashSr,
-  saveQuizSr,
+  undoSrAnswer,
   TIMEOUT_ANSWER,
   SELF_REPORT_HAD,
   SELF_REPORT_MISSED } from '../../../drills/gradeAnswer';
-import type { DrillAnswer } from '../../../drills/gradeAnswer';
+import type { DrillAnswer, SrAnswerUndo } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
 import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, leechWarning, srCaughtUp, CAUGHT_UP_TEXT, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import { leechWarning, srCaughtUp, CAUGHT_UP_TEXT, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
 import { saveSettings, loadStats } from '../../../store/persist';
 import { PlayingCard } from '../../components/PlayingCard';
@@ -129,6 +128,10 @@ export function FlashcardsView({
   // Wave A F4b: the index the last answer was reviewed under, when the card's
   // expected play came from an index (gradeAnswer.ts) -- for "Wrong tap".
   const indexReviewRef = useRef<{ key: string; prev: SrCard | undefined } | null>(null);
+  // Spec 2026-12-12 §7: what undoing the last answer puts back, set at the grade.
+  const srUndoRef = useRef<SrAnswerUndo | null>(null);
+  // Spec §7: an undone answer's card, which the next draw deals again.
+  const pinnedRef = useRef<Flashcard | null>(null);
   // B7: progress to the basic-strategy goal. `progressStats` is the snapshot
   // taken at the previous answer (or at mount); a goal crossed between two
   // snapshots shows a confirmation until the next answer.
@@ -206,6 +209,8 @@ export function FlashcardsView({
     // correction instead of cutting it off; every other prompt interrupts.
     const interrupt = !promptQueuesRef.current;
     promptQueuesRef.current = false;
+    // Spec §7: read even when nothing is said, so it never reaches a later card.
+    const undone = session.takeUndonePrefix();
     // Voice counts as eyes-free whether or not the ZonePad is up: someone
     // answering out loud is not watching the screen, and an unspoken prompt
     // would leave them waiting for a question that never comes.
@@ -223,7 +228,7 @@ export function FlashcardsView({
     // Wave A F3: the answer clock starts when the question has been SAID.
     const runId = runIdRef.current;
     const prompt = narrateFlashcardPrompt(card.cards, card.up);
-    speak(caughtUpNow ? `${CAUGHT_UP_TEXT}. ${prompt}` : prompt, {
+    speak(undone + (caughtUpNow ? `${CAUGHT_UP_TEXT}. ${prompt}` : prompt), {
       ...speechOptsFrom(settings.audio, { interrupt }),
       onEnd: () => {
         if (runIdRef.current !== runId || feedbackRef.current) return;
@@ -244,7 +249,8 @@ export function FlashcardsView({
     // (its cards/dealerUp are live props), and the learner closed it onto a
     // hand they had never been asked about.
     setShowChart(false);
-    const drawn = drawFrom(drill, lastCellRef.current);
+    const drawn = pinnedRef.current ?? drawFrom(drill, lastCellRef.current);
+    pinnedRef.current = null;
     // An empty deck: HandDeckGate takes the screen on this same render. An
     // empty review is a finished one (R7).
     if (!drawn) {
@@ -315,6 +321,7 @@ export function FlashcardsView({
     );
     srDeckRef.current = result.nextDeck;
     indexReviewRef.current = result.indexReview ?? null;
+    srUndoRef.current = result.srUndo;
     // R7: a right answer takes the cell out of a review.
     review.answered(card.cellId, result.event.correct);
     // The card just answered is the one not to deal straight back. next()
@@ -351,6 +358,8 @@ export function FlashcardsView({
     const leech = leechWarning(indexReview ? indexReview.prev : prevSr, srCard);
     const srText = plain && leech ? `${plain} · ${LEECH_TEXT}` : plain;
     const cellId = card.cellId;
+    const answered = card;
+    const srUndo = srUndoRef.current;
     const snapshot = snapshotResult(
       nextResultId(),
       event,
@@ -370,15 +379,16 @@ export function FlashcardsView({
       // B7: a basic-strategy miss reads its chart region; B6: and its history.
       withMissDetail(snapshot, event, cellBefore, activeProfile.rules),
       event,
-      // #22: a withdrawn answer puts the card's schedule back as well.
+      // #22 / spec §7: a withdrawn answer puts the card's schedule back (the
+      // index's, for an index card -- F4b) and the same card is dealt again.
       () => {
-        // Wave A F4b: an index card was reviewed in the quiz deck instead.
-        if (indexReview) {
-          saveQuizSr(restoreSrCard(loadQuizSr(), indexReview.key, indexReview.prev));
-          return;
+        if (srUndo) {
+          const deck = undoSrAnswer(srUndo);
+          if (srUndo.deck === 'flash') srDeckRef.current = deck;
         }
-        srDeckRef.current = restoreSrCard(srDeckRef.current, cellId, prevSr);
-        saveFlashSr(srDeckRef.current);
+        review.unanswered(answered.cellId);
+        pinnedRef.current = { ...answered };
+        next();
       },
       cellBefore,
     );
@@ -520,6 +530,10 @@ export function FlashcardsView({
    */
   const handleVoiceAction = (action: VoiceAction) => {
     if (review.doneRef.current) return;
+    if (action === 'undo') {
+      session.undoSpoken();
+      return;
+    }
     if (action === 'repeat') {
       handleRepeat();
       return;
@@ -788,6 +802,7 @@ export function FlashcardsView({
             mode="action"
             onAnswer={handleZoneAnswer}
             onRepeat={handleRepeat}
+            onUndo={session.undoSpoken}
             visible={!settings.audio.dimZones}
             legal={drillLegalActions(card.cards, activeProfile.rules, card.up, card.ctx)}
           />

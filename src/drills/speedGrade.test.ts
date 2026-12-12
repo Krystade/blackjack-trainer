@@ -32,7 +32,7 @@ describe('D-R9: Speed records only misses', () => {
 
   it('a miss is tallied wrong on its cell and lapses its flashcard review', () => {
     const q = drawSpeedQuestion('double', chart, H17, 11)!;
-    const e = gradeSpeedAnswer(q, !q.answer, 900, NOW, BLIND_TAP_CHANNEL)!;
+    const e = gradeSpeedAnswer(q, !q.answer, 900, NOW, BLIND_TAP_CHANNEL)!.event;
     expect(e.correct).toBe(false);
     expect(e.elapsedMs).toBeUndefined();
     const cell = loadStats().cellStats?.[q.cellId];

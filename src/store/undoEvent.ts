@@ -171,9 +171,11 @@ export function undoGradedEvent(stats: Stats, event: GradedEvent, cellBefore?: C
 }
 
 /**
- * The whole "Wrong tap": undo the event, drop the retention row its grade
- * wrote (gradeAnswer.ts's persistGrade stamps that row with the event's own
- * `at`), and count the misclick so the habit stays visible in Stats.
+ * The whole "Wrong tap" / "Undo": undo the event, drop the retention row its
+ * grade wrote (gradeAnswer.ts's persistGrade stamps that row with the event's
+ * own `at`), and count a misclick for a withdrawn MISS so the habit stays
+ * visible in Stats. An undone correct answer is not counted: Stats calls the
+ * counter "Wrong taps", and a right answer taken back is not a wrong tap.
  */
 export function recordMisclick(stats: Stats, event: GradedEvent, cellBefore?: CellTally | null): Stats {
   const result = undoGradedEvent(stats, event, cellBefore);
@@ -182,7 +184,7 @@ export function recordMisclick(stats: Stats, event: GradedEvent, cellBefore?: Ce
     const i = findLastIndex(stats.retention.history, (r) => r.date === event.at && keys.includes(r.key));
     if (i >= 0) result.retention = { ...stats.retention, history: without(stats.retention.history, i) };
   }
-  result.misclicks = (stats.misclicks ?? 0) + 1;
+  if (!event.correct) result.misclicks = (stats.misclicks ?? 0) + 1;
   return result;
 }
 

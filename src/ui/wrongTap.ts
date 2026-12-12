@@ -23,14 +23,25 @@ export interface WrongTapRecord {
   cellBefore?: CellTally | null;
 }
 
-/** Offered on a graded miss only. A shot-clock timeout and an admitted
- *  self-check miss are not taps at all, so there is nothing to have mis-tapped. */
-export function wrongTapOffered(event: GradedEvent): boolean {
-  return !event.correct && event.taken !== TIMEOUT_ANSWER && event.taken !== SELF_REPORT_MISSED;
+/** Spec 2026-12-12 §7: offered after every graded answer, right or wrong. A
+ *  shot-clock timeout and an admitted self-check miss are not taps at all, so
+ *  there is nothing to have mis-tapped. */
+export function undoOffered(event: GradedEvent): boolean {
+  return event.taken !== TIMEOUT_ANSWER && event.taken !== SELF_REPORT_MISSED;
 }
 
-/** Take the answer out of Stats and count the misclick, then let the drill
- *  revert its own state. */
+/** The strip's link: "Wrong tap" withdraws a miss, "Undo" a correct answer. */
+export function undoLabel(correct: boolean): string {
+  return correct ? 'Undo' : 'Wrong tap';
+}
+
+/** Said in eyes-free / car mode once an answer has been withdrawn. */
+export const UNDONE_TEXT = 'Undone.';
+/** Said when "undo" is heard with nothing to withdraw. */
+export const NOTHING_TO_UNDO_TEXT = 'Nothing to undo.';
+
+/** Take the answer out of Stats (a withdrawn miss counts a misclick), then
+ *  let the drill revert its own state. */
 export function withdrawAnswer(record: WrongTapRecord): void {
   saveStats(recordMisclick(loadStats(), record.event, record.cellBefore));
   record.revert();

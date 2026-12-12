@@ -35,6 +35,8 @@ export interface ReviewSession {
   doneRef: { readonly current: boolean };
   pool: (previous: string | null) => string[];
   answered: (id: string | undefined, correct: boolean) => void;
+  /** Spec 2026-12-12 §7: an undone answer's id is back in the review. */
+  unanswered: (id: string | undefined) => void;
   finish: () => void;
 }
 
@@ -54,6 +56,11 @@ export function useReviewSession(ids: readonly string[] | null): ReviewSession {
     answered: (id, correct) => {
       if (!initial || id === undefined) return;
       remainingRef.current = afterAnswer(remainingRef.current, id, correct);
+      setLeft(remainingRef.current.length);
+    },
+    unanswered: (id) => {
+      if (!initial || id === undefined || !initial.includes(id) || remainingRef.current.includes(id)) return;
+      remainingRef.current = [...remainingRef.current, id];
       setLeft(remainingRef.current.length);
     },
     finish: () => {

@@ -216,8 +216,8 @@ export function VariantDrillView({
       repeat();
       return;
     }
-    // Yes/no answer insurance prompts, which this drill never asks.
-    if (action === 'yes' || action === 'no') return;
+    // Yes/no answer insurance prompts, which this drill never asks; it has no undo.
+    if (action === 'yes' || action === 'no' || action === 'undo') return;
     // Modal chart, or already answered: a second word would grade the next
     // hand against something said about this one.
     if (showChart || feedback) return;

@@ -19,6 +19,12 @@ export interface ZonePadProps {
    * the pad feel dead. Omitted = everything legal.
    */
   legal?: readonly ZoneId[];
+  /**
+   * Spec 2026-12-12 §7: a two-finger tap anywhere withdraws the last answer.
+   * A gesture rather than a zone, so all five answers keep their space.
+   * Omitted = a two-finger tap is two ordinary taps, as before.
+   */
+  onUndo?: () => void;
 }
 
 const LONG_PRESS_MS = 600;
@@ -33,13 +39,16 @@ const INSURANCE_LABEL: Record<'take' | 'decline', string> = {
  * to `hitTestZone` (src/audio/zones.ts) — this component contains no
  * geometry of its own, only pointer-event plumbing and long-press timing.
  */
-export function ZonePad({ mode, onAnswer, onRepeat, visible, legal }: ZonePadProps) {
+export function ZonePad({ mode, onAnswer, onRepeat, visible, legal, onUndo }: ZonePadProps) {
   const allowed = (zone: ZoneId) => !legal || legal.includes(zone);
   const quadClass = (zone: ZoneId) =>
     `zone-pad-quad zone-pad-quad-${zone}${allowed(zone) ? '' : ' zone-pad-quad-disabled'}`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const longPressFiredRef = useRef(false);
+  // Fingers down now, and whether this touch became a two-finger tap.
+  const pointersRef = useRef(new Set<number>());
+  const multiRef = useRef(false);
 
   const clearLongPressTimer = () => {
     if (timerRef.current !== null) {
@@ -51,7 +60,14 @@ export function ZonePad({ mode, onAnswer, onRepeat, visible, legal }: ZonePadPro
   // Clean up any pending long-press timer on unmount.
   useEffect(() => clearLongPressTimer, []);
 
-  const handlePointerDown = (_e: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.add(e.pointerId);
+    if (onUndo && pointersRef.current.size > 1) {
+      multiRef.current = true;
+      clearLongPressTimer();
+      return;
+    }
+    multiRef.current = false;
     longPressFiredRef.current = false;
     clearLongPressTimer();
     timerRef.current = window.setTimeout(() => {
@@ -62,6 +78,15 @@ export function ZonePad({ mode, onAnswer, onRepeat, visible, legal }: ZonePadPro
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (multiRef.current) {
+      // Fires once, as the last finger lifts; no zone is answered.
+      if (pointersRef.current.size === 0) {
+        multiRef.current = false;
+        onUndo?.();
+      }
+      return;
+    }
     const wasLongPress = longPressFiredRef.current;
     clearLongPressTimer();
     longPressFiredRef.current = false;
@@ -76,7 +101,9 @@ export function ZonePad({ mode, onAnswer, onRepeat, visible, legal }: ZonePadPro
     onAnswer(zone);
   };
 
-  const handlePointerCancel = () => {
+  const handlePointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size === 0) multiRef.current = false;
     clearLongPressTimer();
     longPressFiredRef.current = false;
   };
