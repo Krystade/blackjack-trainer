@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, readStoredDiagnostics, sayOnceListening, waitForMic } from './helpers';
+import { openSettingsScreen, readStoredDiagnostics, sayOnceListening, waitForMic, openTestKit } from './helpers';
 import { DC_LINES, COUNT_CHECKPOINT_AFTER } from '../src/diag/driveChecks';
 import { COUNT_PAUSED_LINE } from '../src/drills/countPause';
 import { SPEECH_TAIL_MS } from '../src/audio/voiceControl';
@@ -13,7 +13,7 @@ import { SPEECH_TAIL_MS } from '../src/audio/voiceControl';
 async function openDriveChecks(page: Page): Promise<void> {
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await page.getByTestId('fieldtest-drive-checks').click();
   await expect(page.getByTestId('drive-checks-screen')).toBeVisible();

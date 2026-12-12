@@ -68,9 +68,12 @@ test('CVCX paste import: happy path parses/previews/saves a ramp, then a bad pas
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
 
+  // Owner 2026-12-11 (settings hub): Edit opens Settings on the profile; the
+  // CVCX import is in Betting & bankroll and saves as it is used.
   const row = page.locator('.profile-row', { hasText: 'CVCX Test Profile' });
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await page.getByTestId('hub-row-betting').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Betting & bankroll');
 
   await page.getByRole('button', { name: 'Paste from CVCX', exact: true }).click();
   await expect(page.locator('.cvcx-textarea')).toBeVisible();
@@ -90,11 +93,9 @@ test('CVCX paste import: happy path parses/previews/saves a ramp, then a bad pas
   await expect(page.locator('.cvcx-import-panel')).not.toBeVisible();
   await expect(page.locator('.spread-row')).toHaveCount(2);
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Profiles');
-
-  await row.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  // Saved already: leave the group and come back to it.
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await page.getByTestId('hub-row-betting').click();
   await expect(page.locator('.spread-row')).toHaveCount(2);
   await shot(page, '42-profile-editor-ramp-after-cvcx-confirm');
 

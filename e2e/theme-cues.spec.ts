@@ -36,6 +36,7 @@ test('theme-color follows a theme picked in Settings', async ({ page }) => {
   const meta = page.locator('meta[name="theme-color"]');
   await expect(meta).toHaveAttribute('content', '#0d2318');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByTestId('hub-row-look').click();
   await page.locator('.theme-option[data-theme-id="bone-ink"]').click();
   await expect(meta).toHaveAttribute('content', '#f2ece0');
   await page.locator('.theme-option[data-theme-id="amoled-night"]').click();

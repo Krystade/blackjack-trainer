@@ -92,7 +92,7 @@ async function openHistory(page: Page) {
   const back = page.locator('.drill-back-btn');
   if (await back.count()) await back.first().click();
 
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'advanced');
   const section = page
     .locator('.settings-section')
     .filter({ has: page.locator('summary', { hasText: 'Teach it your words' }) });

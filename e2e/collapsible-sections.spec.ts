@@ -1,16 +1,18 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * The sections on Settings, Stats and the Profile editor collapse, because at
- * 375x812 (an iPhone 13 mini) those screens measured 4085px, 2470px and 2084px
- * — five, three and two and a half full screens.
+ * Settings, Stats and the profiles stay short at 375x812 (an iPhone 13 mini):
+ * those screens once measured 4085px, 2470px and 2084px -- five, three and
+ * two and a half full screens. Owner 2026-12-11 (settings hub): Settings is
+ * a list of groups, each a page of its own; what still folds is Advanced's
+ * rarely-opened sections.
  *
  * EVERY TEST HERE LOADS WITHOUT `?e2e=1`, on purpose. That flag forces every
- * section open so the ~300 feature specs can go on clicking the controls they
- * are actually about (see ui/components/CollapsibleSection.tsx). The cost of
- * that shortcut is that no other spec can catch a control stranded behind a
- * closed section. This file is the one that pays it back, so it must see the
- * screen the way a real visitor does.
+ * section open so the feature specs can go on clicking the controls they are
+ * actually about (see ui/components/CollapsibleSection.tsx). The cost of that
+ * shortcut is that no other spec can catch a control stranded behind a closed
+ * section. This file is the one that pays it back, so it must see the screen
+ * the way a real visitor does.
  */
 
 const MINI = { width: 375, height: 812 };
@@ -21,91 +23,83 @@ async function pageHeight(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollHeight);
 }
 
-async function openSettings(page: Page) {
-  await page.goto('/');
+async function openSettings(page: Page, query = '') {
+  await page.goto(`/${query}`);
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await expect(page.locator('.settings-heading')).toBeVisible();
+  await expect(page.locator('.hub-home')).toBeVisible();
 }
 
-test('Settings opens as a short list of headings, not five screens', async ({ page }) => {
+async function openAdvanced(page: Page, query = '') {
+  await openSettings(page, query);
+  await page.getByTestId('hub-row-advanced').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Advanced');
+}
+
+test('Settings opens as a short list of groups, not five screens', async ({ page }) => {
   await openSettings(page);
-
-  // The whole point of the change. 812 * 2 is a generous ceiling: it was 4085.
-  const h = await pageHeight(page);
-  expect(h).toBeLessThan(MINI.height * 2);
-
-  // And it is short because content is COLLAPSED, not because content is gone.
-  const sections = page.locator('details.settings-section');
-  expect(await sections.count()).toBeGreaterThan(5);
+  // 812 * 2 is a generous ceiling: it was 4085.
+  expect(await pageHeight(page)).toBeLessThan(MINI.height * 2);
+  // Short because the content is a tap away, not because it is gone: the
+  // profile row and ten groups.
+  await expect(page.locator('.hub-home .hub-row')).toHaveCount(11);
 });
 
-test('a collapsed section genuinely hides its content, and the summary reveals it', async ({
-  page,
-}) => {
+test('the groups come in order: the profile, its five, the app four, then Advanced', async ({ page }) => {
   await openSettings(page);
+  await expect(page.locator('.hub-home .hub-row-name')).toHaveText([
+    /./, // the active profile's name
+    'Counting',
+    'Betting & bankroll',
+    'Table rules',
+    'Seats & dealer',
+    'What Play checks',
+    'Sound & voice',
+    'Car & wheel',
+    'Drills',
+    'Look & feel',
+    'Advanced',
+  ]);
+});
 
-  const detail = page.locator('details.settings-section', { hasText: 'Audio detail' }).first();
+test('a collapsed section genuinely hides its content, and the summary reveals it', async ({ page }) => {
+  await openAdvanced(page);
+  const detail = page.locator('details.settings-section', { hasText: 'Tests' }).first();
   const body = detail.locator('.settings-section-body');
 
-  // Closed: not merely short — not visible. (A CSS `display` that overrode the
+  // Closed: not merely short -- not visible. (A CSS `display` that overrode the
   // UA's hiding would leave this visible while still looking collapsed.)
   await expect(body).toBeHidden();
 
   await detail.locator('summary').click();
   await expect(body).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Test audio' })).toBeVisible();
+  await expect(page.getByTestId('settings-testkit-open')).toBeVisible();
 
   // ...and closes again, so the control is a toggle rather than a one-way door.
   await detail.locator('summary').click();
   await expect(body).toBeHidden();
 });
 
-test('#35: General comes first and open, then the rest closed, in order', async ({ page }) => {
-  await openSettings(page);
+test("Advanced's sections start closed, in order", async ({ page }) => {
+  await openAdvanced(page);
   await expect(page.locator('details.settings-section > summary')).toHaveText([
-    'General',
-    // Wave N: the daily goal behind the Home streak card.
-    'Daily goal',
-    'In the car',
-    'Audio detail',
-    /^Offline/,
-    'Teach it your words',
     'Tests',
+    'Teach it your words',
     'Diagnostic log',
+    /^Offline/,
   ]);
-  const sections = page.locator('details.settings-section');
-  await expect(sections.first()).toHaveAttribute('open', '');
-  for (const i of [1, 2, 3, 4, 5, 6, 7]) await expect(sections.nth(i)).not.toHaveAttribute('open', '');
-  // General holds theme, audio on/off, volume and speech rate.
-  const general = sections.first();
-  await expect(general.getByText('Midnight Felt')).toBeVisible();
-  await expect(general.getByRole('checkbox', { name: 'Audio enabled' })).toBeVisible();
-  await expect(general.locator('.settings-row', { hasText: /^Volume/ })).toBeVisible();
-  await expect(general.locator('.settings-row', { hasText: 'Speech rate' })).toBeVisible();
-  // What moved to the tab gears is gone from here.
-  for (const moved of ['Feedback', 'Deal speed', 'Shot clock', 'Losing shoe', 'Bankroll']) {
-    await expect(page.locator('.settings-screen').getByText(moved, { exact: true })).toHaveCount(0);
-  }
+  for (const d of await page.locator('details.settings-section').all()) await expect(d).not.toHaveAttribute('open', '');
 });
 
-test('opening a section makes the page taller — the height win is real, not clipping', async ({
-  page,
-}) => {
-  await openSettings(page);
+test('opening a section makes the page taller -- the height win is real, not clipping', async ({ page }) => {
+  await openAdvanced(page);
   const before = await pageHeight(page);
-
-  // Only the closed ones: General starts open (#35), and a click would shut it.
-  for (const d of await page.locator('details.settings-section').all()) {
-    if ((await d.getAttribute('open')) === null) await d.locator('> summary').click();
-  }
-  const after = await pageHeight(page);
-
+  for (const d of await page.locator('details.settings-section').all()) await d.locator('> summary').click();
   // If the collapsed page were short because an ancestor clipped it, expanding
   // everything would not move scrollHeight.
-  expect(after).toBeGreaterThan(before * 2);
+  expect(await pageHeight(page)).toBeGreaterThan(before * 1.5);
 });
 
-test('Stats and the Profile editor collapse too', async ({ page }) => {
+test('Stats collapses too, and the profiles list is short', async ({ page }) => {
   await page.goto('/');
   await page.locator('.home-stats-link').click();
   // Wave O: lazy screens mount a moment after the click.
@@ -115,17 +109,14 @@ test('Stats and the Profile editor collapse too', async ({ page }) => {
 
   await page.goto('/');
   await page.locator('.home-profile-chip').click();
-  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await expect(page.locator('.profile-row')).toHaveCount(1);
   expect(await pageHeight(page)).toBeLessThan(MINI.height * 2);
 });
 
-test('the e2e flag forces sections open, which is what the other specs rely on', async ({
-  page,
-}) => {
-  // Guards the shortcut itself: if this stops working, ~300 specs start failing
-  // for a reason that has nothing to do with what they test.
-  await page.goto('/?e2e=1');
-  await page.getByRole('button', { name: 'Settings' }).first().click();
-  const detail = page.locator('details.settings-section', { hasText: 'Audio detail' }).first();
+test('the e2e flag forces sections open, which is what the other specs rely on', async ({ page }) => {
+  // Guards the shortcut itself: if this stops working, many specs start
+  // failing for a reason that has nothing to do with what they test.
+  await openAdvanced(page, '?e2e=1');
+  const detail = page.locator('details.settings-section', { hasText: 'Tests' }).first();
   await expect(detail.locator('.settings-section-body')).toBeVisible();
 });

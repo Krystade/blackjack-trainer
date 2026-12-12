@@ -153,12 +153,31 @@ test('Reset bankroll from the Play sheet resets the table it is on', async ({ pa
   await expect(page.locator('.topbar')).toContainText('Bankroll: 100');
 });
 
-test('All settings leaves the sheet for the Settings screen', async ({ page }) => {
+// Owner 2026-12-11 (settings hub): each gear's All settings opens its own group.
+test('All settings leaves the sheet for Settings, open at What Play checks', async ({ page }) => {
   await openTable(page);
   await page.getByRole('button', { name: 'Play settings' }).click();
   await page.getByRole('dialog', { name: 'Play settings' }).getByRole('button', { name: 'All settings' }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await expect(page.locator('.settings-heading')).toHaveText('What Play checks');
+  await expect(page.locator('.hub-page')).toContainText('Count checks');
 });
+
+for (const [tab, group] of [
+  ['Drills', 'Drills'],
+  ['Charts', 'Table rules'],
+] as const) {
+  test(`the ${tab} gear's All settings opens ${group}; Back goes to Settings, then back to ${tab}`, async ({ page }) => {
+    await page.goto('/?e2e=1');
+    await page.locator('.tab-bar').getByRole('button', { name: tab, exact: true }).click();
+    await page.getByRole('button', { name: `${tab} settings` }).click();
+    await page.getByRole('dialog', { name: `${tab} settings` }).getByRole('button', { name: 'All settings' }).click();
+    await expect(page.locator('.settings-heading')).toHaveText(group);
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+    await expect(page.locator('.settings-heading')).toHaveText('Settings');
+    await page.locator('.settings-back-btn').click();
+    await expect(page.locator('.hub-page, .hub-home')).toHaveCount(0);
+  });
+}
 
 /** Every graded tally in Stats, summed: a re-applied round shows up here. */
 async function statsTally(page: Page): Promise<{ graded: number; sessions: { rounds: number }[] }> {
@@ -189,7 +208,8 @@ test('All settings and back resumes the same shoe, under one session', async ({ 
 
   await page.getByRole('button', { name: 'Play settings' }).click();
   await page.getByRole('dialog', { name: 'Play settings' }).getByRole('button', { name: 'All settings' }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await expect(page.locator('.settings-heading')).toHaveText('What Play checks');
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Back to the table' }).click();
 
   await expect(page.locator('.table-screen')).toBeVisible();
@@ -258,7 +278,7 @@ test('D-R1: the Wong exit point is a stepper under the bet spread, -2 by default
   expect((await storedProfile(page)).wongExitTc).toBe(-1);
 });
 
-test('Edit profile and bet ramp leaves the Play sheet for the profile editor', async ({ page }) => {
+test('Edit profile and bet ramp leaves the Play sheet for Betting & bankroll', async ({ page }) => {
   await openTable(page);
   await page.getByRole('button', { name: 'Play settings' }).click();
   await page
@@ -266,7 +286,8 @@ test('Edit profile and bet ramp leaves the Play sheet for the profile editor', a
     .getByRole('button', { name: 'Edit profile and bet ramp', exact: true })
     .click();
   await expect(page.locator('.table-screen')).toHaveCount(0);
-  await expect(page.locator('.profile-editor-screen .settings-heading')).toHaveText('Edit profile');
+  await expect(page.locator('.settings-heading')).toHaveText('Betting & bankroll');
+  await expect(page.getByTestId('profile-ramp-toggle')).toBeVisible();
 });
 
 test('the Drills gear sets the shot clock', async ({ page }) => {

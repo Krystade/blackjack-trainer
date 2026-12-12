@@ -113,9 +113,10 @@ test('settings: the Audio section renders with enabled controls', async ({ page 
 
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await page.getByTestId('hub-row-sound').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Sound & voice');
 
-  const audioHeading = page.locator('.settings-section-title', { hasText: 'Audio' });
+  const audioHeading = page.locator('.hub-card-title', { hasText: 'Sound' }).first();
   await audioHeading.scrollIntoViewIfNeeded();
   await shot(page, '55-settings-audio-section');
 
@@ -467,7 +468,8 @@ async function openSettingsWithAudioOn(page: Page): Promise<void> {
   await withProfile(page, { name: 'Audio Settings Controls Profile' });
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await page.getByTestId('hub-row-sound').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Sound & voice');
   await page.getByLabel('Audio enabled').check();
 }
 

@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, withSettings, selectFieldTestCondition, switchFieldTestCondition, readStoredDiagnostics, flushStoredDiagnostics } from './helpers';
+import {
+  openSettingsScreen,
+  withSettings,
+  selectFieldTestCondition,
+  switchFieldTestCondition,
+  readStoredDiagnostics,
+  flushStoredDiagnostics,
+  openTestKit,
+} from './helpers';
 
 /**
  * The field test, end to end.
@@ -56,7 +64,7 @@ async function openTest(page: Page, condition: string = 'Car, parked'): Promise<
   if (condition) await selectFieldTestCondition(page, condition);
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   // A run left open by an earlier part of the same spec shows the step, not
@@ -126,7 +134,8 @@ async function logText(page: Page): Promise<string> {
   // person would.
   const back = page.getByRole('button', { name: 'Back' });
   if ((await back.count()) > 0) await back.first().click();
-  await openSettingsScreen(page);
+  // Owner 2026-12-11 (settings hub): the log is in Advanced.
+  await openSettingsScreen(page, 'advanced');
   const section = diagPanel(page);
   const show = section.getByRole('button', { name: /^(Show|Hide)$/ });
   if ((await show.innerText()) === 'Show') await show.click();
@@ -380,7 +389,7 @@ test('the run is still there after a reload, which the update check can force mi
 
   await page.reload();
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
 
   /**
@@ -943,7 +952,7 @@ test('the settings come back even when the app reloads mid-run', async ({ page }
   await page.evaluate(() => window.localStorage.setItem('e2e.noReseed', '1'));
   await page.reload();
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await page.getByTestId('fieldtest-resume').click();
   await expect(page.getByTestId('fieldtest-title')).toBeVisible();
@@ -1429,7 +1438,7 @@ test('starting over after a reload does not adopt the protocol settings as the o
   await page.evaluate(() => window.localStorage.setItem('e2e.noReseed', '1'));
   await page.reload();
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
 
   // START OVER, not Resume -- the path that used to re-snapshot. Two taps,
@@ -1564,7 +1573,7 @@ test('a driven condition says so before the run starts', async ({ page }) => {
   await withSettings(page, {});
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   if ((await page.getByTestId('fieldtest-finish').count()) > 0) {
     await endRun(page);
@@ -1718,7 +1727,7 @@ test('a setting changed between two runs survives the second run', async ({ page
   });
   await page.reload();
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await page.getByTestId('fieldtest-start').click();
   await expect(page.getByTestId('fieldtest-title')).toBeVisible();
@@ -1909,7 +1918,7 @@ test('a second leg in the same page says so, on screen and in the log', async ({
   await withSettings(page, {});
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
 
@@ -2371,7 +2380,7 @@ test('a first visit to the gate stays quiet', async ({ page }) => {
     window.__speechLog = [];
   });
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-start')).toBeVisible();
   const said = await page.evaluate(() => window.__speechLog ?? []);

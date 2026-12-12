@@ -61,6 +61,7 @@ test('it silences speech and keeps the volume you had set', async ({ page }) => 
     window.__speechOptsLog = [];
   });
   await page.getByRole('button', { name: 'Settings' }).first().click();
+  await page.getByTestId('hub-row-sound').click();
   await page.getByRole('button', { name: 'Test audio' }).click();
   const volumes = await page.evaluate(() => window.__speechOptsLog ?? []);
   expect(volumes.length).toBeGreaterThan(0); // vacuity guard: something was said
@@ -83,6 +84,7 @@ test('unmuting gives the voice back at the level it had', async ({ page }) => {
     window.__speechOptsLog = [];
   });
   await page.getByRole('button', { name: 'Settings' }).first().click();
+  await page.getByTestId('hub-row-sound').click();
   await page.getByRole('button', { name: 'Test audio' }).click();
   const volumes = await page.evaluate(() => window.__speechOptsLog ?? []);
   expect(volumes.length).toBeGreaterThan(0);
@@ -97,6 +99,7 @@ test('it survives a reload, because a quiet room does not end when the app reloa
   // run would prove the harness persisted, not the app.
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).first().click();
+  await page.getByTestId('hub-row-sound').click();
   await page.getByLabel('Audio enabled').check();
 
   await page.locator(MUTE).click();

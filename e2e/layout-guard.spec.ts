@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { withSettings, withStats, openSettingsScreen, statsTab, shot, openCountOptions } from './helpers';
+import { withSettings, withStats, openSettingsScreen, statsTab, shot, openCountOptions, openTestKit } from './helpers';
 
 /**
  * Cross-cutting layout guards at 375x812 (iPhone 13 mini).
@@ -124,10 +124,11 @@ const SCREENS: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'You Progress', open: async (p) => { await tab(p, 'You'); await p.getByTestId('you-seg-progress').click(); await expect(p.getByTestId('progress-screen')).toBeVisible(); } },
   { name: 'Settings', open: (p) => openSettingsScreen(p) },
   { name: 'Profiles', open: async (p) => { await p.locator('.home-profile-chip').click(); } },
-  { name: 'Profile editor', open: async (p) => { await p.locator('.home-profile-chip').click(); await p.getByRole('button', { name: 'Edit', exact: true }).first().click(); } },
+  // Owner 2026-12-11 (settings hub): a group page, the profile's longest.
+  { name: 'Settings group', open: (p) => openSettingsScreen(p, 'betting') },
   // Wave X: the kit is a lazy chunk opened in a transition, so the click can return with Settings still up.
-  { name: 'Test kit', open: async (p) => { await openSettingsScreen(p); await p.getByTestId('settings-testkit-open').click(); await expect(p.getByTestId('testkit-screen')).toBeVisible(); } },
-  { name: 'Field test gate', open: async (p) => { await openSettingsScreen(p); await p.getByTestId('settings-testkit-open').click(); await p.getByTestId('fieldtest-open').click(); } },
+  { name: 'Test kit', open: async (p) => { await openSettingsScreen(p); await openTestKit(p); await expect(p.getByTestId('testkit-screen')).toBeVisible(); } },
+  { name: 'Field test gate', open: async (p) => { await openSettingsScreen(p); await openTestKit(p); await p.getByTestId('fieldtest-open').click(); } },
   { name: 'Charts (from Home)', open: (p) => tab(p, 'Charts') },
 ];
 
@@ -293,6 +294,7 @@ test('hit targets are at least 44px', async ({ page }) => {
   // Settings checkboxes.
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByTestId('hub-row-sound').click();
   await tall('.settings-toggle', 'Settings checkbox');
 
   // Table HUD.
@@ -312,6 +314,7 @@ test('hit targets are at least 44px', async ({ page }) => {
   await tall(page.getByRole('button', { name: 'Edit', exact: true }), 'Profile Edit');
   await tall(page.getByRole('button', { name: 'Duplicate', exact: true }), 'Profile Duplicate');
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await page.getByTestId('hub-row-rules').click();
   await tall('.settings-toggle', 'Profile checkbox');
 });
 
@@ -424,9 +427,13 @@ test('B1: a lazily opened screen is never in the document under the last screen\
   });
   await page.goto('/?e2e=1');
   await page.addStyleTag({ content: ':root { --safe-top: 47px; }' });
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'advanced');
   const open = page.getByTestId('settings-testkit-open');
-  await open.scrollIntoViewIfNeeded();
+  // Scroll the page so the button sits just under the sticky bar: Settings scrolled, the button on screen.
+  await open.evaluate((el) => {
+    const bar = document.querySelector('.settings-topbar')!.getBoundingClientRect().bottom;
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - bar - 8);
+  });
   expect(await page.evaluate(() => window.scrollY), 'Settings must be scrolled for this to mean anything').toBeGreaterThan(100);
   await open.click();
   await expect(page.getByTestId('testkit-screen')).toBeVisible();

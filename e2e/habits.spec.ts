@@ -243,11 +243,13 @@ test('Settings: the daily goal changes what Home asks for', async ({ page }) => 
   await withStats(page, { cellStats: { 'hard-16-v-10': { right: 1, wrong: 0, lastAt: '' } } }); // T1-1C: the streak card waits for practice
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByTestId('hub-row-look').click();
   // ?e2e=1 opens every Settings section (CollapsibleSection e2eForcesOpen).
   await page.locator('[data-goal="hard"]').click();
   await expect(page.locator('[data-goal="hard"]')).toHaveAttribute('aria-checked', 'true');
   await page.locator('[data-goal="hard"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot(page, 'settings-goal');
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'Back to Home' }).click();
   await expect(page.getByTestId('streak-today')).toContainText('0/20 min');
   await expect(page.getByTestId('streak-today')).toContainText('0/120 answers');

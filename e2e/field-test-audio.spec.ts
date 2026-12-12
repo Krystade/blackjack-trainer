@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { selectFieldTestCondition, readStoredDiagnostics } from './helpers';
+import { selectFieldTestCondition, readStoredDiagnostics, openTestKit } from './helpers';
 import { FIELD_TEST_STEPS } from '../src/diag/fieldTest';
 
 /**
@@ -73,7 +73,7 @@ async function openTest(page: import('@playwright/test').Page): Promise<void> {
   // (Settings was "full of junk", 2026-10-04). One button, no heading.
   // Tests live in the Test kit now; Settings keeps one link to it.
   await page.locator('summary', { hasText: 'Tests' }).click();
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   // BOTH CONTROLS NEED TWO TAPS, and this used to give each of them one.
   // Finish arms on the first tap ("Tap again to end") and Start reads "Start

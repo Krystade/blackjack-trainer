@@ -131,7 +131,10 @@ function attachClipHarness(page: Page): ClipHarness {
 async function warmSettingsForClipIndex(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  // Owner 2026-12-11 (settings hub): the sound settings are where the clip index loads.
+  await page.getByTestId('hub-row-sound').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Sound & voice');
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
 }
 
@@ -731,14 +734,14 @@ test('H5: Settings "Test audio" plays the recorded clip on a cold launch', async
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Settings');
-  // The manifest is warmed by Settings itself (nothing else has run).
+  await page.getByTestId('hub-row-sound').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Sound & voice');
+  // The manifest is warmed by the sound settings themselves (nothing else has run).
   await expect
     .poll(() => harness.manifestResponses.length, { message: 'Settings warms the clip manifest on mount' })
     .toBeGreaterThan(0);
   await page.waitForLoadState('networkidle');
 
-  await page.locator('details.settings-section', { hasText: 'Audio detail' }).first().locator('summary').click();
   harness.mp3Responses.length = 0;
   await page.getByRole('button', { name: 'Test audio', exact: true }).click();
 

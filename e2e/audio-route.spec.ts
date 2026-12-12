@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, readStoredDiagnostics, withSettings } from './helpers';
+import { openSettingsScreen, readStoredDiagnostics, withSettings, openTestKit } from './helpers';
 
 /**
  * Wave U: the Audio route setting, its one-tap test, the plan a voice drill
@@ -152,8 +152,8 @@ async function events(page: Page): Promise<Array<{ event: string; detail?: Recor
 }
 
 async function openInTheCar(page: Page): Promise<void> {
-  await openSettingsScreen(page);
-  // ?e2e=1 opens every Settings section (CollapsibleSection), so no click.
+  // Owner 2026-12-11 (settings hub): the sound path is under Car & wheel.
+  await openSettingsScreen(page, 'car');
   await expect(page.getByTestId('audio-route')).toBeVisible();
 }
 
@@ -347,7 +347,7 @@ test('Drive checks run under Auto whatever the route setting says, and log that 
   await withSettings(page, { audio: { audioRoute: 'bluetooth', routeStrategy: 'play-and-record' } });
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await page.getByTestId('fieldtest-drive-checks').click();
   await page.getByTestId('drive-check-run-voice-timing').click();

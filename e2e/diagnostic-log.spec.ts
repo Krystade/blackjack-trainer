@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, shot, readStoredDiagnostics } from './helpers';
+import { openHubGroup, openSettingsScreen, shot, readStoredDiagnostics } from './helpers';
 
 /**
  * The diagnostic log, end to end.
@@ -31,8 +31,9 @@ function panel(page: Page) {
     .filter({ has: page.locator('summary', { hasText: DIAG }) });
 }
 
+/** Owner 2026-12-11 (settings hub): the log is in Advanced. */
 async function openSettings(page: Page) {
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'advanced');
   await expect(panel(page)).toBeVisible();
 }
 
@@ -75,7 +76,7 @@ test('it records what a settings change actually changed, not that one happened'
   page,
 }) => {
   await page.goto('/?e2e=1');
-  await openSettings(page);
+  await openSettingsScreen(page, 'look');
 
   const themes = page.locator('button[data-theme-id]');
   const before = await themes.first().getAttribute('data-theme-id');
@@ -84,6 +85,8 @@ test('it records what a settings change actually changed, not that one happened'
   const otherId = await other.getAttribute('data-theme-id');
   await other.click();
 
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await openHubGroup(page, 'advanced');
   const text = await logText(page);
   expect(text).toContain('settings');
   // The PATH and the VALUES, which is the whole point of a diff over a dump.
@@ -95,12 +98,14 @@ test('a change that changes nothing is not logged, so the log stays readable', a
   page,
 }) => {
   await page.goto('/?e2e=1');
-  await openSettings(page);
+  await openSettingsScreen(page, 'look');
 
   const current = page.locator('button[data-theme-id][aria-pressed="true"]').first();
   await current.click();
   await current.click();
 
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await openHubGroup(page, 'advanced');
   const text = await logText(page);
   // Vacuity guard: this assertion is only meaningful because the test above
   // proves a real change IS recorded.
@@ -193,15 +198,17 @@ test('a profile edit is logged by name, with the rule that changed', async ({ pa
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit' }).first().click();
+  await openHubGroup(page, 'rules');
 
   // Any rule toggle will do; DAS is the one every other profile spec uses.
+  // It saves as it changes (settings hub).
   await page
     .locator('.settings-toggle-row', { hasText: 'Double after split (DAS)' })
     .locator('input.settings-toggle')
     .click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  await openSettings(page);
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await openHubGroup(page, 'advanced');
   const text = await logText(page);
   expect(text).toContain('profiles');
   // The profile NAME and the rule PATH, which is the whole point of keying the

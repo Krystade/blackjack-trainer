@@ -30,18 +30,17 @@ import { openSettingsScreen, withSettings } from './helpers';
  * `useClips: false` never reached the screen and only looked like a second case.
  */
 
-const GENERAL = 'General';
+const GENERAL = 'Sound';
 const CAVEAT = 'Above 100% raises the alert tones only';
 
+/** Owner 2026-12-11 (settings hub): the volume sits in Sound & voice's Sound card. */
 function section(page: import('@playwright/test').Page, title: string) {
-  return page
-    .locator('.settings-section')
-    .filter({ has: page.locator('summary', { hasText: title }) });
+  return page.locator('.hub-card').filter({ has: page.locator('.hub-card-title', { hasText: new RegExp(`^${title}$`) }) });
 }
 
 async function openAudioSettings(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/?e2e=1');
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'sound');
 }
 
 test('the slider goes past 100%', async ({ page }) => {

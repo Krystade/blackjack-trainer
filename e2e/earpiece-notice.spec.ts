@@ -71,6 +71,8 @@ async function openTab(page: Page, name: 'Drills' | 'Settings'): Promise<void> {
   if (name === 'Settings') {
     await page.locator('.tab-bar').getByRole('button', { name: 'Home', exact: true }).click();
     await page.locator('.home-settings-btn').click();
+    // Owner 2026-12-11 (settings hub): the notice sits with the sound settings.
+    await page.getByTestId('hub-row-sound').click();
     return;
   }
   await page.locator('.tab-bar').getByRole('button', { name, exact: true }).click();

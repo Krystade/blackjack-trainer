@@ -846,6 +846,7 @@ test('RT#11: the cover toggle round-trips from the profile editor', async ({ pag
     .locator('.profile-row', { hasText: 'Cover RT' })
     .getByRole('button', { name: 'Edit', exact: true })
     .click();
+  await page.getByTestId('hub-row-betting').click();
 
   const row = page.locator('.settings-toggle-row', {
     hasText: 'Cover bets: allow one step off the ramp',
@@ -853,13 +854,10 @@ test('RT#11: the cover toggle round-trips from the profile editor', async ({ pag
   await expect(row).toBeVisible();
   const box = row.locator('input[type="checkbox"]');
   await expect(box).not.toBeChecked();
+  // Saved as it changes (settings hub): leave and come back.
   await box.check();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-
-  await page
-    .locator('.profile-row', { hasText: 'Cover RT' })
-    .getByRole('button', { name: 'Edit', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await page.getByTestId('hub-row-betting').click();
   await expect(
     page
       .locator('.settings-toggle-row', { hasText: 'Cover bets: allow one step off the ramp' })

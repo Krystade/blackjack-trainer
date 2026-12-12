@@ -106,7 +106,7 @@ test('Handedness is a setting, Right by default, and Left moves the peek to the 
   await withProfile(page);
   await withSettings(page, { countCheckEvery: 0 });
   await page.goto('/?e2e=1');
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'look');
   const right = page.getByRole('button', { name: 'Right', exact: true });
   const left = page.getByRole('button', { name: 'Left', exact: true });
   await expect(right).toHaveAttribute('aria-pressed', 'true');

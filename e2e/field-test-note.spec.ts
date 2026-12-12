@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, withSettings, selectFieldTestCondition, switchFieldTestCondition, readStoredDiagnostics, flushStoredDiagnostics } from './helpers';
+import {
+  openSettingsScreen,
+  withSettings,
+  selectFieldTestCondition,
+  switchFieldTestCondition,
+  readStoredDiagnostics,
+  flushStoredDiagnostics,
+  openTestKit,
+} from './helpers';
 import { FIELD_TEST_STEPS } from '../src/diag/fieldTest';
 
 /**
@@ -29,7 +37,7 @@ async function openTest(page: Page, condition = 'Car, parked'): Promise<void> {
   await selectFieldTestCondition(page, condition);
   await page.goto('/?e2e=1');
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   const start = page.getByTestId('fieldtest-start');
@@ -270,7 +278,7 @@ test('a draft from the previous run does not come back in the next run\u2019s bo
   // than to the run: walked in by hand, which is what the operator does.
   await page.reload();
   await openSettingsScreen(page);
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   // A new run: same condition, same first step, different run id.

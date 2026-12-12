@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { withSettings, selectFieldTestCondition } from './helpers';
+import { withSettings, selectFieldTestCondition, openTestKit, openSettingsScreen } from './helpers';
 import { FIELD_TEST_STEPS } from '../src/diag/fieldTest';
 
 /**
@@ -126,7 +126,7 @@ async function openDrillLeg(page: Page, label: string): Promise<void> {
   await selectFieldTestCondition(page, label);
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   if ((await page.getByTestId('fieldtest-finish').count()) > 0) {
@@ -175,7 +175,8 @@ async function logText(page: Page): Promise<string> {
   // a Settings section, so go Back out of the kit and open Settings.
   const back = page.getByRole('button', { name: 'Back' });
   if ((await back.count()) > 0) await back.first().click();
-  await page.getByRole('button', { name: 'Settings' }).first().click();
+  // Owner 2026-12-11 (settings hub): the log is in Advanced.
+  await openSettingsScreen(page, 'advanced');
   const section = diagPanel(page);
   const show = section.getByRole('button', { name: /^(Show|Hide)$/ });
   if ((await show.innerText()) === 'Show') await show.click();

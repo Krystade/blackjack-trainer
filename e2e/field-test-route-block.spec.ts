@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { withSettings, selectFieldTestCondition, readStoredDiagnostics } from './helpers';
+import { withSettings, selectFieldTestCondition, readStoredDiagnostics, openTestKit } from './helpers';
 import { FIELD_TEST_STEPS } from '../src/diag/fieldTest';
 
 /**
@@ -28,7 +28,7 @@ async function openTest(page: Page): Promise<void> {
   await selectFieldTestCondition(page, 'Car, parked');
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   const start = page.getByTestId('fieldtest-start');

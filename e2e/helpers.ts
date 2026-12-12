@@ -484,16 +484,40 @@ export async function answerAndReadStrip(
   return (await page.locator('[data-testid="result-strip"]').getAttribute('data-tone')) as 'ok' | 'miss';
 }
 
+/** Owner 2026-12-11 (settings hub): the hub's groups, by row test id. */
+export type HubGroup = 'counting' | 'betting' | 'rules' | 'seats' | 'checks' | 'sound' | 'car' | 'drills' | 'look' | 'advanced';
+
+/** From the settings hub's list, open one group's page and return it. */
+export async function openHubGroup(page: Page, group: HubGroup): Promise<Locator> {
+  await page.getByTestId(`hub-row-${group}`).click();
+  const groupPage = page.locator('.hub-page');
+  await groupPage.waitFor();
+  return groupPage;
+}
+
 /**
  * #32: Settings left the tab bar and is reached from Home. From any tabbed
- * screen, go Home first, then open Settings.
+ * screen, go Home first, then open Settings -- the hub's list, or with
+ * `group`, that group's page.
  */
-export async function openSettingsScreen(page: Page): Promise<void> {
+export async function openSettingsScreen(page: Page, group?: HubGroup): Promise<void> {
   const btn = page.locator('.home-settings-btn');
   if (!(await btn.isVisible().catch(() => false))) {
     await page.locator('.tab-bar').getByRole('button', { name: 'Home', exact: true }).click();
   }
   await btn.click();
+  if (group) await openHubGroup(page, group);
+}
+
+/**
+ * The on-device test kit's entry, in the hub's Advanced group. From the hub's
+ * list (just opened, or back from a test screen) or Advanced's own page.
+ */
+export async function openTestKit(page: Page): Promise<void> {
+  await page.locator('.hub-home, .hub-page').first().waitFor();
+  const row = page.getByTestId('hub-row-advanced');
+  if (await row.isVisible()) await openHubGroup(page, 'advanced');
+  await page.getByTestId('settings-testkit-open').click();
 }
 
 /**
@@ -562,20 +586,27 @@ export async function dealPastHeldCount(page: Page): Promise<void> {
 
 /**
  * Owner 2026-11-06 (settings overhaul): dealer pace, dealer mistakes, the cut
- * card, the ramp toggle and deviations left Play's gear for the profile. From
- * Play, open the active profile (its sections are open under ?e2e=1); `done`
- * saves it and comes back to Play.
+ * card, the ramp toggle and deviations left Play's gear for the profile.
+ * Owner 2026-12-11 (settings hub): the profile's controls are the hub's
+ * groups, and they save as they change. Betting & bankroll opens from Play's
+ * gear ("Edit profile and bet ramp"); any other group is one Back away, in
+ * the Settings list. `done` goes Back twice, to the same table.
  */
-export async function openProfileFromPlay(page: Page): Promise<{ editor: Locator; done: () => Promise<void> }> {
+export async function openProfileFromPlay(page: Page, group: HubGroup = 'betting'): Promise<{ editor: Locator; done: () => Promise<void> }> {
   await page.getByTestId('tab-gear-play').click();
   await page.getByRole('dialog', { name: 'Play settings' }).getByRole('button', { name: 'Edit profile and bet ramp', exact: true }).click();
-  const editor = page.locator('.profile-editor-screen');
+  const editor = page.locator('.hub-page');
   await editor.waitFor();
+  if (group !== 'betting') {
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+    await openHubGroup(page, group);
+  }
   return {
     editor,
     done: async () => {
-      await editor.getByRole('button', { name: 'Save', exact: true }).click();
-      await page.locator('.profile-editor-screen').waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+      await page.getByRole('button', { name: 'Back to the table', exact: true }).click();
+      await page.locator('.table-screen').waitFor();
     },
   };
 }

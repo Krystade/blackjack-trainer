@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTestKit } from './helpers';
 
 /**
  * Content must not run under the iPhone status bar, and the page must not be
@@ -308,7 +309,7 @@ for (const where of ['gate', 'running'] as const) {
   test(`Field test (${where}): nothing paints under the status bar`, async ({ page }) => {
     await page.goto('/?e2e=1');
     await page.getByRole('button', { name: 'Settings' }).first().click();
-    await page.getByTestId('settings-testkit-open').click();
+    await openTestKit(page);
     await page.getByTestId('fieldtest-open').click();
     await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
     if (where === 'running') {
@@ -353,7 +354,7 @@ for (const where of ['gate', 'running'] as const) {
 test('the field-test check is discriminating', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByTestId('settings-testkit-open').click();
+  await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
   // Since B1 the bar also sticks at `--safe-top` (muteSeat.css), which on its

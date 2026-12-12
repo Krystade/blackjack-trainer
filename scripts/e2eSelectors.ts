@@ -63,8 +63,7 @@ export interface Allowed {
 export const ALLOWED: readonly Allowed[] = [
   // CollapsibleSection renders `${className}-title` and `${className}-body`,
   // and `className` defaults to 'settings-section'. A `*-title` family would
-  // accept every name ending that way, so the two are listed by name.
-  { kind: 'class', name: 'settings-section-title', reason: "CollapsibleSection's `${className}-title`, default className 'settings-section'" },
+  // accept every name ending that way, so the one e2e selects is listed by name.
   { kind: 'class', name: 'settings-section-body', reason: "CollapsibleSection's `${className}-body`, default className 'settings-section'" },
   // Rendered by index.html, not src: the invisible fixed strip iOS 26 reads the status-bar colour from.
   { kind: 'class', name: 'status-strip', reason: 'index.html <div class="status-strip">, outside src' },

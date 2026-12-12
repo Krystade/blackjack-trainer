@@ -11,6 +11,7 @@ test('defaults to Midnight Felt without touching the picker', async ({ page }) =
 test('picking a theme applies it, persists it, and survives a reload', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByTestId('hub-row-look').click();
 
   await page.locator('.theme-option[data-theme-id="amoled-night"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'amoled-night');

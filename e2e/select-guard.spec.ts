@@ -91,7 +91,7 @@ test('game text cannot be selected by a press and drag; fields, editable text an
 
   // Settings: a real input, and the diagnostic log, which is read back and copied by hand.
   await page.goto('/?e2e=1');
-  await openSettingsScreen(page);
+  await openSettingsScreen(page, 'advanced');
   const input = page.locator('input[type="text"], input[type="number"], input:not([type])').first();
   expect(await sel(input)).toMatchObject(TEXT);
   const panel = page

@@ -12,14 +12,15 @@ import { withProfile, withSettings, resolveInsurance, playRoundByAdvice } from '
  * negative-count deviation under the wrong rule.
  */
 
-test('the rounding control is on the profile editor, defaults to truncate, and saves', async ({
+test('the rounding control is in the profile\'s Counting, defaults to truncate, and saves', async ({
   page,
 }) => {
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await expect(page.locator('.settings-heading')).toHaveText('Profiles');
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await page.getByTestId('hub-row-counting').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Counting');
 
   const row = page.locator('.settings-row', { hasText: 'True count rounding' });
   await expect(row).toBeVisible();
@@ -30,11 +31,9 @@ test('the rounding control is on the profile editor, defaults to truncate, and s
   await expect(page.getByTestId('rc-sign-note')).toContainText('stand on 16 v 10 and 12 v 4 when the running count is 0 or more');
   await row.getByRole('button', { name: 'Floor', exact: true }).click();
   await expect(page.getByTestId('rc-sign-note')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Profiles');
 
-  // Read the persisted blob directly rather than reloading -- Save writes
-  // synchronously, and a reload would re-run any addInitScript seeding.
+  // Read the persisted blob directly rather than reloading -- the change saves
+  // as it is made, and a reload would re-run any addInitScript seeding.
   const saved = await page.evaluate(() => {
     const raw = window.localStorage.getItem('bjtrainer.profiles.v1');
     return raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
@@ -54,11 +53,11 @@ test('the control is reachable with the bet spread OFF -- it is not a ramp setti
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await page.getByTestId('hub-row-counting').click();
 
-  // The ramp section really is absent -- otherwise this proves nothing.
+  // The ramp really is absent -- otherwise this proves nothing.
   await expect(page.locator('.settings-row', { hasText: 'True count rounding' })).toBeVisible();
-  await expect(page.getByText('Rows are sorted by true count when you save.')).toHaveCount(0);
+  await expect(page.getByTestId('profile-ramp')).toHaveCount(0);
 });
 
 test('the convention reaches the live table count, not just the profile', async ({ browser }) => {

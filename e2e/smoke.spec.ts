@@ -59,12 +59,11 @@ test('full journey: Home -> Profiles -> Settings -> Charts -> Table -> all ten D
   await page.locator('.home-profile-chip').click();
   await expect(page.locator('.settings-heading')).toHaveText('Profiles');
 
+  // Owner 2026-12-11 (settings hub): Edit opens Settings on the profile.
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await expect(page.getByTestId('hub-row-counting')).toBeVisible();
   await shot(page, 'smoke-02-profile-editor');
-
-  await page.locator('.profile-cancel-btn').click();
-  await expect(page.locator('.settings-heading')).toHaveText('Profiles');
 
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
   await expect(page.locator('.home-title')).toBeVisible();
@@ -76,14 +75,14 @@ test('full journey: Home -> Profiles -> Settings -> Charts -> Table -> all ten D
   // ---------------------------------------------------------------
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.locator('.settings-heading')).toHaveText('Settings');
+  await expect(page.getByTestId('hub-row-counting')).toBeVisible();
 
-  await expect(page.locator('details.settings-section summary').first()).toHaveText('General');
+  await page.getByTestId('hub-row-sound').click();
   await expect(page.locator('.settings-row', { hasText: /^Volume/ })).toBeVisible();
-  await expect(page.locator('.settings-row', { hasText: 'Feedback' })).toHaveCount(0);
-
   await expect(page.locator('.settings-test-audio-btn')).toBeVisible();
   await shot(page, 'smoke-03-settings');
 
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
   await expect(page.locator('.home-title')).toBeVisible();
 

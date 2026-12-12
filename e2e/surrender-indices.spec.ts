@@ -23,6 +23,8 @@ async function openProfileEditor(page: Page) {
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit' }).first().click();
+  // Owner 2026-12-11 (settings hub): Edit opens Settings on the profile.
+  await page.getByTestId('hub-row-counting').click();
 }
 
 async function openDeviationQuiz(page: Page) {

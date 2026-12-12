@@ -57,8 +57,8 @@ test('the selector: Off by default, Training saved and dealt live, the sheet scr
   await withProfile(page);
   await openPlay(page);
   // Owner 2026-11-06: in the profile's Shoe and dealer, no longer Play's gear.
-  const { editor: sheet, done } = await openProfileFromPlay(page);
-  const group = page.locator('.profile-editor-screen').getByRole('group', { name: 'Dealer mistakes' });
+  const { editor: sheet, done } = await openProfileFromPlay(page, 'seats');
+  const group = page.locator('.hub-page').getByRole('group', { name: 'Dealer mistakes' });
   const option = (name: string) => group.getByRole('button', { name, exact: true });
   await expect(option('Off')).toHaveAttribute('aria-pressed', 'true');
   await expect(option('Occasional')).toHaveAttribute('aria-pressed', 'false');
@@ -89,7 +89,7 @@ test('the selector: Off by default, Training saved and dealt live, the sheet scr
   await expect(foul(page)).toBeVisible();
 
   // Back to Off: the choice is saved, and the G2 boolean follows it.
-  await openProfileFromPlay(page);
+  await openProfileFromPlay(page, 'seats');
   await option('Off').click();
   await expect.poll(async () => (await savedSettings(page)).dealerMistakesMode).toBe('off');
   expect((await savedSettings(page)).dealerMistakes).toBe(false);
@@ -100,7 +100,7 @@ test('a G2 save (dealerMistakes: true) opens as Occasional, and pays the seed ro
   await withProfile(page);
   await openPlay(page);
   // Owner 2026-11-06: in the profile's Shoe and dealer, no longer Play's gear.
-  const { editor: sheet, done } = await openProfileFromPlay(page);
+  const { editor: sheet, done } = await openProfileFromPlay(page, 'seats');
   const group = sheet.getByRole('group', { name: 'Dealer mistakes' });
   await expect(group.getByRole('button', { name: 'Occasional', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await done();

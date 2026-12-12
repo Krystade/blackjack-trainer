@@ -103,7 +103,9 @@ test('the ramp editor: ×2 per row, and hidden for a fixed two-hand seat', async
   const lastRow = page.getByTestId('profile-ramp').locator('.spread-row').last();
   await expect(lastRow.getByTestId('spread-hands').getByRole('button', { name: '×1', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await lastRow.getByTestId('spread-hands').getByRole('button', { name: '×2', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // Saved as it changed (settings hub); Back to Settings, then back to the table.
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to the table', exact: true }).click();
   // Back at the table on a new shoe, which now asks one hand or two.
   await expect(handsChoice(page)).toBeVisible();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.profiles.v1') ?? '[]'));

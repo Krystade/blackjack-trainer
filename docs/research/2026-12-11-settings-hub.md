@@ -58,9 +58,9 @@ active and opens the hub. The list screen stays.
 - Public repo: no personal data or the owner's name in code, comments or commits.
 
 ## TODO
-- [ ] 1. Hub home list + group pages + immediate-save profile groups
-- [ ] 2. Search with live controls
-- [ ] 3. Tab gears open the hub at their group; Play's profile button → Betting
-- [ ] 4. Retire the profile edit form (Edit → activate + hub); update/remove its specs
-- [ ] 5. Registry test: every setting has a hub group
+- [x] 1. Hub home list + group pages + immediate-save profile groups
+- [x] 2. Search with live controls
+- [x] 3. Tab gears open the hub at their group; Play's profile button → Betting
+- [x] 4. Retire the profile edit form (Edit → activate + hub); update/remove its specs
+- [x] 5. Registry test: every setting has a hub group
 - [ ] 6. Phone renders checked, full suite green, deployed

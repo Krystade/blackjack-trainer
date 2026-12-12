@@ -178,6 +178,7 @@ test("Settings' offline save stores every chunk, the lazy screens' included, wit
   // ?e2e=1: no service worker, so only the page's own save can fill the cache.
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByTestId('hub-row-advanced').click();
   // The section may already be open (it remembers); open it only if not.
   if (!(await page.getByTestId('offline-save').isVisible())) await page.locator('summary', { hasText: 'Offline' }).click();
   await page.getByTestId('offline-save').click();

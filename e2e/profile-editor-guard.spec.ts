@@ -1,85 +1,50 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { openHubGroup } from './helpers';
 
 /**
  * F13 / s08: THE PROFILE EDITOR LOST UNSAVED EDITS ON A TAB TAP.
  *
- * Save sat about 2,450px down the page, and tapping any tab threw the draft
- * away without a word. Now a Save bar pins to the bottom as soon as something
- * changed, leaving asks first, and a new profile is the active one on Save.
+ * Owner 2026-12-11 (settings hub): the edit form and its Save are gone. A
+ * profile change saves as it is made, so a tab tap has nothing to lose and
+ * nothing to ask about, and a new profile is the active one at once.
  */
 
-async function openEditor(page: Page): Promise<void> {
+const persistedNames = (page: Page) =>
+  page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('bjtrainer.profiles.v1') ?? '[]') as { name: string }[]).map((p) => p.name),
+  );
+
+test('a profile edit is saved as typed: a tab tap keeps it and asks nothing', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.locator('.home-profile-chip').click();
-  await expect(page.locator('.settings-heading')).toHaveText('Profiles');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
-}
-
-const nameInput = (page: Page) => page.locator('.profile-text-input').first();
-
-test('the Save bar is pinned on screen only once something changed', async ({ page }) => {
-  await openEditor(page);
-  const save = page.getByRole('button', { name: 'Save', exact: true });
-  await expect(save, 'an untouched form should not nag').not.toBeInViewport();
-
-  await nameInput(page).fill('Edited name');
-  await expect(save).toBeInViewport();
-  await expect(page.locator('.profile-edit-actions')).toContainText('Unsaved changes');
-  // And not under the tab bar.
-  const bar = await page.locator('.tab-bar').boundingBox();
-  const btn = await save.boundingBox();
-  expect(btn!.y + btn!.height).toBeLessThanOrEqual(bar!.y + 1);
-});
-
-test('a tab tap with unsaved edits asks first; dismissing keeps the draft', async ({ page }) => {
-  await openEditor(page);
-  await nameInput(page).fill('Keep me');
-
-  let asked = '';
-  page.once('dialog', (d) => {
-    asked = d.message();
-    void d.dismiss();
-  });
-  await page.locator('.tab-bar').getByRole('button', { name: 'You' }).click();
-  expect(asked).toMatch(/unsaved/i);
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
-  await expect(nameInput(page)).toHaveValue('Keep me');
-
-  page.once('dialog', (d) => void d.accept());
-  await page.locator('.tab-bar').getByRole('button', { name: 'You' }).click();
-  await expect(page.locator('.settings-heading')).toHaveCount(0);
-  const names = await page.evaluate(() =>
-    (JSON.parse(localStorage.getItem('bjtrainer.profiles.v1') ?? '[]') as { name: string }[]).map(
-      (p) => p.name,
-    ),
-  );
-  expect(names).not.toContain('Keep me');
-});
-
-test('an untouched form leaves on a tab tap without asking', async ({ page }) => {
-  await openEditor(page);
+  await page.locator('.home-settings-btn').click();
+  const rules = await openHubGroup(page, 'rules');
   let asked = false;
   page.on('dialog', (d) => {
     asked = true;
     void d.dismiss();
   });
+
+  await rules.locator('.profile-text-input').first().fill('Keep me');
   await page.locator('.tab-bar').getByRole('button', { name: 'You' }).click();
-  await expect(page.locator('.settings-heading')).toHaveCount(0);
+  await expect(page.locator('.hub-page')).toHaveCount(0);
   expect(asked).toBe(false);
+  expect(await persistedNames(page)).toContain('Keep me');
 });
 
-test('a new profile is the active one after Save', async ({ page }) => {
+test('a new profile is the active one at once', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'New profile', exact: true }).click();
-  await nameInput(page).fill('Local 2D');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  const row = page.locator('.profile-row', { hasText: 'Local 2D' });
-  await expect(row).toHaveClass(/profile-row-active/);
+  const rules = await openHubGroup(page, 'rules');
+  await rules.locator('.profile-text-input').first().fill('Local 2D');
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await expect(page.getByTestId('hub-row-profile')).toContainText('Local 2D');
+  await page.getByTestId('hub-row-profile').click();
+  await expect(page.locator('.profile-row', { hasText: 'Local 2D' })).toHaveClass(/profile-row-active/);
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
   await expect(page.locator('.home-profile-chip')).toContainText('Local 2D');
 });

@@ -55,9 +55,10 @@ test('B8: the Hot shoe toggle sits with the Fab 4 toggle, is off by default, and
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit' }).first().click();
+  await page.getByTestId('hub-row-rules').click();
   const row = page.locator('.settings-toggle-row', { hasText: 'Hot shoe' });
   await expect(row.locator('input')).not.toBeChecked();
+  // Saved as it changes (settings hub).
   await row.locator('input').check();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
   expect((await storedProfile(page)).hotShoe).toBe(true);
 });

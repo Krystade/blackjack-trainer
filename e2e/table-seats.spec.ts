@@ -172,7 +172,8 @@ test('seats config round-trip: editing the active profile\'s Seats section reach
 
   const row = page.locator('.profile-row', { hasText: 'Seats RT Profile' });
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await page.getByTestId('hub-row-seats').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Seats & dealer');
 
   const handsRow = page.locator('.settings-row', { hasText: 'Your hands' });
   await handsRow.getByRole('button', { name: '2', exact: true }).click();
@@ -184,9 +185,8 @@ test('seats config round-trip: editing the active profile\'s Seats section reach
   await expect(botsRow.locator('.stepper-value')).toHaveText('2');
   await shot(page, '52-profile-editor-seats-set');
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('.settings-heading')).toHaveText('Profiles');
-
+  // Saved as it changed (settings hub).
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Deal', exact: true }).click();

@@ -183,7 +183,7 @@ test('the profile switches the clock on and sets its length (default 4 s)', asyn
   await withProfile(page);
   await openPlay(page);
   // Owner 2026-11-06: in the profile's Shoe and dealer, no longer Play's gear.
-  const { editor: sheet, done } = await openProfileFromPlay(page);
+  const { editor: sheet, done } = await openProfileFromPlay(page, 'seats');
   const stepper = sheet.locator('.settings-row', { hasText: 'Dealer pace' }).filter({ has: page.locator('.stepper') });
   await expect(stepper.locator('.stepper-value')).toHaveText('4s');
   await expect(stepper.locator('.stepper-btn').last()).toBeDisabled(); // off: nothing to set yet

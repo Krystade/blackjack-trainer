@@ -44,11 +44,21 @@ async function openTab(page: Page, tab: string): Promise<void> {
   await page.getByRole('button', { name: tab, exact: true }).first().click();
 }
 
-test('Settings, every section open', async ({ page }) => {
+// Owner 2026-12-11 (settings hub): the list holds the search box; every group is a page of its own.
+const HUB_GROUPS = ['counting', 'betting', 'rules', 'seats', 'checks', 'sound', 'car', 'drills', 'look', 'advanced'];
+
+test('Settings: the search box and every group', async ({ page }) => {
   await openTab(page, 'Settings');
-  const closed = page.locator('.settings-section-title[aria-expanded="false"]');
-  for (let n = await closed.count(); n > 0; n = await closed.count()) await closed.first().click();
-  await expectNoSmallControls(page, 3);
+  await expectNoSmallControls(page, 1);
+  let seen = 0;
+  for (const group of HUB_GROUPS) {
+    await page.getByTestId(`hub-row-${group}`).click();
+    await page.locator('.hub-page').waitFor();
+    seen += (await controlSizes(page)).length;
+    await expectNoSmallControls(page, 0);
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  }
+  expect(seen, 'the groups hold the selects and fields').toBeGreaterThanOrEqual(3);
 });
 
 test('Casino: directory search and Paste JSON', async ({ page }) => {
@@ -63,11 +73,15 @@ test('Casino: add a casino form', async ({ page }) => {
   await expectNoSmallControls(page, 2);
 });
 
-test('Profile editor: new profile', async ({ page }) => {
+test('A new profile: its name and bankroll fields', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'New profile', exact: true }).click();
-  await expectNoSmallControls(page, 3);
+  await page.getByTestId('hub-row-rules').click();
+  await expectNoSmallControls(page, 1);
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  await page.getByTestId('hub-row-betting').click();
+  await expectNoSmallControls(page, 2);
   // The CVCX paste box (a seeded custom profile only) is held by the static check.
 });
 
@@ -82,6 +96,7 @@ test('Drills: deviation quiz and the deck picker', async ({ page }) => {
 
 test('the check is discriminating: a 13.6px select is caught', async ({ page }) => {
   await openTab(page, 'Settings');
+  await page.getByTestId('hub-row-sound').click();
   await page.addStyleTag({ content: '.settings-select { font-size: 13.6px !important; }' });
   const small = (await controlSizes(page)).filter(([, px]) => px < 16);
   expect(small.length).toBeGreaterThan(0);

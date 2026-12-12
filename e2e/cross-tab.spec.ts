@@ -25,6 +25,7 @@ test('a tab picks up a theme another tab chose instead of holding stale state', 
 
   // Tab B changes the theme through the real UI, which writes the settings blob.
   await tabB.getByRole('button', { name: 'Settings', exact: true }).click();
+  await tabB.getByTestId('hub-row-look').click();
   await tabB.locator('.theme-option[data-theme-id="bone-ink"]').click();
   await expect(tabB.locator('html')).toHaveAttribute('data-theme', 'bone-ink');
 
@@ -44,6 +45,7 @@ test("a tab's later write does not revert another tab's change", async ({ contex
   await tabB.goto('/?e2e=1');
 
   await tabB.getByRole('button', { name: 'Settings', exact: true }).click();
+  await tabB.getByTestId('hub-row-look').click();
   await tabB.locator('.theme-option[data-theme-id="amoled-night"]').click();
   await expect(tabB.locator('html')).toHaveAttribute('data-theme', 'amoled-night');
 

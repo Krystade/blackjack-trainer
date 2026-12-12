@@ -42,6 +42,7 @@ async function workerReady(page: import('@playwright/test').Page): Promise<void>
 
 async function saveForOffline(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByTestId('hub-row-advanced').click();
   await page.locator('summary', { hasText: 'Offline' }).click();
   await page.getByTestId('offline-save').click();
   await expect(page.getByTestId('offline-result')).toBeVisible({ timeout: SAVE_TIMEOUT });

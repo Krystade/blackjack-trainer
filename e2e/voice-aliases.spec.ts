@@ -37,6 +37,7 @@ async function openPanel(page: Page): Promise<void> {
   await seedRejections(page);
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByTestId('hub-row-advanced').click();
   // No click: `?e2e=1` forces every CollapsibleSection open (see
   // e2eForcesOpen in ui/components/CollapsibleSection.tsx), so clicking the
   // summary would CLOSE this one and hide everything the test is about.
@@ -167,6 +168,7 @@ test('a taught word is then heard as that command', async ({ page }) => {
   await expect.poll(() => storedAliases(page)).toEqual({ strength: 'stand' });
 
   // Into a drill, with the microphone on.
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
   await page.getByRole('button', { name: 'Back to Home' }).click();
   await page.getByRole('button', { name: 'Play a shoe', exact: true }).click();
   await page.locator('.voice-btn').click();

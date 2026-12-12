@@ -126,7 +126,8 @@ test('the dealer-reveal rule is a per-profile setting that persists', async ({ p
   await page.locator('.home-profile-chip').click();
   await expect(page.locator('.settings-heading')).toHaveText('Profiles');
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await expect(page.locator('.settings-heading')).toHaveText('Edit profile');
+  await page.getByTestId('hub-row-rules').click();
+  await expect(page.locator('.settings-heading')).toHaveText('Table rules');
 
   const row = page.locator('.settings-toggle-row', { hasText: 'Dealer always shows the hole card' });
   await expect(row).toBeVisible();
@@ -136,11 +137,11 @@ test('the dealer-reveal rule is a per-profile setting that persists', async ({ p
   await box.check();
   await expect(box).toBeChecked();
 
-  // Saving is what persists it; reloading without saving would prove nothing.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // The change saves as it is made (settings hub); a reload proves it was.
   await page.reload();
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await page.getByTestId('hub-row-rules').click();
   await expect(
     page.locator('.settings-toggle-row', { hasText: 'Dealer always shows the hole card' })
       .locator('input[type="checkbox"]'),

@@ -12,6 +12,8 @@ test('the profile name input uses the app font', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'New profile', exact: true }).click();
+  // Owner 2026-12-11 (settings hub): the name field is in Table rules.
+  await page.getByTestId('hub-row-rules').click();
   const fonts = await page.evaluate(() => ({
     body: getComputedStyle(document.body).fontFamily,
     input: getComputedStyle(document.querySelector('.profile-text-input')!).fontFamily,
@@ -23,6 +25,7 @@ test('checkboxes and selects draw themselves, in the theme', async ({ page }) =>
   await withSettings(page, { theme: 'amoled-night' });
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await page.getByTestId('hub-row-sound').click();
   const got = await page.evaluate(() => {
     const box = document.querySelector('input[type="checkbox"]') as HTMLElement;
     const sel = document.querySelector('select') as HTMLElement;
@@ -49,6 +52,7 @@ test('a checked checkbox still reads as checked', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.locator('.home-profile-chip').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await page.getByTestId('hub-row-rules').click();
   const row = page.locator('.settings-toggle-row', { hasText: 'Double after split (DAS)' });
   const box = row.locator('input.settings-toggle');
   await expect(box).toBeChecked();
