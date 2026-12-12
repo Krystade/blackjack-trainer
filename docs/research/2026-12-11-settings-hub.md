@@ -63,4 +63,4 @@ active and opens the hub. The list screen stays.
 - [x] 3. Tab gears open the hub at their group; Play's profile button → Betting
 - [x] 4. Retire the profile edit form (Edit → activate + hub); update/remove its specs
 - [x] 5. Registry test: every setting has a hub group
-- [ ] 6. Phone renders checked, full suite green, deployed
+- [x] 6. Phone renders checked, full suite green, deployed
