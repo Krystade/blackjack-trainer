@@ -4878,3 +4878,15 @@ body::before {
   text-transform: uppercase;
   color: var(--ink-faint);
 }
+
+/* Owner 2026-12-11: eyes-free is for driving, and a moving screen pulls the
+   eye. While it is on (html[data-eyes-free], set by ui/eyesFreeSession.ts)
+   nothing on ANY screen animates or transitions. Last in the file and
+   !important so no later component rule can win it back. */
+html[data-eyes-free] *,
+html[data-eyes-free] *::before,
+html[data-eyes-free] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

@@ -213,6 +213,14 @@ export function TrueCountDrillView({
   // cleanup already clears its timer on teardown -- belt-and-suspenders
   // per the timer-discipline lesson (CountDrillView precedent).
   const runIdRef = useRef(0);
+  /**
+   * Owner 2026-12-11: "repeat" says the WHOLE question again, in every phase.
+   * Bumped by a repeat during the timed phases ('selfcheck', 'practice') so
+   * their effect re-runs: the question is said again (interrupting) and the
+   * pause before the answer restarts from the end of the repeat, instead of
+   * the answer landing on top of it -- or, in 'selfcheck', nothing at all.
+   */
+  const [askAgain, setAskAgain] = useState(0);
 
   // VOICE. Off until asked for: a toggle that survived a reload would open a
   // microphone on page load.
@@ -262,7 +270,7 @@ export function TrueCountDrillView({
     if (phase !== 'selfcheck' || !question) return undefined;
     const runId = runIdRef.current;
     const asked = narrateTcQuestion(question);
-    speak(asked, speechOptsFrom(settings.audio));
+    speak(asked, speechOptsFrom(settings.audio, askAgain > 0 ? { interrupt: true } : {}));
     const t = setTimeout(() => {
       if (runIdRef.current !== runId) return;
       speak(narrateTcAnswer(question.correctTc), speechOptsFrom(settings.audio));
@@ -275,7 +283,7 @@ export function TrueCountDrillView({
     }, answerPauseDelayMs(asked, settings.audio));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  }, [phase, askAgain]);
 
   /**
    * The practice loop: question, pause, answer, gap, next question.
@@ -291,7 +299,7 @@ export function TrueCountDrillView({
     if (phase !== 'practice' || !question) return undefined;
     const runId = runIdRef.current;
     const asked = narrateTcQuestion(question);
-    speak(asked, speechOptsFrom(settings.audio));
+    speak(asked, speechOptsFrom(settings.audio, askAgain > 0 ? { interrupt: true } : {}));
 
     let nextTimer: number | undefined;
     const answerTimer = window.setTimeout(() => {
@@ -309,7 +317,7 @@ export function TrueCountDrillView({
       if (nextTimer !== undefined) clearTimeout(nextTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, question]);
+  }, [phase, question, askAgain]);
 
   // Release the wake lock as soon as the drill ends (result reached), and
   // unconditionally on unmount -- releaseWakeLock() is a safe no-op when no
@@ -353,6 +361,7 @@ export function TrueCountDrillView({
 
   const start = () => {
     runIdRef.current += 1;
+    setAskAgain(0); // a fresh question is asked once, not as a repeat
     questionShownAtRef.current = performance.now();
     // Wave E E3 (W2-12): trays no deeper than Play's cut, and more of the
     // depths missed lately.
@@ -526,15 +535,10 @@ export function TrueCountDrillView({
           if (question) sayBack(narrateTcQuestion(question), true);
           return;
         }
-        if (action === 'repeat') {
-          sayBack(
-            pendingTc === null
-              ? question
-                ? narrateTcQuestion(question)
-                : ''
-              : narrateReadback(pendingTc),
-            true,
-          );
+        // Owner 2026-12-11: the whole question, then the number heard so far.
+        if (action === 'repeat' && question) {
+          sayBack(narrateTcQuestion(question), true);
+          if (pendingTc !== null) sayBack(narrateReadback(pendingTc));
         }
         return;
       }
@@ -542,29 +546,34 @@ export function TrueCountDrillView({
       case 'selfreport':
         if (action === 'yes') handleSelfReport(true);
         else if (action === 'no') handleSelfReport(false);
-        else if (action === 'repeat') {
-          if (question) sayBack(narrateTcAnswer(question.correctTc), true);
+        else if (action === 'repeat' && question) {
+          sayBack(narrateTcQuestion(question), true);
+          sayBack(narrateTcAnswer(question.correctTc));
           sayBack(DID_YOU_HAVE_IT);
         }
         return;
 
       case 'result':
         if (action === 'yes') start();
-        else if (action === 'repeat') sayBack(resultSpeech(), true);
-        else if (action === 'no') sayBack(DECLINED_NEXT, true);
+        else if (action === 'repeat' && question) {
+          sayBack(narrateTcQuestion(question), true);
+          sayBack(resultSpeech());
+        } else if (action === 'no') sayBack(DECLINED_NEXT, true);
         return;
 
       // Practice: nothing is being graded, so the only two useful things to
       // say are "get on with it" and "say that again".
       case 'practice':
         if (action === 'yes') start();
-        else if (action === 'repeat' && question) {
-          sayBack(narrateTcQuestion(question), true);
-        }
+        else if (action === 'repeat') setAskAgain((n) => n + 1);
         return;
 
-      // 'selfcheck' is the app's turn to talk: the question has been asked
-      // and the answer is still coming.
+      // 'selfcheck': the question has been asked and the answer is still
+      // coming. A repeat asks it again and restarts the pause.
+      case 'selfcheck':
+        if (action === 'repeat') setAskAgain((n) => n + 1);
+        return;
+
       default:
         return;
     }

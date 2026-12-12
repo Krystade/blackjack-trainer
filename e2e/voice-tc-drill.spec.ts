@@ -208,3 +208,54 @@ test('"yes" on the result screen asks the next question', async ({ page }) => {
   await sayWhenListening(page, 'yes');
   await expect(page.locator('.drill-result')).toHaveCount(0);
 });
+
+/**
+ * Owner 2026-12-11: "repeat" says the WHOLE question again, in every phase --
+ * it used to say only the proposal, the answer, or the verdict.
+ */
+async function askedCount(page: Page): Promise<number> {
+  const log = await page.evaluate(
+    () => (window as unknown as { __speechLog?: string[] }).__speechLog ?? [],
+  );
+  return log.filter((line) => line.includes('Running count')).length;
+}
+
+test('"repeat" with a proposal pending says the question, then the proposal', async ({ page }) => {
+  await openTcDrill(page, { eyesFree: false });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await sayWhenListening(page, 'minus two');
+  await expect(page.locator('.count-voice-value')).toHaveText('−2');
+  const before = await askedCount(page);
+
+  await sayWhenListening(page, 'repeat');
+  await expect.poll(() => askedCount(page)).toBe(before + 1);
+  const log = await spoken(page);
+  expect(log.slice(log.lastIndexOf('Running count'))).toContain('Correct?');
+});
+
+test('"repeat" on the eyes-free self-report says the question again', async ({ page }) => {
+  await openTcDrill(page, { eyesFree: true });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'I had it' })).toBeVisible({ timeout: 15_000 });
+  const before = await askedCount(page);
+
+  await sayWhenListening(page, 'repeat');
+  await expect.poll(() => askedCount(page)).toBe(before + 1);
+  const log = await spoken(page);
+  expect(log.slice(log.lastIndexOf('Running count'))).toContain('Did you have it?');
+});
+
+test('"repeat" on the result says the question before the verdict', async ({ page }) => {
+  await openTcDrill(page, { eyesFree: true });
+  await page.locator('label', { hasText: 'Keep going' }).locator('input').uncheck();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'I had it' })).toBeVisible({ timeout: 15_000 });
+  await sayWhenListening(page, 'yes');
+  await expect(page.locator('.drill-result')).toBeVisible();
+  const before = await askedCount(page);
+
+  await sayWhenListening(page, 'repeat');
+  await expect.poll(() => askedCount(page)).toBe(before + 1);
+  const log = await spoken(page);
+  expect(log.slice(log.lastIndexOf('Running count'))).toContain('Correct.');
+});
