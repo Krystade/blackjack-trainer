@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { isDue, isGapReview, reviewCard, scheduleDueAt, srWeight, SR_NOT_DUE_FLOOR, type SrCard } from './spacedRepetition';
+import { dueAfterDays, isDue, isGapReview, reviewCard, srWeight, SR_NOT_DUE_FLOOR, type SrCard } from './spacedRepetition';
 import { formatReviewPlain } from './srStatus';
 
 /**
@@ -36,42 +36,44 @@ describe('spaced repetition due by local day (B17)', () => {
     expect(isDue(c, at(2026, 10, 28, 20))).toBe(false);
   });
 
-  it('box 0 is still due at once', () => {
+  it('a miss is due again on the 1m learning step, not tomorrow', () => {
     const t = at(2026, 10, 26, 17, 45);
-    expect(scheduleDueAt(t, 0)).toBe(t);
-    expect(reviewCard(undefined, false, t).dueAt).toBe(t);
+    expect(reviewCard(undefined, false, t).dueAt).toBe(t + 60_000);
   });
 
   it('R7: an answer between midnight and 4am is never due minutes later, or a day early', () => {
     const late = at(2026, 10, 27, 3, 59);
-    // Box 1: the next morning, not one minute on.
-    expect(scheduleDueAt(late, 1)).toBe(at(2026, 10, 28, 4));
-    // Box 2: three days on, not two.
-    expect(scheduleDueAt(late, 2)).toBe(at(2026, 10, 30, 4));
+    // One day: the next morning, not one minute on.
+    expect(dueAfterDays(late, 1)).toBe(at(2026, 10, 28, 4));
+    // Three days on, not two.
+    expect(dueAfterDays(late, 3)).toBe(at(2026, 10, 30, 4));
     for (const h of [0, 1, 2, 3]) {
-      for (let box = 1; box <= 5; box++) {
+      for (const days of [1, 3, 7, 14, 30]) {
         const t = at(2026, 10, 27, h, 30);
-        const days = [0, 1, 3, 7, 14, 30][box]!;
-        expect(scheduleDueAt(t, box) - t, `${h}:30 box ${box}`).toBeGreaterThanOrEqual(days * 86_400_000 - 3_600_000);
+        expect(dueAfterDays(t, days) - t, `${h}:30 ${days}d`).toBeGreaterThanOrEqual(days * 86_400_000 - 3_600_000);
       }
     }
-    expect(scheduleDueAt(at(2026, 10, 27, 5), 1)).toBe(at(2026, 10, 28, 4));
-    // Said plainly: the next morning is "tomorrow".
-    const c = reviewCard({ box: 0, dueAt: late, lastSeenAt: late, lapses: 0, reviews: 1 }, true, late);
-    expect(formatReviewPlain(c, late)).toBe("You'll see this again tomorrow");
+    expect(dueAfterDays(at(2026, 10, 27, 5), 1)).toBe(at(2026, 10, 28, 4));
+    // Said plainly: a card learned at 3:30am and graduated at 3:40 is back "tomorrow".
+    const t = at(2026, 10, 27, 3, 30);
+    const c = reviewCard(reviewCard(undefined, true, t), true, t + 600_000);
+    expect(c.dueAt).toBe(at(2026, 10, 28, 4));
+    expect(formatReviewPlain(c, t + 600_000)).toBe("You'll see this again tomorrow");
   });
 
   it('the end of daylight saving (1 Nov 2026) does not move the due hour', () => {
-    expect(scheduleDueAt(at(2026, 10, 29, 18), 3)).toBe(at(2026, 11, 5, 4));
-    expect(new Date(scheduleDueAt(at(2026, 10, 29, 18), 3)).getHours()).toBe(4);
+    expect(dueAfterDays(at(2026, 10, 29, 18), 7)).toBe(at(2026, 11, 5, 4));
+    expect(new Date(dueAfterDays(at(2026, 10, 29, 18), 7)).getHours()).toBe(4);
   });
 
-  it('says "tomorrow" for a card answered on the evening drive', () => {
+  it('says "tomorrow" for a card learned on the evening drive, then "in N days"', () => {
     const t = at(2026, 10, 26, 17, 45);
-    const c = reviewCard({ box: 0, dueAt: t, lastSeenAt: t, lapses: 0, reviews: 1 }, true, t);
+    const c = reviewCard(reviewCard(undefined, true, t), true, t + 600_000);
     expect(c.box).toBe(1);
-    expect(formatReviewPlain(c, t)).toBe("You'll see this again tomorrow");
-    const c2 = reviewCard({ box: 1, dueAt: t, lastSeenAt: t, lapses: 0, reviews: 2 }, true, t);
-    expect(formatReviewPlain(c2, t)).toBe("You'll see this again in 3 days");
+    expect(formatReviewPlain(c, t + 600_000)).toBe("You'll see this again tomorrow");
+    const next = at(2026, 10, 27, 8);
+    const c2 = reviewCard(c, true, next);
+    expect(c2.scheduledDays!).toBeGreaterThan(1);
+    expect(formatReviewPlain(c2, next)).toBe(`You'll see this again in ${c2.scheduledDays} days`);
   });
 });

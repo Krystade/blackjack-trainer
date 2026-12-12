@@ -104,7 +104,7 @@ describe('F12: chart test grading', () => {
 });
 
 describe('F12: recording a chart test (misses only)', () => {
-  it('writes each miss as a wrong answer, due now, under source chartTest -- and nothing for correct cells', () => {
+  it('writes each miss as a wrong answer, back on the 1m learning step, under source chartTest -- and nothing for correct cells', () => {
     const painted: Record<string, Action> = { ...engineKey(H17, 'soft') };
     painted['soft-18-v-9'] = 'stand'; // hit
     painted['soft-13-v-5'] = 'hit'; // double
@@ -118,8 +118,7 @@ describe('F12: recording a chart test (misses only)', () => {
     const deck = loadFlashSr();
     expect(Object.keys(deck).sort()).toEqual(['soft-13-v-5', 'soft-18-v-9']);
     for (const id of ['soft-13-v-5', 'soft-18-v-9']) {
-      expect(deck[id]!.box).toBe(0);
-      expect(deck[id]!.dueAt).toBeLessThanOrEqual(NOW);
+      expect(deck[id]).toMatchObject({ box: 0, state: 'learning', dueAt: NOW + 60_000 });
     }
 
     const stats = loadStats();
@@ -139,7 +138,7 @@ describe('F12: recording a chart test (misses only)', () => {
     expect(store.size).toBe(0);
   });
 
-  it('a miss on a cell already well learned drops it back to box 0, due now', () => {
+  it('a miss on a cell already well learned is a lapse: box 0, relearning in 10 minutes', () => {
     store.set(
       'bjtrainer.flashsr.v1',
       JSON.stringify({ 'hard-12-v-3': { box: 4, dueAt: NOW + 9e9, lastSeenAt: NOW - 1e6, lapses: 0, reviews: 9 } }),
@@ -147,8 +146,7 @@ describe('F12: recording a chart test (misses only)', () => {
     const painted: Record<string, Action> = { ...engineKey(H17, 'hard'), 'hard-12-v-3': 'stand' };
     recordChartTest(gradeChartTest(painted, H17, 'hard'), NOW);
     const card = loadFlashSr()['hard-12-v-3']!;
-    expect(card.box).toBe(0);
-    expect(card.dueAt).toBeLessThanOrEqual(NOW);
+    expect(card).toMatchObject({ box: 0, state: 'relearning', lapses: 1, dueAt: NOW + 600_000 });
     expect(card.reviews).toBe(10);
   });
 });

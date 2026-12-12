@@ -1004,7 +1004,7 @@ export interface Stats {
   };
   // RV4 (docs/BACKLOG.md; spec 2026-07-30-rv4-spaced-repetition): delayed-
   // retention telemetry. One entry per GAP REVIEW — a flashcard/deviation item
-  // recalled after its spaced-repetition interval elapsed (box >= LEARNED_BOX),
+  // recalled after its spaced-repetition interval elapsed (a review-state card, see isGapReview),
   // i.e. a real retention test rather than massed same-session repetition. Lets
   // Stats show retained accuracy DISTINCT from raw in-drill accuracy. `key` is
   // the cellId/DeviationId, `box` the pre-review box, `gapMs` how long since the

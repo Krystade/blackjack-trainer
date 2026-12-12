@@ -12,7 +12,7 @@ import type { QuizItem } from '../drills/deviationQuiz';
 import { drawQuizItem } from '../drills/deviationQuiz';
 import { DEFAULT_RULES } from '../engine/ruleset';
 import { correctPlay } from '../engine/strategy';
-import { restoreSrCard, LEARNED_BOX, BOX_INTERVALS_MS } from '../drills/spacedRepetition';
+import { restoreSrCard } from '../drills/spacedRepetition';
 import type { SrDeck } from '../drills/spacedRepetition';
 
 /**
@@ -193,8 +193,12 @@ describe('through the real grade path', () => {
 
   it('a wrong flashcard on a gap review: Stats and the SR card both go back', () => {
     const card = cardFor('hard-16-v-10');
-    // A learned card, due now: grading it writes a retention row.
-    const prev = { box: LEARNED_BOX, dueAt: NOW - 1, lastSeenAt: NOW - BOX_INTERVALS_MS[LEARNED_BOX]!, lapses: 0, reviews: 3 };
+    // A learned (review-state) card, due now: grading it writes a retention row.
+    const DAY = 86_400_000;
+    const prev = {
+      box: 2, dueAt: NOW - 1, lastSeenAt: NOW - 3 * DAY, lapses: 0, reviews: 3,
+      state: 'review' as const, stability: 3, difficulty: 5, step: 0, scheduledDays: 3, firstSeenAt: NOW - 9 * DAY,
+    };
     const deck: SrDeck = { 'hard-12-v-2': { ...prev, box: 4 }, [card.cellId]: prev };
     const statsBefore = loadStats();
 

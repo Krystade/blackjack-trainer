@@ -45,7 +45,7 @@ function runFlashSession(seed: number, draws: number, wrongAt: ReadonlySet<numbe
     queue = afterRedealDeal(queue, card.cellId);
     dealt.push(card.cellId);
     const correct = !wrongAt.has(i);
-    deck = { ...deck, [card.cellId]: reviewCard(deck[card.cellId], correct, now, { repeat: previous === card.cellId, learning: true }) };
+    deck = { ...deck, [card.cellId]: reviewCard(deck[card.cellId], correct, now) };
     queue = afterRedealAnswer(queue, card.cellId, correct, deckIds.length, rng);
     previous = card.cellId;
     now += 4000;
@@ -247,15 +247,15 @@ describe('E2: the learning step in the schedule', () => {
         queue = afterRedealDeal(queue, card.cellId);
         const correct = i !== 0;
         if (i === 0) missed = card.cellId;
-        deck = { ...deck, [card.cellId]: reviewCard(deck[card.cellId], correct, now, { repeat: previous === card.cellId, learning: true }) };
+        deck = { ...deck, [card.cellId]: reviewCard(deck[card.cellId], correct, now) };
         queue = afterRedealAnswer(queue, card.cellId, correct, ALL.length, rng);
         if (card.cellId === missed) boxes.push(deck[missed]!.box);
         previous = card.cellId;
         now += DAY / 1000;
       }
-      // The miss, then its re-deal: box 0 both times, the re-deal still due now.
+      // The miss, then its re-deal: box 0 both times, the re-deal on the 10m learning step.
       expect(boxes.slice(0, 2), `seed ${seed}`).toEqual([0, 0]);
-      expect(deck[missed!]!.learningStep === 1 || deck[missed!]!.box === 1).toBe(true);
+      expect(deck[missed!]!.step === 1 || deck[missed!]!.box === 1).toBe(true);
     }
   });
 });

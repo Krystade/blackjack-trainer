@@ -319,16 +319,15 @@ export function MixedSessionView({
   const gradeCurrent = (taken: string): { correct: boolean; correctAction?: Action; event: GradedEvent } => {
     const elapsedMs = performance.now() - answerClockRef.current;
     clearWrongTap();
-    // E2: the item's re-deal key, and whether the last answer was to it too.
+    // E2: the item's re-deal key.
     const itemKey = mixedKey(current);
-    const repeat = itemKey !== null && learning.isRepeat(itemKey);
     if (current.type === 'flash') {
       // #22: the card's schedule before this answer, for "Wrong tap".
       const key = current.card.cellId;
       prevSrRef.current = { deck: 'flash', key, prev: flashSrRef.current[key] };
       const result = gradeFlashcard(
         current.card, taken as Action, activeProfile.rules, elapsedMs, flashSrRef.current, Date.now(),
-        SCREEN_CHANNEL, undefined, repeat,
+        SCREEN_CHANNEL,
       );
       flashSrRef.current = result.nextDeck;
       cellBeforeRef.current = result.cellBefore;
@@ -351,7 +350,7 @@ export function MixedSessionView({
     // marks a correct surrender wrong.
     const result = gradeQuiz(
       current.item, taken, strategyRulesFor(activeProfile), elapsedMs, quizSrRef.current, Date.now(),
-      SCREEN_CHANNEL, undefined, repeat,
+      SCREEN_CHANNEL,
     );
     quizSrRef.current = result.nextDeck;
     cellBeforeRef.current = result.cellBefore;

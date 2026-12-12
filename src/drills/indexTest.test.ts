@@ -114,15 +114,14 @@ describe('#24 (R8): the Index test never repeats the item just answered', () => 
     expect(all).toContain(drawIndexTestItem(3, rules, {}, 0, all).deviationId);
   });
 
-  it('a correct answer to an item missed this session holds it at box 0, due again soon', () => {
+  it('a correct answer to an item missed this session grades Hard: box 0, the learning step repeated', () => {
     let session = NEW_INDEX_SESSION;
     session = afterIndexAnswer(session, '16v10', false);
     expect(answerWasShown(session, '16v10')).toBe(true);
     expect(answerWasShown(session, '12v3')).toBe(false);
     const missed = reviewCard(undefined, false, 1000);
     const copied = reviewCard(missed, true, 2000, { answerShown: true });
-    expect(copied.box).toBe(0);
-    expect(copied.dueAt).toBe(2000);
+    expect(copied).toMatchObject({ box: 0, state: 'learning', step: 0, dueAt: 2000 + 330_000 });
     // ...and the copy clears it: the next correct recall promotes.
     session = afterIndexAnswer(session, '16v10', true);
     expect(answerWasShown(session, '16v10')).toBe(false);

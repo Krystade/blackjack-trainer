@@ -20,7 +20,6 @@ import {
 import type { SrDeck } from './spacedRepetition';
 import {
   BLIND_TAP_CHANNEL,
-  CHANNEL_BASE_CAP,
   FLUENT_MS,
   MAX_BOX,
   SCREEN_CHANNEL,
@@ -112,28 +111,22 @@ describe('gradeAnswer shared grade path (R4 anti-drift)', () => {
       expect(statsAfterA).toEqual(applyEvents(EMPTY_STATS, [a.event]));
     });
 
-    // E2 (W2-2), deliberate change: one correct answer after a miss no longer
-    // promotes -- the learning step needs two, with another card between.
-    it('gradeFlashcardAnswer: a miss schedules the cell due-now at box 0; the second correct answer after it promotes it to box 1 (SR)', () => {
+    // Spec 2026-12-12: a miss starts Anki's learning steps (1m, 10m); two
+    // right answers on the steps graduate the cell to tomorrow (box 1).
+    it('gradeFlashcardAnswer: a miss puts the cell on the 1m step; right twice on the steps graduates it to box 1 (SR)', () => {
       const card = drawFlashcard('all', {}, 0, 777, DEFAULT_RULES);
       const wrong = card.correct === 'stand' ? 'hit' : 'stand';
 
       const missed = gradeFlashcardAnswer(card, wrong, DEFAULT_RULES, 10, {}, NOW);
       expect(missed.event.correct).toBe(false);
-      expect(missed.nextDeck[card.cellId].box).toBe(0);
-      expect(missed.nextDeck[card.cellId].dueAt).toBe(NOW); // box-0 interval is 0 -> due now
+      expect(missed.nextDeck[card.cellId]).toMatchObject({ box: 0, state: 'learning', step: 0, dueAt: NOW + 60_000 });
 
-      const first = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 10, missed.nextDeck, NOW);
+      const first = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 10, missed.nextDeck, NOW + 60_000);
       expect(first.event.correct).toBe(true);
-      expect(first.nextDeck[card.cellId].box).toBe(0); // the learning step: still box 0...
-      expect(first.nextDeck[card.cellId].dueAt).toBe(NOW); // ...and due now
+      expect(first.nextDeck[card.cellId]).toMatchObject({ box: 0, step: 1, dueAt: NOW + 660_000 });
 
-      // The same cell straight back, with no card between, banks nothing.
-      const repeated = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 10, first.nextDeck, NOW, undefined, undefined, true);
-      expect(repeated.nextDeck[card.cellId].box).toBe(0);
-
-      const recovered = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 10, repeated.nextDeck, NOW);
-      expect(recovered.nextDeck[card.cellId].box).toBe(1); // promoted one box
+      const recovered = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 10, first.nextDeck, NOW + 660_000);
+      expect(recovered.nextDeck[card.cellId]).toMatchObject({ box: 1, state: 'review', scheduledDays: 1 });
     });
   });
 
@@ -174,16 +167,15 @@ describe('gradeAnswer shared grade path (R4 anti-drift)', () => {
       expect(graded.nextDeck).toEqual(before); // untouched
     });
 
-    it('E2 gradeQuizAnswer: the learning step -- a repeat banks nothing, the second spaced correct promotes', () => {
+    it('gradeQuizAnswer: a miss starts the learning steps, and two right answers on them graduate it', () => {
       const item = drawQuizItem(55555, undefined, DEFAULT_RULES);
       const id = item.deviationId!;
       const wrong = item.correct === 'stand' ? 'hit' : 'stand';
       const missed = gradeQuizAnswer(item, wrong, DEFAULT_RULES, 10, {}, NOW).nextDeck;
-      const first = gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 10, missed, NOW).nextDeck;
-      expect([first[id]!.box, first[id]!.learningStep]).toEqual([0, 1]);
-      const repeated = gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 10, first, NOW, undefined, undefined, true).nextDeck;
-      expect([repeated[id]!.box, repeated[id]!.learningStep]).toEqual([0, 1]);
-      expect(gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 10, repeated, NOW).nextDeck[id]!.box).toBe(1);
+      expect([missed[id]!.state, missed[id]!.step]).toEqual(['learning', 0]);
+      const first = gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 10, missed, NOW + 60_000).nextDeck;
+      expect([first[id]!.box, first[id]!.step]).toEqual([0, 1]);
+      expect(gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 10, first, NOW + 660_000).nextDeck[id]!.box).toBe(1);
     });
   });
 
@@ -617,56 +609,48 @@ describe('shot-clock timeout (R1)', () => {
 
 describe('the grade path carries pace and channel into the SR deck', () => {
   const NOW2 = 1_700_000_000_000;
-  // Longer than the longest box interval: every review is due (C3).
-  const DUE_GAP = 60 * 86_400_000;
 
   it('flashcards: the elapsed time it was given is the one the scheduler judges', () => {
     const card = drawFlashcard('all', {}, 0, 4242, DEFAULT_RULES);
 
     const fast = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, {}, NOW2);
-    expect(fast.nextDeck[card.cellId]!.box).toBe(1);
     expect(fast.nextDeck[card.cellId]!.paceMs).toBe(200);
+    const graduated = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, fast.nextDeck, NOW2 + 600_000).nextDeck;
 
-    // Same answer, same card, same deck -- only slower. It must not promote.
-    const slow = gradeFlashcardAnswer(
-      card,
-      card.correct,
-      DEFAULT_RULES,
-      FLUENT_MS + 1,
-      fast.nextDeck,
-      NOW2,
-    );
-    expect(slow.nextDeck[card.cellId]!.box).toBe(1); // held, not promoted to 2
+    // Same answer, same card, same deck, three days on -- only slower. Hard, not Good.
+    const later = NOW2 + 3 * 86_400_000;
+    const good = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, graduated, later);
+    const slow = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, FLUENT_MS + 1, graduated, later);
+    expect(slow.nextDeck[card.cellId]!.scheduledDays!).toBeLessThan(good.nextDeck[card.cellId]!.scheduledDays!);
   });
 
-  it('flashcards: the channel it was given is the one that sets the ceiling', () => {
-    const card = drawFlashcard('all', {}, 0, 4242, DEFAULT_RULES);
-
-    const grind = (channel: { eyesFree: boolean; handsFree: boolean }) => {
-      let deck: SrDeck = {};
-      for (let i = 0; i < 10; i++) {
-        // C3: each answer lands after the last one's due date, so it can promote.
-        deck = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, deck, NOW2 + i * DUE_GAP, channel)
-          .nextDeck;
-      }
-      return deck[card.cellId]!;
-    };
-
-    expect(grind(SCREEN_CHANNEL).box).toBe(CHANNEL_BASE_CAP);
-    expect(grind(VOICE_CHANNEL).box).toBe(MAX_BOX);
-    expect(grind(BLIND_TAP_CHANNEL).channels).toBe(channelBit(BLIND_TAP_CHANNEL));
-  });
-
-  it('flashcards: an omitted channel defaults to the screen, not to unlimited', () => {
-    const card = drawFlashcard('all', {}, 0, 4242, DEFAULT_RULES);
+  /** Answer one card right `n` times, each after the last one came due. */
+  const grind = (answer: (deck: SrDeck, now: number) => SrDeck, n = 10): SrDeck => {
     let deck: SrDeck = {};
-    for (let i = 0; i < 10; i++) {
-      deck = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, deck, NOW2 + i * DUE_GAP).nextDeck;
+    let now = NOW2;
+    for (let i = 0; i < n; i++) {
+      deck = answer(deck, now);
+      const card = Object.values(deck)[0]!;
+      now = Math.max(card.dueAt, now + 600_000) + 3_600_000;
     }
-    // The wrappers are the app's boundary: a caller that forgot to say how the
-    // answer arrived gets the conservative reading, never a free pass to the
-    // top of the ladder.
-    expect(deck[card.cellId]!.box).toBe(CHANNEL_BASE_CAP);
+    return deck;
+  };
+
+  it('flashcards: the channel it was given is recorded, and no channel caps the interval', () => {
+    const card = drawFlashcard('all', {}, 0, 4242, DEFAULT_RULES);
+    const by = (channel: { eyesFree: boolean; handsFree: boolean }) =>
+      grind((deck, now) => gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, deck, now, channel).nextDeck)[
+        card.cellId
+      ]!;
+
+    expect(by(SCREEN_CHANNEL).box).toBe(MAX_BOX);
+    expect(by(VOICE_CHANNEL).box).toBe(MAX_BOX);
+    expect(by(BLIND_TAP_CHANNEL).channels).toBe(channelBit(BLIND_TAP_CHANNEL));
+  });
+
+  it('flashcards: an omitted channel is recorded as the screen', () => {
+    const card = drawFlashcard('all', {}, 0, 4242, DEFAULT_RULES);
+    const deck = grind((d, now) => gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, d, now).nextDeck);
     expect(deck[card.cellId]!.channels).toBe(channelBit(SCREEN_CHANNEL));
   });
 
@@ -674,20 +658,11 @@ describe('the grade path carries pace and channel into the SR deck', () => {
     const item = drawQuizItem(1234, undefined, DEFAULT_RULES);
     expect(item.deviationId).toBeTruthy();
 
-    let deck: SrDeck = {};
-    for (let i = 0; i < 10; i++) {
-      deck = gradeQuizAnswer(
-        item,
-        item.correct,
-        DEFAULT_RULES,
-        200,
-        deck,
-        NOW2 + i * DUE_GAP,
-        BLIND_TAP_CHANNEL,
-      ).nextDeck;
-    }
+    const deck = grind((d, now) =>
+      gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 200, d, now, BLIND_TAP_CHANNEL).nextDeck,
+    );
     const entry = deck[item.deviationId!]!;
-    expect(entry.box).toBe(CHANNEL_BASE_CAP + 1);
+    expect(entry.box).toBe(MAX_BOX);
     expect(entry.channels).toBe(channelBit(BLIND_TAP_CHANNEL));
     expect(entry.paceMs).toBe(200);
   });
@@ -1190,5 +1165,33 @@ describe('self-reports are marked on the event (C12)', () => {
     const item = drawQuizItem(1234, undefined, DEFAULT_RULES);
     expect(gradeQuizAnswer(item, SELF_REPORT_HAD, DEFAULT_RULES, 500, {}, 1).event.selfReport).toBe(true);
     expect(gradeQuizAnswer(item, item.correct, DEFAULT_RULES, 500, {}, 1).event.selfReport).toBeUndefined();
+  });
+});
+
+describe('spec 2026-12-12: Leitner decks migrate as they load; the Index test passes its time', () => {
+  it('loadFlashSr and loadQuizSr bring stored Leitner cards onto FSRS, keeping due, lapses and reviews', () => {
+    const ls = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v) } });
+    try {
+      const old = { box: 3, dueAt: NOW + 5, lastSeenAt: NOW, lapses: 1, reviews: 7, learningStep: 1 };
+      ls.set(FLASH_SR_KEY, JSON.stringify({ 'hard-16-v-10': old }));
+      ls.set('bjtrainer.quizsr.v1', JSON.stringify({ '16v10': { ...old, box: 0 } }));
+      expect(loadFlashSr()['hard-16-v-10']).toMatchObject({
+        state: 'review', box: 3, scheduledDays: 7, stability: 7, difficulty: 6, dueAt: NOW + 5, lapses: 1, reviews: 7,
+      });
+      expect(loadFlashSr()['hard-16-v-10']).not.toHaveProperty('learningStep');
+      expect(loadQuizSr()['16v10']).toMatchObject({ state: 'relearning', step: 0, box: 0, dueAt: NOW + 5 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a slow Index test answer grades Hard', () => {
+    const rules = { ...DEFAULT_RULES };
+    const item = indexTestItemFor(indexTestSet(rules).find((d) => d.id === '16v10')!, rules, mulberry32(4));
+    const fast = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 1500).nextDeck['16v10']!;
+    const slow = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 6000).nextDeck['16v10']!;
+    // Good moves a new card to the 10m step; Hard repeats the first (5.5m).
+    expect([fast.step, slow.step]).toEqual([1, 0]);
   });
 });

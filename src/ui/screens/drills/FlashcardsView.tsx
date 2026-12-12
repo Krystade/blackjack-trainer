@@ -29,7 +29,7 @@ import {
 import type { DrillAnswer } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
 import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import { restoreSrCard, leechWarning, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
 import { redealOptions } from '../../../drills/learningRedeal';
 import { useLearningRedeal } from './useLearningRedeal';
@@ -307,7 +307,6 @@ export function FlashcardsView({
       // is what persists the event. Wave A review: a clock suspended
       // (eyes-free, voice) or stopped for idleness was not running.
       answeredUnderShotClock(shotClockMs, clockSuspended, clockIdle),
-      learning.isRepeat(card.cellId),
     );
     srDeckRef.current = result.nextDeck;
     indexReviewRef.current = result.indexReview ?? null;
@@ -343,7 +342,10 @@ export function FlashcardsView({
     // "Next review" is the index's -- not the untouched flash cell's, which
     // after a missed index read "in N days" while the index was due now.
     const srCard = indexReview ? loadQuizSr()[indexReview.key] : srDeckRef.current[card.cellId];
-    const srText = formatReviewPlain(srCard, Date.now());
+    const plain = formatReviewPlain(srCard, Date.now());
+    // Spec 2026-12-12 §4: the answer that made it a leech, and every 4th lapse after, says so.
+    const leech = leechWarning(indexReview ? indexReview.prev : prevSr, srCard);
+    const srText = plain && leech ? `${plain} · ${LEECH_TEXT}` : plain;
     const cellId = card.cellId;
     const snapshot = snapshotResult(
       nextResultId(),

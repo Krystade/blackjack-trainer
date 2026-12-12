@@ -39,11 +39,13 @@ describe('#30 idle answers', () => {
     expect('elapsedMs' in buildQuizEvent(ins, ins.correct, DEFAULT_RULES, 60_000)).toBe(false);
   });
 
-  it('a slow answer still moves spaced repetition', () => {
+  it('a slow answer still moves spaced repetition, graded Hard (slow), with no pace recorded', () => {
     const card = drawFlashcard('all', {}, 0, 12345, DEFAULT_RULES);
     const res = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 31_000, {}, 1_000);
     expect(res.event.correct).toBe(true);
-    expect(res.nextDeck[card.cellId]?.box).toBe(1);
+    // Hard repeats the first learning step (5.5m); a fluent Good would move to the 10m step.
+    expect(res.nextDeck[card.cellId]).toMatchObject({ state: 'learning', step: 0, dueAt: 1_000 + 330_000 });
+    expect(gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 1_000, {}, 1_000).nextDeck[card.cellId]?.step).toBe(1);
     expect(res.nextDeck[card.cellId]?.paceMs).toBeUndefined();
 
     const item = drawQuizItem(1, '16v10', DEFAULT_RULES);

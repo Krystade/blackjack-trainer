@@ -26,10 +26,8 @@ export type RetentionRow = Stats['retention']['history'][number];
  * 30 days) so a band boundary means something — each one is the interval a box
  * promotion actually buys. `maxDays` is exclusive; the last band is open.
  *
- * A gap review requires box >= LEARNED_BOX (3 days scheduled), so the first
- * band is normally thin. It is not dropped: an entry there means an item came
- * due early or was answered ahead of schedule, and that is worth seeing rather
- * than silently folding into the 3-7 band.
+ * A gap review is a review-state card due after at least a day (isGapReview),
+ * so the first band holds the young cards' 1-2 day reviews.
  *
  * B17: cards now come due at 4am on their due day, so a box-2 card answered
  * one evening and reviewed on the third morning has a gap of about 2.6 days

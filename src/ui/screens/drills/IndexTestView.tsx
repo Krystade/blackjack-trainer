@@ -156,7 +156,9 @@ export function IndexTestView({
     if (answerTooSoon(promptShownAtRef.current)) return;
     const now = Date.now();
     const shown = answerWasShown(sessionRef.current, item.deviationId);
-    const graded = gradeIndexTestAnswer(item, answer, srDeckRef.current, now, channel, shown);
+    // Spec 2026-12-12 §1: the measured time grades a slow index Hard.
+    const elapsedMs = performance.now() - promptShownAtRef.current;
+    const graded = gradeIndexTestAnswer(item, answer, srDeckRef.current, now, channel, shown, elapsedMs);
     srDeckRef.current = graded.nextDeck;
     sessionRef.current = afterIndexAnswer(sessionRef.current, item.deviationId, graded.correct);
     resultIdRef.current += 1;

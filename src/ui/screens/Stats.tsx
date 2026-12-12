@@ -61,7 +61,7 @@ import {
 import { generateAllCells } from '../../drills/flashcards';
 import { loadFlashSr, loadQuizSr } from '../../drills/gradeAnswer';
 import { summarizeSrDeck, boxBarPercents, type SrDeckSummary } from '../../drills/srStatus';
-import { CHANNEL_BASE_CAP, FLUENT_MS } from '../../drills/spacedRepetition';
+import { FLUENT_MS } from '../../drills/spacedRepetition';
 import { formatInterval, hasCurve, retentionByGap, wilson } from '../../store/retentionCurve';
 import { Stepper } from './Settings';
 import './sr.css';
@@ -271,15 +271,11 @@ function SrStatusPanel({ deckLabel, summary, labelForKey }: SrStatusPanelProps) 
       )}
 
       {/*
-        WHY THE BOXES STOP WHERE THEY DO.
-        The scheduler will not push a cell to the top of the ladder on the
-        strength of answers read off the screen and tapped in
-        (drills/spacedRepetition.ts, CHANNEL_BASE_CAP). Without this readout
-        that ceiling is invisible and looks like a stuck histogram, so the
-        panel says out loud how much of the deck has been proven the hard
-        way -- and how fast, since a correct-but-slow answer holds its box
-        too. Hidden entirely on a deck written before channels were tracked:
-        a wall of zeroes there would be a lie, not a status.
+        HOW THE DECK WAS PROVEN. How much of the deck has been answered
+        without looking or touching, and how fast (a correct-but-slow answer
+        grades Hard and earns a shorter interval). Hidden entirely on a deck
+        written before channels were tracked: a wall of zeroes there would be
+        a lie, not a status.
       */}
       {summary.channelKnown > 0 && (
         <ul className="mistake-list">
@@ -297,7 +293,7 @@ function SrStatusPanel({ deckLabel, summary, labelForKey }: SrStatusPanelProps) 
           </li>
           {summary.screenOnly > 0 && (
             <li className="mistake-row">
-              <span>Answered only on screen (held at box {CHANNEL_BASE_CAP})</span>
+              <span>Answered only on screen</span>
               <span>{summary.screenOnly}</span>
             </li>
           )}

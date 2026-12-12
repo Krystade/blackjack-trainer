@@ -307,7 +307,6 @@ export function DeviationQuizView({
       Date.now(),
       channel,
       answeredUnderShotClock(shotClockMs, clockSuspended, clockIdle), // V5-2: see the flashcard grader.
-      srKey !== undefined && learning.isRepeat(srKey),
     );
     srDeckRef.current = result.nextDeck;
     cellBeforeRef.current = result.cellBefore;

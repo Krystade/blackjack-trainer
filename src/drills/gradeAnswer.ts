@@ -29,7 +29,7 @@ import { quizCtxFor } from './deviationQuiz';
 import type { IndexTestItem } from './indexTest';
 import { buildIndexTestEvent } from './indexTest';
 import { withCountAdvice } from './withCount';
-import { reviewCard, isGapReview, SCREEN_CHANNEL } from './spacedRepetition';
+import { reviewCard, isGapReview, migrateSrDeck, SCREEN_CHANNEL } from './spacedRepetition';
 import { trackedElapsedMs } from './idleAnswer';
 import type { AnswerChannel } from './spacedRepetition';
 import type { SrCard, SrDeck } from './spacedRepetition';
@@ -66,7 +66,8 @@ function loadSrDeck(key: string): SrDeck {
     } catch {
       parsed = undefined;
     }
-    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) return parsed as SrDeck;
+    // Spec 2026-12-12 §2: Leitner cards are migrated onto FSRS as they load.
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) return migrateSrDeck(parsed as SrDeck);
     // B5: the review schedule encodes elapsed real time no re-drilling
     // rebuilds; bytes that cannot be read are kept aside before a save.
     quarantineRaw(window.localStorage, key, raw, 'unreadable');
@@ -467,7 +468,7 @@ export function buildQuizEvent(item: QuizItem, taken: string, rules: StrategyRul
 export interface FlashGradeResult {
   event: GradedEvent;
   correctAction: Action;
-  /** The SR deck after this answer's Leitner review. Callers hold this in a ref
+  /** The SR deck after this answer's FSRS review. Callers hold this in a ref
    * so the NEXT draw's scheduling reflects it. */
   nextDeck: SrDeck;
   /** B3: the answered cell's tally before this answer, for "Wrong tap". */
@@ -482,7 +483,7 @@ export interface FlashGradeResult {
 }
 
 /**
- * Grade a flashcard answer end-to-end: build the event, apply the RV4 Leitner
+ * Grade a flashcard answer end-to-end: build the event, apply the FSRS
  * review to the cell's SR schedule and persist it, write the event into Stats,
  * and — when this was a gap review (a learned cell recalled after its interval)
  * — record a retention row. `now` is wall-clock epoch ms (Date.now() from the
@@ -497,8 +498,6 @@ export function gradeFlashcardAnswer(
   now: number,
   channel: AnswerChannel = SCREEN_CHANNEL,
   underShotClock?: boolean,
-  // E2: the last answer was to this same item (spacedRepetition.ts ReviewContext.repeat).
-  repeat = false,
 ): FlashGradeResult {
   const built = buildFlashcardEvent(card, taken, rules, elapsedMs);
   const { correctAction, correct } = built;
@@ -518,7 +517,8 @@ export function gradeFlashcardAnswer(
     ...(underShotClock === undefined ? {} : { underShotClock }),
   };
 
-  const review = { elapsedMs: trackedElapsedMs(elapsedMs, taken === TIMEOUT_ANSWER), channel, repeat, learning: true };
+  // An answer over the idle cap still grades as slow; reviewCard keeps its time out of paceMs.
+  const review = { elapsedMs, channel };
 
   // Wave A F4b: a With-count card whose expected play came from an index was a
   // question about the INDEX. It is reviewed in the quiz deck under that
@@ -536,7 +536,7 @@ export function gradeFlashcardAnswer(
   }
 
   // RV4: classify the gap review against the cell's PRE-review state, then
-  // advance its Leitner schedule.
+  // advance its FSRS schedule.
   const prev = deck[card.cellId];
   const retention = prev && isGapReview(prev, now) ? retentionRow(card.cellId, prev, correct, now) : null;
   const nextDeck = { ...deck, [card.cellId]: reviewCard(prev, correct, now, review) };
@@ -575,7 +575,7 @@ export function gradeMasteryAnswer(
 
 export interface QuizGradeResult {
   event: GradedEvent;
-  /** The SR deck after this answer's Leitner review (unchanged for a distractor,
+  /** The SR deck after this answer's FSRS review (unchanged for a distractor,
    * which carries no deviationId and is never scheduled). */
   nextDeck: SrDeck;
   /** B3: the answered cell's tally before this answer, for "Wrong tap". */
@@ -583,8 +583,8 @@ export interface QuizGradeResult {
 }
 
 /**
- * Grade a deviation-quiz answer end-to-end: build the event, apply the RV4
- * Leitner review to the tested index's SR schedule (real items only --
+ * Grade a deviation-quiz answer end-to-end: build the event, apply the FSRS
+ * review to the tested index's SR schedule (real items only --
  * distractors never carry a deviationId, matching stats.ts's perIndex
  * exclusion), record a retention row on a gap review, and write the event into
  * Stats. `now` is wall-clock epoch ms (see gradeFlashcardAnswer).
@@ -598,8 +598,6 @@ export function gradeQuizAnswer(
   now: number,
   channel: AnswerChannel = SCREEN_CHANNEL,
   underShotClock?: boolean,
-  // E2: the last answer was to this same index (spacedRepetition.ts ReviewContext.repeat).
-  repeat = false,
 ): QuizGradeResult {
   // V5-2: stamped here, not by the caller -- see gradeFlashcardAnswer.
   const event: GradedEvent = {
@@ -615,7 +613,7 @@ export function gradeQuizAnswer(
     retention = prev && isGapReview(prev, now) ? retentionRow(item.deviationId, prev, event.correct, now) : null;
     nextDeck = {
       ...deck,
-      [item.deviationId]: reviewCard(prev, event.correct, now, { elapsedMs: trackedElapsedMs(elapsedMs, taken === TIMEOUT_ANSWER), channel, repeat, learning: true }),
+      [item.deviationId]: reviewCard(prev, event.correct, now, { elapsedMs, channel }),
     };
     saveQuizSr(nextDeck);
   }
@@ -628,10 +626,8 @@ export function gradeQuizAnswer(
 /**
  * B3: grade an Index test answer end-to-end. The index is reviewed in the QUIZ
  * deck (the same card the Deviation quiz schedules), a gap review writes its
- * retention row, and the event is tallied per index. No `elapsedMs` reaches
- * `reviewCard`: keying a signed number takes longer than tapping a play, so it
- * would brake promotion (FLUENT_MS) and drag the shared card's `paceMs`, which
- * the play quiz reads.
+ * retention row, and the event is tallied per index. Spec 2026-12-12 §1: the
+ * measured answer time reaches `reviewCard`, so a slow index grades Hard.
  */
 export function gradeIndexTestAnswer(
   item: IndexTestItem,
@@ -641,11 +637,12 @@ export function gradeIndexTestAnswer(
   channel: AnswerChannel = SCREEN_CHANNEL,
   // #24 (R8): the answer was shown after a miss this session -- a copy, not a recall.
   answerShown = false,
+  elapsedMs?: number,
 ): { event: GradedEvent; nextDeck: SrDeck; correct: boolean } {
   const event: GradedEvent = { ...buildIndexTestEvent(item, answer), at: new Date(now).toISOString() };
   const prev = deck[item.deviationId];
   const retention = prev && isGapReview(prev, now) ? retentionRow(item.deviationId, prev, event.correct, now) : null;
-  const nextDeck = { ...deck, [item.deviationId]: reviewCard(prev, event.correct, now, { channel, answerShown }) };
+  const nextDeck = { ...deck, [item.deviationId]: reviewCard(prev, event.correct, now, { elapsedMs, channel, answerShown }) };
   saveQuizSr(nextDeck);
   persistGrade(event, retention);
   return { event, nextDeck, correct: event.correct };

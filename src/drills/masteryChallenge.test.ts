@@ -248,8 +248,8 @@ describe('#29: the sweep is a seeded weighted shuffle by the flashcard SR weight
     // Everything answered right yesterday, so not due: weight 0.25...
     let deck: SrDeck = {};
     for (const id of pairs) deck[id] = reviewCard(undefined, true, now - 1000);
-    // ...except one cell just missed and one a fortnight overdue.
-    deck = { ...deck, 'pair-8-v-A': reviewCard(deck['pair-8-v-A'], false, now - 1000) };
+    // ...except one cell missed two minutes ago (its 1m learning step is up) and one a fortnight overdue.
+    deck = { ...deck, 'pair-8-v-A': reviewCard(deck['pair-8-v-A'], false, now - 120_000) };
     deck = { ...deck, 'pair-2-v-7': { ...deck['pair-2-v-7']!, dueAt: now - 14 * DAY } };
     const weightOf = srCellWeight(deck, now);
 

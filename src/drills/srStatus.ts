@@ -96,9 +96,7 @@ export interface SrDeckSummary {
    * Counted over reviewed items whose channel mask is known: how many have
    * ever been answered correctly without looking, and how many without
    * touching. `screenOnly` is the complement worth naming on its own — items
-   * proven exclusively the easy way, which the scheduler holds below the top
-   * of the Leitner ladder (see `CHANNEL_BASE_CAP`) and which this panel
-   * therefore has to explain, or the ceiling looks like a bug.
+   * proven exclusively the easy way.
    *
    * Items written before channels were tracked carry no mask and are counted
    * in NONE of the three — `channelKnown` is their denominator, so a legacy
@@ -281,7 +279,8 @@ export function formatSrCard(card: SrCard | undefined, now: number): string | nu
 export function formatReviewPlain(card: SrCard | undefined, now: number): string | null {
   if (!card || card.reviews === 0) return null;
   const ms = card.dueAt - now;
-  if (ms <= 0) return "You'll see this again soon";
+  // A learning step (minutes away) is "soon" too, not "in 1 hour".
+  if (ms < 60 * 60 * 1000) return "You'll see this again soon";
   // B17: in local calendar days, as the scheduler counts (R7), so a card
   // answered on the evening drive and due at 4am says "tomorrow", not "in 10
   // hours", and one due later today still counts down in hours.
