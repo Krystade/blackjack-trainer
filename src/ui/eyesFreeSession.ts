@@ -42,6 +42,11 @@ function notify(): void {
 export function setEyesFreeOn(on: boolean, context: string): void {
   if (eyesFreeOn === on) return;
   eyesFreeOn = on;
+  // app.css keys its no-motion rule off this (owner 2026-12-11).
+  if (typeof document !== 'undefined') {
+    if (on) document.documentElement.setAttribute('data-eyes-free', '');
+    else document.documentElement.removeAttribute('data-eyes-free');
+  }
   diag('nav', on ? 'eyes-free-on' : 'eyes-free-off', { context });
   notify();
 }
@@ -76,4 +81,5 @@ export function useEyesFreeToggle(context: string): [boolean, (on: boolean) => v
 export function _resetEyesFreeForTest(): void {
   eyesFreeOn = false;
   listeners.clear();
+  if (typeof document !== 'undefined') document.documentElement.removeAttribute('data-eyes-free');
 }
