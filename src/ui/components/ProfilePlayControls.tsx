@@ -1,4 +1,4 @@
-import { TermText } from '../glossary';
+import { Term, type TermId } from '../glossary';
 import type { Profile, Settings } from '../../store/types';
 import {
   CHECK_LABELS,
@@ -76,13 +76,16 @@ function GateOffNote({ profile, gate }: { profile: ProfileView; gate: PlayCheckK
   );
 }
 
-/** T1-1B: each switch's one line, in plain words. */
-export const CHECK_NOTES: Record<CheckKey, string> = {
-  count: 'Every few rounds the table asks what the count is.',
-  deviations: 'Graded on the plays where the count says to leave basic strategy.',
-  bets: 'Your bet and In/Out are graded on your bet ramp.',
-  dealerMistakes: 'Now and then the dealer pays a hand wrong; tap Foul to call it.',
-  distractions: 'Between hands, a quick sum or another table to count, as table talk would.',
+/**
+ * T1-1B: each switch's explanation. Owner 2026-12-12: in its circled "i"
+ * sheet (terms.ts), no longer a line under the switch.
+ */
+const CHECK_TERMS: Record<CheckKey, TermId> = {
+  count: 'check-count',
+  deviations: 'check-deviations',
+  bets: 'check-bets',
+  dealerMistakes: 'dealer-mistakes',
+  distractions: 'check-distractions',
 };
 
 const PLAY_KEYS: readonly PlayCheckKey[] = ['count', 'deviations', 'bets'];
@@ -108,10 +111,7 @@ export function WhatToCheckControls({
   const shown = checksShown(profile, settings);
   const row = (key: CheckKey, set: (v: boolean) => void) => (
     <div key={key} className="what-to-check-item" data-check={key}>
-      <Toggle label={CHECK_LABELS[key]} checked={shown[key]} onChange={set} />
-      <p className="settings-note profile-play-note">
-        <TermText text={CHECK_NOTES[key]} />
-      </p>
+      <Toggle label={CHECK_LABELS[key]} term={CHECK_TERMS[key]} checked={shown[key]} onChange={set} />
     </div>
   );
   return (
@@ -206,14 +206,10 @@ export function DeviationsControl({ profile, onChange }: ControlProps) {
       <GateOffNote profile={profile} gate="deviations" />
       <Toggle
         label="Grade with deviations"
+        term="grade-deviations"
         checked={gradesDeviations(profile)}
         onChange={(v) => onChange({ gradeDeviations: v })}
       />
-      <p className="settings-note profile-play-note">
-        {gradesDeviations(profile)
-          ? 'Index plays and insurance are graded at the true count.'
-          : 'Graded by basic strategy at every count, insurance included.'}
-      </p>
     </>
   );
 }
@@ -235,7 +231,9 @@ export function CountCheckControls({ profile, onChange }: ControlProps) {
         onChange={(v) => onChange({ countCheckEvery: v })}
       />
       <div className="settings-row count-ask-row">
-        <span className="settings-label">Count checks ask</span>
+        <span className="settings-label">
+          <Term id="count-checks-ask">Count checks ask</Term>
+        </span>
         <Segmented<CountCheckAsk>
           options={COUNT_CHECK_ASK_OPTIONS.map(({ value, label }) => ({ value, label }))}
           value={ask}
@@ -258,6 +256,7 @@ export function CutCardControl({ profile, onChange }: ControlProps) {
     <>
       <Stepper
         label="Cut card"
+        term="cut-card-setting"
         value={cut}
         min={min}
         max={max}
@@ -267,6 +266,7 @@ export function CutCardControl({ profile, onChange }: ControlProps) {
       />
       <Toggle
         label="Vary ±0.5 decks"
+        term="cut-vary"
         checked={profile.cutVary === true}
         onChange={(v) => onChange({ cutVary: v })}
       />
@@ -309,6 +309,7 @@ export function WongExitControl({ profile, onChange }: ControlProps) {
     <>
       <Stepper
         label="Get out at TC"
+        term="get-out-at"
         value={exit}
         min={WONG_EXIT_MIN}
         max={WONG_EXIT_MAX}
@@ -342,6 +343,7 @@ export function BackCountControl({ profile, onChange }: ControlProps) {
       {spreadOn && (
         <Stepper
           label="Get in at TC ≥"
+          term="get-in-at"
           value={entry}
           min={Math.max(WONG_IN_MIN, exit + 1)}
           max={WONG_IN_MAX}

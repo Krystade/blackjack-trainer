@@ -66,7 +66,37 @@ export type TermId =
   | 'hub-car'
   | 'hub-drills'
   | 'hub-look'
-  | 'hub-advanced';
+  | 'hub-advanced'
+  // Owner 2026-12-12: settings a beginner may not follow, explained from the hub.
+  | 'deck-estimation'
+  | 'grade-deviations'
+  | 'vary-bets'
+  | 'cover-bets'
+  | 'get-out-at'
+  | 'get-in-at'
+  | 'side-bet'
+  | 'cvcx'
+  | 'sim-note'
+  | 'bot-mistakes'
+  | 'your-seat'
+  | 'cut-card-setting'
+  | 'cut-vary'
+  | 'feedback'
+  | 'dealer-pace'
+  | 'dealer-mistakes'
+  | 'losing-shoe'
+  | 'check-count'
+  | 'check-deviations'
+  | 'check-bets'
+  | 'check-distractions'
+  | 'count-checks-ask'
+  | 'verbosity'
+  | 'clip-voice'
+  | 'answer-pause'
+  | 'audio-route'
+  | 'dim-screen'
+  | 'shot-clock'
+  | 'weighting';
 
 export interface TermEntry {
   /** The word as the sheet titles it. */
@@ -321,6 +351,124 @@ export const TERMS: Record<TermId, TermEntry> = {
   'hub-advanced': {
     label: 'Advanced',
     def: 'Tools for testing and troubleshooting: the Test kit, words you teach the voice, the diagnostic log, offline files and backup. Most people never need them.',
+  },
+  // Owner 2026-12-12: settings a beginner may not follow. Each sheet carries
+  // the help that used to sit under the control.
+  'deck-estimation': {
+    label: 'Deck estimation',
+    def: 'How finely Play judges the decks left when it divides for the true count: to the whole deck, the half or the quarter. Your deviations and bets are graded on that true count. Only Play uses it.',
+  },
+  'grade-deviations': {
+    label: 'Grade with deviations',
+    def: 'On, index plays and insurance are graded at the true count, so you have to play the count. Off, every hand is graded by basic strategy at every count, insurance included.',
+  },
+  'vary-bets': {
+    label: 'Vary bets with the count',
+    def: 'On, your bets are graded on your bet ramp, and so is the In/Out toggle. Off, you bet flat: no bet ramp, and the In/Out toggle is not graded.',
+  },
+  'cover-bets': {
+    label: 'Cover bets',
+    def: 'A bet counts as correct if it is on your bet ramp or one step either side, so a deliberate over- or under-bet is not marked wrong. Betting exactly to the count every round is what gets counters noticed.',
+  },
+  'get-out-at': {
+    label: 'Get out at true count',
+    def: 'Your exit point, for leaving a shoe that has gone bad. Sitting Out is graded right at or below this true count; above it, staying In is right, even where your ramp bets its minimum.',
+  },
+  'get-in-at': {
+    label: 'Get in at true count',
+    def: 'Your entry point, for watching a shoe from Out and joining once the count is good. Getting In is graded right at or above it; between your exit and entry points, In and Out are both right.',
+  },
+  'side-bet': {
+    label: 'Side bet',
+    def: 'An extra bet beside your main one, on something like your first two cards. Most side bets lose money, but some can be beaten when a count kept just for them runs high.',
+  },
+  cvcx: {
+    label: 'CVCX',
+    def: 'A paid blackjack calculator from QFIT that works out what a game and a bet ramp are worth: win per hour, risk of ruin and SCORE. Copy its numbers here to keep them with this profile.',
+  },
+  'sim-note': {
+    label: 'Sim note',
+    def: 'A line of your own about the simulation behind these numbers, such as the rules, cut card and bankroll you ran it with.',
+  },
+  'bot-mistakes': {
+    label: 'Bot mistakes',
+    def: 'How often the other players make a wrong play, from Perfect up to one decision in 5. Their mistakes change which cards come out, so you still count every card, but they never touch your bankroll or grade.',
+  },
+  'your-seat': {
+    label: 'Your seat',
+    def: 'Where you sit among the players. Seat 1 plays first, straight after the deal; the last seat plays just before the dealer and sees the most cards before it decides.',
+  },
+  'cut-card-setting': {
+    label: 'Cut card position',
+    def: 'How many decks sit behind the cut card, never dealt before the shuffle. Fewer decks behind means deeper penetration, which makes the count worth more.',
+  },
+  'cut-vary': {
+    label: 'Vary the cut',
+    def: "Moves the cut card by up to half a deck either way each shoe, as a real dealer's cut varies, so you cannot know exactly when the shuffle comes.",
+  },
+  feedback: {
+    label: 'Feedback',
+    def: 'Training corrects each mistake as you make it. Test stays quiet and scores you at the end.',
+  },
+  'dealer-pace': {
+    label: 'Dealer pace clock',
+    def: 'A bar runs down over each decision, as a dealer waiting on you would. Running out never plays the hand for you; the report counts slow decisions. It is off eyes-free.',
+  },
+  'dealer-mistakes': {
+    label: 'Dealer mistakes',
+    def: 'Now and then the dealer pays a hand wrong: Occasional about one round in 30, Training about one in 5. Tap Foul before the next deal to call it.',
+  },
+  'losing-shoe': {
+    label: 'Losing shoe',
+    def: 'Deals a rigged run of losing hands, so you practise holding to your bet ramp through a bad run. It is graded on your bet ramp and plays solo, with no other players.',
+  },
+  'check-count': {
+    label: 'Count checks',
+    def: 'Every few rounds the table stops and asks what the count is. How often, and which count it asks, are set under Count checks.',
+  },
+  'check-deviations': {
+    label: 'Deviations',
+    def: 'You are graded on the plays where the count says to leave basic strategy. Off, those hands are graded by basic strategy instead.',
+  },
+  'check-bets': {
+    label: 'Bet checks',
+    def: 'Your bet, and whether you sit In or Out, are graded on your bet ramp. Off, you bet flat and nothing about your bet is graded.',
+  },
+  'check-distractions': {
+    label: 'Distractions',
+    def: 'Between hands, a quick sum or another table to count, as table talk would break your focus at a casino. You keep your own count through it.',
+  },
+  'count-checks-ask': {
+    label: 'Count checks ask',
+    def: 'Which count a check asks for. Running and True ask that one count; Alternate asks the running count each time and the true count too on every second check; Both asks for both every time.',
+  },
+  verbosity: {
+    label: 'Verbosity',
+    def: 'How much the app says aloud. Off says nothing; Results speaks only the results; Full also reads out the cards and prompts in drills that speak them.',
+  },
+  'clip-voice': {
+    label: 'Clip voice',
+    def: 'The recorded voice for the lines that have recordings, which sound better than the phone’s own voice. Lines with no recording use the Voice setting below.',
+  },
+  'answer-pause': {
+    label: 'Answer pause',
+    def: 'Thinking time in an eyes-free drill before the answer is said. Hand drills also keep each verdict up at least this long.',
+  },
+  'audio-route': {
+    label: 'Audio route',
+    def: 'Where sound plays while the microphone is open: chosen for you, the phone’s loud speaker, or Bluetooth such as the car. Phones can move sound to the earpiece when the mic opens; this keeps it where you can hear it.',
+  },
+  'dim-screen': {
+    label: 'Dim screen',
+    def: 'Blanks the labels on a drill’s tap zones for real driving. The zones stay live, so a tap still answers; leave it off while you learn where they are.',
+  },
+  'shot-clock': {
+    label: 'Shot clock',
+    def: 'A time limit on flashcard and deviation-quiz answers. Running out counts the card as missed and puts it back in the review deck.',
+  },
+  weighting: {
+    label: 'Weighting',
+    def: 'Which counts the Count, True count and Produce the true count drills deal. Random is as dealt, near zero most of the time; Down and Up lean the count; Big gives big counts either way.',
   },
 };
 

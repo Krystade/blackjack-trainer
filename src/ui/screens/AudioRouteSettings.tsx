@@ -11,6 +11,7 @@ import {
   type RouteStrategySetting,
 } from '../../audio/audioRoute';
 import { diag } from '../../diag/diagnosticLog';
+import { Term } from '../glossary';
 import { openMic, type HeldMic } from '../../diag/testKitIO';
 import { listenForRouteAnswer, runRouteTrial } from '../../diag/routeKitIO';
 import { ROUTE_ANSWERS, describeRoute, expectedAnswer, type RouteAnswer } from '../../diag/routeKit';
@@ -160,7 +161,9 @@ export function AudioRouteSettings({
   return (
     <div className="audio-route" data-testid="audio-route">
       <div className="settings-row">
-        <span className="settings-label">Audio route</span>
+        <span className="settings-label">
+          <Term id="audio-route">Audio route</Term>
+        </span>
         <div className="segmented" role="group" aria-label="Audio route">
           {PREFS.map((o) => (
             <button

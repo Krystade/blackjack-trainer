@@ -1,6 +1,7 @@
 import type { Settings } from '../../../store/types';
 import type { CountDrillBias } from '../../../drills/countDrill';
 import { Segmented } from '../Settings';
+import { Term } from '../../glossary';
 
 const NOTE: Record<CountDrillBias, string> = {
   none: 'As dealt: counts sit near zero most of the time, as at a table.',
@@ -24,7 +25,9 @@ export function CountWeighting({
   return (
     <>
       <div className="settings-row">
-        <span className="settings-label">Weighting</span>
+        <span className="settings-label">
+          <Term id="weighting">Weighting</Term>
+        </span>
         <Segmented<CountDrillBias>
           options={[
             { value: 'none', label: 'Random' },

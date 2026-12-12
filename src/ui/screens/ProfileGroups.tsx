@@ -1,4 +1,4 @@
-import { Suspense, useId, useState } from 'react';
+import { Suspense, useId, useState, type ReactNode } from 'react';
 import { plainNumber } from '../../drills/signed';
 import { isFloorRow, spreadTcText, stepMinTc } from '../spreadRows';
 import { Term, type TermId } from '../glossary';
@@ -53,7 +53,18 @@ export interface ProfileGroupProps {
  * rest stays plain, so in a toggle row a tap on it still flips the switch.
  * The label string itself is unchanged, so the row's text is too.
  */
-function TermLabel({ label, term, termText }: { label: string; term?: TermId; termText?: string }) {
+function TermLabel({
+  label,
+  term,
+  termText,
+  note,
+}: {
+  label: string;
+  term?: TermId;
+  termText?: string;
+  /** Owner 2026-12-12: the setting's own help, in the sheet under the definition. */
+  note?: ReactNode;
+}) {
   if (!term) return <>{label}</>;
   const word = termText ?? label;
   const at = label.indexOf(word);
@@ -61,7 +72,9 @@ function TermLabel({ label, term, termText }: { label: string; term?: TermId; te
   return (
     <>
       {label.slice(0, at)}
-      <Term id={term}>{word}</Term>
+      <Term id={term} note={note}>
+        {word}
+      </Term>
       {label.slice(at + word.length)}
     </>
   );
@@ -74,11 +87,13 @@ function Toggle({
   disabled = false,
   term,
   termText,
+  note,
 }: {
   label: string;
   /** T2-2B: the glossary word in the label (see TermLabel). */
   term?: TermId;
   termText?: string;
+  note?: ReactNode;
   checked: boolean;
   onChange: (v: boolean) => void;
   /** Greys the row out AND stops the input firing — used where the setting is
@@ -93,7 +108,7 @@ function Toggle({
   return (
     <label className={disabled ? 'settings-toggle-row is-disabled' : 'settings-toggle-row'} htmlFor={id}>
       <span className="settings-label">
-        <TermLabel label={label} term={term} termText={termText} />
+        <TermLabel label={label} term={term} termText={termText} note={note} />
       </span>
       <input
         id={id}
@@ -143,18 +158,22 @@ function TextField({
   value,
   onChange,
   placeholder,
+  term,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  term?: TermId;
 }) {
   // What was typed, kept here: the stored value can differ while it is being
   // edited (an emptied name is stored as "Unnamed profile").
   const [text, setText] = useState(value);
   return (
     <div className="settings-row">
-      <span className="settings-label">{label}</span>
+      <span className="settings-label">
+        <TermLabel label={label} term={term} />
+      </span>
       <input
         type="text"
         className="profile-text-input"
@@ -196,7 +215,18 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
           player drilling deviations still has to be able to set it. */}
       <div className="settings-row">
         <span className="settings-label">
-          <Term id="tc-rounding">True count rounding</Term>
+          <Term
+            id="tc-rounding"
+            note={
+              <>
+                Floor and truncate agree on positive counts but not on negative ones, which matters for index plays
+                like 12 against a 4 and 13 against a 2. Match your book, or the trainer will mark those deviations
+                wrong.
+              </>
+            }
+          >
+            True count rounding
+          </Term>
         </span>
         <Segmented
           options={[
@@ -208,12 +238,6 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
           onChange={(v) => update({ tcRounding: v as TcRounding })}
         />
       </div>
-      <p className="stats-detail">
-        How your system rounds the true count after dividing. Floor and truncate agree on
-        positive counts but not negative ones: &minus;1.5 floors to &minus;2 and truncates to
-        &minus;1, which matters for indices like 12 v 4 and 13 v 2. Match your book, or the
-        trainer will mark those deviations wrong.
-      </p>
       {/* R2 (review of C11): Play reads the zero-count cells by the running
           count's sign; under floor that is the same rule, so it is said only here. */}
       {(draft.tcRounding ?? DEFAULT_TC_ROUNDING) !== 'floor' && (
@@ -231,28 +255,30 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
         label="Surrender indices (Fab 4)"
         term="fab-4"
         termText="Fab 4"
+        note={
+          <>
+            Here, surrender by the true count instead of always following basic strategy. It works both ways: you
+            surrender 16 against an 8 at +4 where basic strategy hits, and stop surrendering 15 against a 10 below 0
+            where basic strategy surrenders. Four hands change when the dealer stands on soft 17, six when the dealer
+            hits it; 16 against a 10 and 16 against an ace (and 17 against an ace when the dealer hits soft 17) are
+            surrendered at every count. These are six-deck indices: single and double deck surrender by their own
+            basic strategy chart instead.
+          </>
+        }
         checked={draft.surrenderIndices === true && draft.rules.ls && draft.rules.decks >= FAB_4_MIN_DECKS}
         disabled={!draft.rules.ls || draft.rules.decks < FAB_4_MIN_DECKS}
         onChange={(v) => update({ surrenderIndices: v })}
       />
-      <p className="stats-detail">
-        {draft.rules.ls && draft.rules.decks < FAB_4_MIN_DECKS ? (
-          <>
-            These are six-deck indices. Single and double deck surrender by their own basic
-            strategy chart instead.
-          </>
-        ) : draft.rules.ls ? (
-          <>
-            Surrender by the true count instead of always following basic strategy. It works
-            both ways: you surrender 16 v 8 at +4 where basic strategy hits, and stop
-            surrendering 15 v 10 below 0 where basic strategy surrenders.{' '}
-            {draft.rules.s17 ? 'Four' : 'Six'} hands change under {draft.rules.s17 ? 'S17' : 'H17'};
-            16 v 10, 16 v A{draft.rules.s17 ? '' : ' and 17 v A'} are surrendered at every count.
-          </>
-        ) : (
-          <>Needs late surrender, which is off in this profile&rsquo;s rules.</>
-        )}
-      </p>
+      {/* Owner 2026-12-12: what the plays are is in the sheet; why the switch is off stays here. */}
+      {!draft.rules.ls ? (
+        <p className="stats-detail">Needs late surrender, which is off in this profile&rsquo;s rules.</p>
+      ) : (
+        draft.rules.decks < FAB_4_MIN_DECKS && (
+          <p className="stats-detail">
+            These are six-deck indices. Single and double deck surrender by their own basic strategy chart instead.
+          </p>
+        )
+      )}
       {/* B9: the BJA H17 extras exist only for an H17 game, so the toggle is
           gated on the dealer hitting soft 17 the way the Fab 4 is gated on
           late surrender. */}
@@ -260,21 +286,22 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
         label="BJA H17 extra indices"
         term="bja-extras"
         termText="BJA H17"
+        note={
+          <>
+            Eight more count plays: doubling ace-8 against a 4 and a 5, ace-6 against a 2 and 8 against a 6,
+            splitting tens against a 4 at +6, standing on ace-8 against a 6 below zero, and standing on 15 and 16
+            against an ace when surrender isn&rsquo;t on offer. Off by default.
+          </>
+        }
         checked={draft.bjaExtras === true && !draft.rules.s17}
         disabled={draft.rules.s17}
         onChange={(v) => update({ bjaExtras: v })}
       />
-      <p className="stats-detail">
-        {draft.rules.s17 ? (
-          <>Only for games where the dealer hits soft 17, which is off in this profile&rsquo;s rules.</>
-        ) : (
-          <>
-            Eight more count plays from the Blackjack Apprenticeship H17 chart: doubling A,8 v 4 and 5,
-            A,6 v 2 and 8 v 6, splitting 10,10 v 4 at +6, standing A,8 v 6 below zero, and standing 15 and
-            16 v A when surrender isn&rsquo;t on offer. Off by default.
-          </>
-        )}
-      </p>
+      {draft.rules.s17 && (
+        <p className="stats-detail">
+          Only for games where the dealer hits soft 17, which is off in this profile&rsquo;s rules.
+        </p>
+      )}
       <PlayDepthControl profile={draft} onChange={update} />
       <DeviationsControl profile={draft} onChange={update} />
     </HubCard>
@@ -292,7 +319,7 @@ function BettingGroup({ profile: draft, onChange: update, settings, updateSettin
     <>
       <HubCard title="Bankroll">
         <div data-testid="profile-ramp-toggle">
-          <Toggle label="Vary bets with the count" checked={draft.betSpreadOn} onChange={(v) => update({ betSpreadOn: v })} />
+          <Toggle label="Vary bets with the count" term="vary-bets" checked={draft.betSpreadOn} onChange={(v) => update({ betSpreadOn: v })} />
         </div>
         <Stepper
           label="Starting bankroll"
@@ -317,13 +344,13 @@ function BettingGroup({ profile: draft, onChange: update, settings, updateSettin
       {draft.betSpreadOn && <BetRamp profile={draft} onChange={update} />}
 
       {/* Wave L: a side bet, played by its own count. */}
-      <HubCard title="Side bet" item>
+      <HubCard title="Side bet" titleTerm="side-bet" item>
         <Suspense fallback={null}>
           <SideBetControl profile={draft} onChange={update} onReference={onReference} />
         </Suspense>
       </HubCard>
 
-      <HubCard title="CVCX" item>
+      <HubCard title="CVCX" titleTerm="cvcx" item>
         <OptionalNumberField label="Score" term="score" value={draft.cvcx?.score} onChange={(v) => updateCvcx({ score: v })} />
         <OptionalNumberField
           label="EV per hour"
@@ -340,6 +367,7 @@ function BettingGroup({ profile: draft, onChange: update, settings, updateSettin
         />
         <TextField
           label="Sim note"
+          term="sim-note"
           value={draft.cvcx?.simNote ?? ''}
           onChange={(v) => updateCvcx({ simNote: v === '' ? undefined : v })}
           placeholder="Optional"
@@ -483,17 +511,12 @@ function BetRamp({ profile: draft, onChange: update }: { profile: Profile; onCha
             be graded is a judgment, not a rule of the game. */}
         <Toggle
           label="Cover bets: allow one step off the ramp"
-          term="cover"
+          term="cover-bets"
           termText="Cover bets"
+          note="The session report shows how closely you followed the ramp either way."
           checked={draft.coverBets ?? false}
           onChange={(v) => update({ coverBets: v })}
         />
-        <p className="stats-detail">
-          Counts a bet as correct if it is on the ramp or one step either side, so a deliberate
-          over- or under-bet isn&apos;t marked wrong. Betting exactly to the count every round
-          is what gets counters noticed. The session report shows how closely you followed the
-          ramp either way.
-        </p>
 
         {cvcxImport.kind !== 'closed' && (
           <div className="cvcx-import-panel">
@@ -649,14 +672,15 @@ function RulesGroup({ profile: draft, onChange: update }: ProfileGroupProps) {
           label="Hot shoe (practice)"
           term="hot-shoe"
           termText="Hot shoe"
+          note={
+            <>
+              Here, true counts of +2 to +5 come up almost twice as often, so index plays and big bets get practice.
+              These sessions are labelled Hot shoe and don&rsquo;t change your bankroll.
+            </>
+          }
           checked={draft.hotShoe === true}
           onChange={(v) => update({ hotShoe: v })}
         />
-        <p className="stats-detail">
-          Deals shoes that run to high counts on purpose: true counts of +2 to +5 come up almost
-          twice as often, so index plays and big bets get practice. These sessions are labelled
-          Hot shoe and don&rsquo;t change your bankroll.
-        </p>
       </HubCard>
     </>
   );
@@ -694,6 +718,7 @@ function SeatsGroup({ profile: draft, onChange: update, settings, updateSettings
         />
         <Stepper
           label="Bot mistakes"
+          term="bot-mistakes"
           value={draft.seats.botMistakePct}
           min={0}
           max={20}
@@ -703,6 +728,7 @@ function SeatsGroup({ profile: draft, onChange: update, settings, updateSettings
         />
         <Stepper
           label="Your seat"
+          term="your-seat"
           value={draft.seats.playerPosition}
           min={0}
           max={draft.seats.bots}

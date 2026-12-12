@@ -6,6 +6,7 @@ import { DEALER_PACE_MAX_SEC, DEALER_PACE_MIN_SEC, dealerPaceSec } from '../deal
 import { dealerMistakesPatch, dealerMistakesSetting } from '../dealerErrorCopy';
 import { tableChecksOf } from '../whatToCheck';
 import { gateOffNote } from './ProfilePlayControls';
+import { Term } from '../glossary';
 
 /**
  * Owner 2026-11-06 (settings overhaul): the table's controls, drawn by the
@@ -45,7 +46,9 @@ export function PlayDepthControl({ profile, onChange }: ProfileProps) {
   return (
     <>
       <div className="settings-row">
-        <span className="settings-label">Deck estimation</span>
+        <span className="settings-label">
+          <Term id="deck-estimation">Deck estimation</Term>
+        </span>
         <Segmented
           options={[
             { value: 'whole', label: 'Whole' },
@@ -56,9 +59,6 @@ export function PlayDepthControl({ profile, onChange }: ProfileProps) {
           onChange={(v) => onChange({ playDepth: v as PlayDepth })}
         />
       </div>
-      <p className="settings-note">
-        The decks-left step Play divides by for the true count, deviations and bets. Only Play uses it.
-      </p>
     </>
   );
 }
@@ -84,6 +84,7 @@ export function DealerControls({ settings, update }: SettingsProps) {
       {/* F5 (W2-17): read live, like deal speed -- no new shoe. */}
       <Toggle
         label="Dealer pace clock"
+        term="dealer-pace"
         checked={settings.dealerPaceOn === true}
         onChange={(v) => update({ dealerPaceOn: v })}
       />
@@ -97,14 +98,15 @@ export function DealerControls({ settings, update }: SettingsProps) {
         disabled={settings.dealerPaceOn !== true}
         onChange={(v) => update({ dealerPaceSec: v })}
       />
-      <p className="settings-note">
-        A bar runs down over each decision. Running out never plays the hand; the report counts slow
-        decisions. Off eyes-free.
-      </p>
       {/* G2 (L-8): read live too -- rounds dealt from now on. Wave I: a rate. */}
       <div className="settings-row" role="group" aria-labelledby="dealer-mistakes-label">
         <span className="settings-label" id="dealer-mistakes-label">
-          Dealer mistakes
+          <Term
+            id="dealer-mistakes"
+            note="Scored apart from your play accuracy. It is off eyes-free."
+          >
+            Dealer mistakes
+          </Term>
         </span>
         <Segmented<DealerMistakesMode>
           options={[
@@ -116,11 +118,6 @@ export function DealerControls({ settings, update }: SettingsProps) {
           onChange={(v) => update(dealerMistakesPatch(v))}
         />
       </div>
-      <p className="settings-note">
-        Now and then the dealer pays a hand wrong: <strong>Occasional</strong> about one round in 30,{' '}
-        <strong>Training</strong> about one in 5. Tap Foul before the next deal to call it. Scored apart
-        from your play accuracy. Off eyes-free.
-      </p>
       {!tableChecksOf(settings).dealerMistakes && (
         <p className="settings-note" data-testid="gate-off-dealerMistakes">
           {gateOffNote('Dealer mistakes')}
@@ -137,12 +134,10 @@ export function LosingShoeControl({ settings, update }: SettingsProps) {
     <>
       <Toggle
         label="Losing shoe"
+        term="losing-shoe"
         checked={settings.losingShoe === true}
         onChange={(v) => update({ losingShoe: v })}
       />
-      <p className="settings-note">
-        Deals a rigged run of losing hands, graded on your bet ramp. Plays solo.
-      </p>
     </>
   );
 }
@@ -152,7 +147,9 @@ export function FeedbackControl({ settings, update }: SettingsProps) {
   return (
     <>
       <div className="settings-row">
-        <span className="settings-label">Feedback</span>
+        <span className="settings-label">
+          <Term id="feedback">Feedback</Term>
+        </span>
         <Segmented
           options={[
             { value: 'training', label: 'Training' },
@@ -162,9 +159,6 @@ export function FeedbackControl({ settings, update }: SettingsProps) {
           onChange={(v) => update({ feedbackMode: v })}
         />
       </div>
-      <p className="settings-note">
-        <strong>Training</strong> corrects as you go. <strong>Test</strong> scores at the end.
-      </p>
     </>
   );
 }

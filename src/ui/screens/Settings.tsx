@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { CollapsibleSection } from '../components/CollapsibleSection';
 import { HabitGoalSettings } from '../components/HabitGoalSettings';
 import { OfflineSection } from './OfflineSection';
@@ -7,6 +7,7 @@ import type { AudioSettings, Settings as SettingsData } from '../../store/types'
 import { THEMES, normalizeTheme } from '../theme';
 import { aliasProblem, aliasTargets, normaliseAlias } from '../../audio/voiceAliases';
 import { HubCard } from '../components/HubCard';
+import { Term, type TermId } from '../glossary';
 import { SHOT_CLOCK_OPTIONS, shotClockLabel } from '../../drills/shotClock';
 import {
   chime,
@@ -81,21 +82,45 @@ export function Segmented<T extends string>({
   );
 }
 
+/**
+ * Owner 2026-12-12: a setting's name with its circled "i" when `term` is set;
+ * `note` is the setting's own help, shown in the sheet under the definition.
+ */
+export function SettingName({ label, term, note }: { label: string; term?: TermId; note?: ReactNode }) {
+  return term ? (
+    <Term id={term} note={note}>
+      {label}
+    </Term>
+  ) : (
+    <>{label}</>
+  );
+}
+
 export function Toggle({
   label,
   checked,
   onChange,
   disabled,
+  term,
+  note,
 }: {
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  term?: TermId;
+  note?: ReactNode;
 }) {
+  // Tied by id: a wrapping label labels its FIRST labelable descendant, which
+  // with a circled "i" would be the word's button, not the switch.
+  const id = useId();
   return (
-    <label className="settings-toggle-row">
-      <span className="settings-label">{label}</span>
+    <label className="settings-toggle-row" htmlFor={id}>
+      <span className="settings-label">
+        <SettingName label={label} term={term} note={note} />
+      </span>
       <input
+        id={id}
         type="checkbox"
         className="settings-toggle"
         checked={checked}
@@ -115,6 +140,8 @@ export function Stepper({
   format,
   onChange,
   disabled,
+  term,
+  note,
 }: {
   label: string;
   value: number;
@@ -124,12 +151,16 @@ export function Stepper({
   format?: (v: number) => string;
   onChange: (v: number) => void;
   disabled?: boolean;
+  term?: TermId;
+  note?: ReactNode;
 }) {
   const dec = () => onChange(clamp(round2(value - step), min, max));
   const inc = () => onChange(clamp(round2(value + step), min, max));
   return (
     <div className="settings-row">
-      <span className="settings-label">{label}</span>
+      <span className="settings-label">
+        <SettingName label={label} term={term} note={note} />
+      </span>
       <div className="stepper">
         <button type="button" className="stepper-btn" onClick={dec} disabled={disabled || value <= min}>
           &minus;
@@ -169,7 +200,9 @@ export function ShotClockControl({ settings, commit }: { settings: SettingsData;
   return (
     <>
       <div className="settings-row">
-        <span className="settings-label">Shot clock</span>
+        <span className="settings-label">
+          <Term id="shot-clock">Shot clock</Term>
+        </span>
         <Segmented
           options={SHOT_CLOCK_OPTIONS.map((ms) => ({
             value: String(ms),
@@ -179,10 +212,6 @@ export function ShotClockControl({ settings, commit }: { settings: SettingsData;
           onChange={(v) => commit({ ...settings, drill: { ...settings.drill, shotClockMs: Number(v) } })}
         />
       </div>
-      <p className="settings-note">
-        A time limit on flashcard and deviation-quiz answers. Running out counts the card as
-        missed and puts it back in the review deck.
-      </p>
     </>
   );
 }
@@ -200,7 +229,9 @@ export function DimZonesToggle({ settings, commit }: { settings: SettingsData; c
         checked={settings.audio.dimZones}
         onChange={(e) => commit({ ...settings, audio: { ...settings.audio, dimZones: e.target.checked } })}
       />
-      Dim screen (tap zones stay live)
+      <span>
+        <Term id="dim-screen">Dim screen (tap zones stay live)</Term>
+      </span>
     </label>
   );
 }
@@ -331,7 +362,9 @@ export function SoundGroup({ settings, commit }: AppGroupProps) {
       <HubCard title="Voice">
         {clipVoices.length > 0 && (
           <div className="settings-row">
-            <span className="settings-label">Clip voice</span>
+            <span className="settings-label">
+              <Term id="clip-voice">Clip voice</Term>
+            </span>
             <select
               className="settings-select"
               value={settings.audio.clipVoice}
@@ -348,7 +381,9 @@ export function SoundGroup({ settings, commit }: AppGroupProps) {
           </div>
         )}
         <div className="settings-row">
-          <span className="settings-label">Verbosity</span>
+          <span className="settings-label">
+            <Term id="verbosity">Verbosity</Term>
+          </span>
           <Segmented
             options={[
               { value: 'off', label: 'Off' },
@@ -396,6 +431,7 @@ export function SoundGroup({ settings, commit }: AppGroupProps) {
         </div>
         <Stepper
           label="Answer pause"
+          term="answer-pause"
           value={settings.audio.answerPauseMs}
           min={0}
           max={5000}
@@ -404,10 +440,6 @@ export function SoundGroup({ settings, commit }: AppGroupProps) {
           onChange={(v) => updateAudio({ answerPauseMs: v })}
           disabled={audioDisabled}
         />
-        <div className="settings-note-row u-note">
-          Thinking time in an eyes-free drill before the answer is said. Hand
-          drills also keep each verdict up at least this long.
-        </div>
         <div className="settings-row">
           <button
             type="button"
