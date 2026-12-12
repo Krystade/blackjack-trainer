@@ -15,7 +15,7 @@ information button like i in a circle." Approved: D1 B, D2 A, C1.
   dim screen, shot clock, weighting.
 
 ## TODO
-- [ ] 1. ⓘ glyph app-wide; group-title ⓘ on every hub group page
+- [x] 1. ⓘ glyph app-wide; group-title ⓘ on every hub group page
 - [ ] 2. New info entries + move hub help paragraphs into sheets
 - [ ] 3. Tests (every hub group has an info sheet; moved text reachable), phone renders
 - [ ] 4. Deployed, full suite green

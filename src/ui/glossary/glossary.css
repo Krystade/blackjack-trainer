@@ -1,6 +1,6 @@
 /* T2-2B: a tappable word and the sheet it opens. */
 
-/* Inline, in the text's own font, with no underline: a small circled "?"
+/* Inline, in the text's own font, with no underline: a small circled "i"
    just after the word says it can be tapped. */
 .term {
   position: relative;
@@ -16,7 +16,7 @@
   text-transform: inherit;
   text-align: inherit;
   text-decoration: none;
-  /* The word and its badge move as one: the "?" never wraps onto a line of its own. */
+  /* The word and its badge move as one: the "i" never wraps onto a line of its own. */
   white-space: nowrap;
   cursor: help;
   -webkit-tap-highlight-color: transparent;
@@ -51,10 +51,10 @@
    of the button's accessible name, which stays the word. Browsers without the
    alt syntax drop that line and take the plain one above it.
    Under 1em tall, so it never grows the line; its own case, spacing and
-   weight, so an uppercase heading still shows a plain "?". */
+   weight, so an uppercase heading still shows a lower-case "i". */
 .term::after {
-  content: '?';
-  content: '?' / '';
+  content: 'i';
+  content: 'i' / '';
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,6 +68,8 @@
   border-radius: 50%;
   color: var(--ink-dim);
   font-size: 0.6em;
+  /* A serif "i" reads as the info sign, not as a lower-case L. */
+  font-family: Georgia, 'Times New Roman', serif;
   font-style: normal;
   font-weight: 700;
   line-height: 1;
@@ -145,4 +147,11 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* Owner 2026-12-12: a setting's own help, under the definition. */
+.glossary-layer .bottom-sheet-body > p.glossary-note {
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
 }

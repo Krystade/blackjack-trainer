@@ -55,7 +55,18 @@ export type TermId =
   | 'score'
   | 'push'
   | 'natural'
-  | 'basic-strategy';
+  | 'basic-strategy'
+  // Owner 2026-12-12: each settings-hub group page's title (hubGroups.ts).
+  | 'hub-counting'
+  | 'hub-betting'
+  | 'hub-rules'
+  | 'hub-seats'
+  | 'hub-checks'
+  | 'hub-sound'
+  | 'hub-car'
+  | 'hub-drills'
+  | 'hub-look'
+  | 'hub-advanced';
 
 export interface TermEntry {
   /** The word as the sheet titles it. */
@@ -268,6 +279,48 @@ export const TERMS: Record<TermId, TermEntry> = {
   'basic-strategy': {
     label: 'Basic strategy',
     def: 'The best play for every hand against every dealer card, worked out by computer for the rules at your table. It is the chart, and everything else builds on it.',
+  },
+
+  // Owner 2026-12-12: what each settings-hub group is for, opened from its page title.
+  'hub-counting': {
+    label: 'Counting',
+    def: 'How Play turns the cards into a true count, and which count-based plays it grades you on. Set these to match the book your counting system comes from.',
+  },
+  'hub-betting': {
+    label: 'Betting & bankroll',
+    def: 'Your money at the table: the bankroll you start with, what a unit is worth, and the bet ramp that says what to bet at each true count. Also a side bet, and the numbers from a simulator.',
+  },
+  'hub-rules': {
+    label: 'Table rules',
+    def: "The rules of the casino table you are practising for, and this profile's name. Rules change basic strategy and what the game is worth, so copy them from the table you will play.",
+  },
+  'hub-seats': {
+    label: 'Seats & dealer',
+    def: "Who sits at Play's table and how the dealer deals: how many other players, where you sit, where the cut card goes, and how fast and how carefully the dealer works.",
+  },
+  'hub-checks': {
+    label: 'What Play checks',
+    def: 'What Play grades you on while you play, and what it stops to ask you. Turn a check off to practise without it.',
+  },
+  'hub-sound': {
+    label: 'Sound & voice',
+    def: 'How loud the app is, how fast and how much it talks, and which voice it uses. The eyes-free drills lean on these most.',
+  },
+  'hub-car': {
+    label: 'Car & wheel',
+    def: 'For practising while you drive: what the steering-wheel buttons do, where sound and the microphone go, and dimming the screen.',
+  },
+  'hub-drills': {
+    label: 'Drills',
+    def: "Settings every drill shares: the answer time limit, and which counts the count drills deal. Each drill's own choices stay in that drill, under Options.",
+  },
+  'hub-look': {
+    label: 'Look & feel',
+    def: "The colour theme, which side of Play's action bar suits your thumb, and your daily practice goal.",
+  },
+  'hub-advanced': {
+    label: 'Advanced',
+    def: 'Tools for testing and troubleshooting: the Test kit, words you teach the voice, the diagnostic log, offline files and backup. Most people never need them.',
   },
 };
 

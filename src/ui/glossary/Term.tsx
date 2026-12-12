@@ -9,7 +9,7 @@ import './glossary.css';
  * T2-2B: a word you can tap for a plain definition.
  *
  * Renders its children (or the term's label) as a button marked by a small
- * circled "?" after the word (glossary.css; no underline). Tapping it opens
+ * circled "i" after the word (glossary.css; no underline). Tapping it opens
  * the definition in a BottomSheet fixed to the foot of the screen -- never a
  * centred modal: the device is passed round and glanced at, so the board
  * stays readable above it. A clear scrim above
@@ -18,8 +18,11 @@ import './glossary.css';
  *
  * Inside a <label> (the profile's toggles) a tap must open the sheet and
  * NOT flip the checkbox, so the click is stopped and its default prevented.
+ *
+ * Owner 2026-12-12: `note` is what a setting adds under the definition --
+ * the help that used to sit under the control, now in its sheet.
  */
-export function Term({ id, children }: { id: TermId; children?: ReactNode }) {
+export function Term({ id, children, note }: { id: TermId; children?: ReactNode; note?: ReactNode }) {
   const owner = useId();
   const open = useOpenTerm();
   const isOpen = open?.owner === owner;
@@ -55,7 +58,7 @@ export function Term({ id, children }: { id: TermId; children?: ReactNode }) {
       >
         {children ?? TERMS[id].label}
       </button>
-      {isOpen && <GlossarySheet id={id} sheetId={sheetId} returnTo={buttonRef} />}
+      {isOpen && <GlossarySheet id={id} sheetId={sheetId} returnTo={buttonRef} note={note} />}
     </>
   );
 }
@@ -64,10 +67,12 @@ function GlossarySheet({
   id,
   sheetId,
   returnTo,
+  note,
 }: {
   id: TermId;
   sheetId: string;
   returnTo: RefObject<HTMLButtonElement | null>;
+  note?: ReactNode;
 }) {
   const entry = TERMS[id];
   const layerRef = useRef<HTMLDivElement>(null);
@@ -99,6 +104,7 @@ function GlossarySheet({
       <div className="glossary-layer" id={sheetId} ref={layerRef} data-testid="glossary-sheet" data-term={id}>
         <BottomSheet title={entry.label}>
           <p className="glossary-def">{entry.def}</p>
+          {note && <p className="glossary-note">{note}</p>}
           {entry.aka && <p className="glossary-aka">Also called {entry.aka.join(', ')}.</p>}
           <div className="glossary-actions">
             <button type="button" ref={closeRef} className="glossary-close" onClick={() => closeTerm()}>

@@ -19,6 +19,7 @@ import { AdvancedGroup, CarGroup, LookGroup, ShotClockControl, SoundGroup, type 
 import { ProfileGroup } from './ProfileGroups';
 import { CountWeighting } from './drills/CountWeighting';
 import { HubCard } from '../components/HubCard';
+import { Term } from '../glossary';
 import './settingsHub.css';
 
 /**
@@ -110,7 +111,16 @@ export function SettingsHub({ settings, onNavigate, onSettingsChange, backTo }: 
         >
           {group ? 'Back to Settings' : exitLabel}
         </button>
-        <div className="settings-heading">{group ? group.name : 'Settings'}</div>
+        <div className="settings-heading">
+          {/* Owner 2026-12-12: the page title's circled "i" says what the whole group is for. */}
+          {group ? (
+            <Term id={`hub-${group.id}`}>
+              {group.name}
+            </Term>
+          ) : (
+            'Settings'
+          )}
+        </div>
         {!group && (
           <div className="hub-search">
             <svg className="hub-search-icon" viewBox="0 0 16 16" aria-hidden="true">
