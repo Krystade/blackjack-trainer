@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOT_SETTINGS, SETTINGS_REGISTRY } from './settingsRegistry';
+import { HUB_GROUPS } from './hubGroups';
 import types from '../store/types.ts?raw';
 import settingsScreen from './screens/Settings.tsx?raw';
 import settingsHub from './screens/SettingsHub.tsx?raw';
@@ -93,6 +94,15 @@ describe('settings registry (owner 2026-11-06)', () => {
     const drill = [...body.slice(0, body.indexOf('\n  };')).matchAll(/^    ([a-zA-Z0-9]+)\??:/gm)].map((m) => `settings.drill.${m[1]}`);
     expect(drill.length).toBeGreaterThan(10);
     expect(drill.filter((k) => !paths.includes(k))).toEqual([]);
+  });
+
+  // C1 (owner 2026-12-11): nothing is left without a place in Settings.
+  it('maps every setting to a settings hub group', () => {
+    const groups = new Set<string>(HUB_GROUPS.map((g) => g.id));
+    expect(SETTINGS_REGISTRY.filter((e) => !groups.has(e.home)).map((e) => `${e.path} -> ${e.home}`)).toEqual([]);
+    // Every group holds something, and only Drills holds the drills' own options.
+    for (const g of HUB_GROUPS) expect(SETTINGS_REGISTRY.some((e) => e.home === g.id), g.id).toBe(true);
+    expect(SETTINGS_REGISTRY.filter((e) => e.inDrill && e.home !== 'drills')).toEqual([]);
   });
 
   it('draws each labelled setting in the hub, and its shortcuts with the same label', () => {
