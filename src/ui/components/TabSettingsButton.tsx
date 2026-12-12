@@ -69,11 +69,11 @@ interface SheetProps {
 }
 
 /**
- * Owner 2026-12-11: opens the settings hub at this tab's group, and Back
- * there comes straight back here.
+ * Owner 2026-12-11: opens the settings hub at this tab's group; its Back goes
+ * to the Settings list (every group in reach), whose Back comes back here.
  */
 function openHubAt(ctx: TabSettingsContextValue, group: HubGroupId): void {
-  setHubLaunch({ group, exitOnBack: true });
+  setHubLaunch({ group });
   ctx.navigate('settings');
 }
 

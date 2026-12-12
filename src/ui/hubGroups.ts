@@ -174,12 +174,10 @@ export function groupSummary(id: HubGroupId, profile: Profile, settings: Setting
 
 /**
  * A one-shot hand-off into the hub: a tab gear's "All settings" opens it at
- * that tab's group. `exitOnBack`: Back leaves for where it came from rather
- * than the hub's list. Read once by the hub on mount, and cleared as read.
+ * that tab's group. Read once by the hub on mount, and cleared as read.
  */
 export interface HubLaunch {
   group: HubGroupId;
-  exitOnBack?: boolean;
 }
 
 let pending: HubLaunch | null = null;

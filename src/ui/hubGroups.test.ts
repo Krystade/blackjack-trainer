@@ -56,8 +56,8 @@ describe('settings hub groups (owner 2026-12-11)', () => {
 
   it('the launch is handed across one navigation and cleared as read', () => {
     expect(takeHubLaunch()).toBeNull();
-    setHubLaunch({ group: 'checks', exitOnBack: true });
-    expect(takeHubLaunch()).toEqual({ group: 'checks', exitOnBack: true });
+    setHubLaunch({ group: 'checks' });
+    expect(takeHubLaunch()).toEqual({ group: 'checks' });
     expect(takeHubLaunch()).toBeNull();
   });
 });

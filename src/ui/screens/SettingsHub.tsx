@@ -64,7 +64,6 @@ export function SettingsHub({ settings, onNavigate, onSettingsChange, backTo }: 
 
   const exit = () => onNavigate(backTo?.screen ?? 'home');
   const exitLabel = `Back to ${backTo?.label ?? 'Home'}`;
-  const exitOnBack = launch?.exitOnBack === true;
 
   const appProps: AppGroupProps = { settings, commit, onNavigate };
   const groupBody = (id: HubGroupId): ReactNode => {
@@ -107,9 +106,9 @@ export function SettingsHub({ settings, onNavigate, onSettingsChange, backTo }: 
         <button
           type="button"
           className="settings-back-btn"
-          onClick={group && !exitOnBack ? () => setOpen(null) : exit}
+          onClick={group ? () => setOpen(null) : exit}
         >
-          {group && !exitOnBack ? 'Back to Settings' : exitLabel}
+          {group ? 'Back to Settings' : exitLabel}
         </button>
         <div className="settings-heading">{group ? group.name : 'Settings'}</div>
         {!group && (
