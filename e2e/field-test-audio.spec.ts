@@ -72,6 +72,7 @@ async function openTest(page: import('@playwright/test').Page): Promise<void> {
   // The way in moved into "Car check" when Field test lost its own section
   // (Settings was "full of junk", 2026-10-04). One button, no heading.
   // Tests live in the Test kit now; Settings keeps one link to it.
+  await page.getByTestId('hub-row-advanced').click(); // Tests moved into Advanced (settings hub, 2026-12-11)
   await page.locator('summary', { hasText: 'Tests' }).click();
   await openTestKit(page);
   await page.getByTestId('fieldtest-open').click();
