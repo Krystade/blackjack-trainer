@@ -84,3 +84,48 @@ test('a search with no match says so, and clearing it brings the list back', asy
   await box.fill('');
   await expect(page.getByTestId('hub-row-counting')).toBeVisible();
 });
+
+// Owner 2026-12-12: a circled "i" on each group page's title and on the settings a
+// beginner may not follow; the help that sat under a control is in its sheet.
+test('every group page title opens a sheet about the group', async ({ page }) => {
+  await page.goto('/?e2e=1');
+  await openSettingsScreen(page);
+  for (const id of GROUPS) {
+    await openHubGroup(page, id as Parameters<typeof openHubGroup>[1]);
+    const title = page.locator('.hub-topbar .settings-heading .term');
+    const name = (await title.textContent())!.trim();
+    await title.click();
+    const sheet = page.getByTestId('glossary-sheet');
+    await expect(sheet.locator('.bottom-sheet-title')).toHaveText(name);
+    await expect(sheet.locator('.glossary-def')).not.toBeEmpty();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+  }
+});
+
+test('moved help is in the sheet, and a toggle row still flips from its switch', async ({ page }) => {
+  await withProfile(page, { name: 'Info', tcRounding: 'floor', coverBets: false, betSpreadOn: true });
+  await page.goto('/?e2e=1');
+  await openSettingsScreen(page);
+  const counting = await openHubGroup(page, 'counting');
+  await expect(counting).not.toContainText('Match your book');
+  await counting.locator('.term', { hasText: 'True count rounding' }).click();
+  const sheet = page.getByTestId('glossary-sheet');
+  await expect(sheet.locator('.glossary-note')).toContainText('Match your book');
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Settings', exact: true }).click();
+
+  const betting = await openHubGroup(page, 'betting');
+  await expect(betting).not.toContainText('what gets counters noticed');
+  const row = betting.locator('.settings-toggle-row', { hasText: 'Cover bets' });
+  await row.locator('.term').click();
+  await expect(sheet.locator('.glossary-def')).toContainText('what gets counters noticed');
+  await expect(sheet.locator('.glossary-note')).toContainText('session report');
+  // Opening the sheet did not flip the switch.
+  await expect(row.locator('input[type="checkbox"]')).not.toBeChecked();
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  await row.locator('input[type="checkbox"]').click();
+  await expect(row.locator('input[type="checkbox"]')).toBeChecked();
+  expect((await storedProfile(page)).coverBets).toBe(true);
+});

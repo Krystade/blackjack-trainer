@@ -203,13 +203,14 @@ function PlayDistractionOptions({ settings, update }: { settings: Settings; upda
 export function DeviationsControl({ profile, onChange }: ControlProps) {
   return (
     <>
-      <GateOffNote profile={profile} gate="deviations" />
       <Toggle
         label="Grade with deviations"
         term="grade-deviations"
         checked={gradesDeviations(profile)}
         onChange={(v) => onChange({ gradeDeviations: v })}
       />
+      {/* Under its switch: with the help line gone, above it read as the row before's. */}
+      <GateOffNote profile={profile} gate="deviations" />
     </>
   );
 }

@@ -6,7 +6,7 @@ import type { Profile, Settings } from '../../store/types';
 import type { SpreadRow } from '../../engine/game';
 import type { RuleSet } from '../../engine/ruleset';
 import { parseCvcxRamp } from '../../store/cvcxParse';
-import { Segmented, Stepper } from './Settings';
+import { Segmented, SettingName, Stepper } from './Settings';
 import { DEFAULT_TC_ROUNDING, type TcRounding } from '../../engine/count';
 import { FAB_4_MIN_DECKS } from '../../engine/deviations';
 import {
@@ -47,52 +47,17 @@ export interface ProfileGroupProps {
   onReference: () => void;
 }
 
-/**
- * T2-2B: a settings label with one glossary word in it. `termText` is the
- * part of the label that opens the sheet (the whole label when absent); the
- * rest stays plain, so in a toggle row a tap on it still flips the switch.
- * The label string itself is unchanged, so the row's text is too.
- */
-function TermLabel({
-  label,
-  term,
-  termText,
-  note,
-}: {
-  label: string;
-  term?: TermId;
-  termText?: string;
-  /** Owner 2026-12-12: the setting's own help, in the sheet under the definition. */
-  note?: ReactNode;
-}) {
-  if (!term) return <>{label}</>;
-  const word = termText ?? label;
-  const at = label.indexOf(word);
-  if (at < 0) return <>{label}</>;
-  return (
-    <>
-      {label.slice(0, at)}
-      <Term id={term} note={note}>
-        {word}
-      </Term>
-      {label.slice(at + word.length)}
-    </>
-  );
-}
-
 function Toggle({
   label,
   checked,
   onChange,
   disabled = false,
   term,
-  termText,
   note,
 }: {
   label: string;
-  /** T2-2B: the glossary word in the label (see TermLabel). */
+  /** T2-2B / owner 2026-12-12: the label's circled "i" (see SettingName). */
   term?: TermId;
-  termText?: string;
   note?: ReactNode;
   checked: boolean;
   onChange: (v: boolean) => void;
@@ -108,7 +73,7 @@ function Toggle({
   return (
     <label className={disabled ? 'settings-toggle-row is-disabled' : 'settings-toggle-row'} htmlFor={id}>
       <span className="settings-label">
-        <TermLabel label={label} term={term} termText={termText} note={note} />
+        <SettingName label={label} term={term} note={note} />
       </span>
       <input
         id={id}
@@ -127,18 +92,16 @@ function OptionalNumberField({
   value,
   onChange,
   term,
-  termText,
 }: {
   label: string;
   term?: TermId;
-  termText?: string;
   value: number | undefined;
   onChange: (v: number | undefined) => void;
 }) {
   return (
     <div className="settings-row">
       <span className="settings-label">
-        <TermLabel label={label} term={term} termText={termText} />
+        <SettingName label={label} term={term} />
       </span>
       <input
         type="number"
@@ -172,7 +135,7 @@ function TextField({
   return (
     <div className="settings-row">
       <span className="settings-label">
-        <TermLabel label={label} term={term} />
+        <SettingName label={label} term={term} />
       </span>
       <input
         type="text"
@@ -254,7 +217,6 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
       <Toggle
         label="Surrender indices (Fab 4)"
         term="fab-4"
-        termText="Fab 4"
         note={
           <>
             Here, surrender by the true count instead of always following basic strategy. It works both ways: you
@@ -285,7 +247,6 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
       <Toggle
         label="BJA H17 extra indices"
         term="bja-extras"
-        termText="BJA H17"
         note={
           <>
             Eight more count plays: doubling ace-8 against a 4 and a 5, ace-6 against a 2 and 8 against a 6,
@@ -355,7 +316,6 @@ function BettingGroup({ profile: draft, onChange: update, settings, updateSettin
         <OptionalNumberField
           label="EV per hour"
           term="ev"
-          termText="EV"
           value={draft.cvcx?.evPerHour}
           onChange={(v) => updateCvcx({ evPerHour: v })}
         />
@@ -512,7 +472,6 @@ function BetRamp({ profile: draft, onChange: update }: { profile: Profile; onCha
         <Toggle
           label="Cover bets: allow one step off the ramp"
           term="cover-bets"
-          termText="Cover bets"
           note="The session report shows how closely you followed the ramp either way."
           checked={draft.coverBets ?? false}
           onChange={(v) => update({ coverBets: v })}
@@ -627,28 +586,24 @@ function RulesGroup({ profile: draft, onChange: update }: ProfileGroupProps) {
         <Toggle
           label="Double after split (DAS)"
           term="das"
-          termText="DAS"
           checked={draft.rules.das}
           onChange={(v) => updateRules({ das: v })}
         />
         <Toggle
           label="Late surrender (LS)"
           term="ls"
-          termText="LS"
           checked={draft.rules.ls}
           onChange={(v) => updateRules({ ls: v })}
         />
         <Toggle
           label="Resplit aces (RSA)"
           term="rsa"
-          termText="RSA"
           checked={draft.rules.rsa}
           onChange={(v) => updateRules({ rsa: v })}
         />
         <Toggle
           label="6:5 blackjack payout"
           term="six-five"
-          termText="6:5 blackjack"
           checked={draft.rules.bj65}
           onChange={(v) => updateRules({ bj65: v })}
         />
@@ -662,7 +617,6 @@ function RulesGroup({ profile: draft, onChange: update }: ProfileGroupProps) {
         <Toggle
           label="Dealer always shows the hole card"
           term="hole-card"
-          termText="hole card"
           checked={draft.dealerAlwaysPlaysOut ?? false}
           onChange={(v) => update({ dealerAlwaysPlaysOut: v })}
         />
@@ -671,7 +625,6 @@ function RulesGroup({ profile: draft, onChange: update }: ProfileGroupProps) {
         <Toggle
           label="Hot shoe (practice)"
           term="hot-shoe"
-          termText="Hot shoe"
           note={
             <>
               Here, true counts of +2 to +5 come up almost twice as often, so index plays and big bets get practice.

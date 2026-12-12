@@ -84,7 +84,7 @@ test('Charts: Escape closes and gives focus back to the word; a tap above the sh
   await expect(page.locator('.charts-heading')).toBeVisible();
 });
 
-test('Profile editor: the word in a toggle row opens the sheet without flipping the switch; the rest of the row still flips it', async ({
+test('Profile editor: the name in a toggle row opens the sheet without flipping the switch; the rest of the row still flips it', async ({
   page,
 }) => {
   await withProfile(page, { rules: { das: true } });
@@ -100,8 +100,13 @@ test('Profile editor: the word in a toggle row opens the sheet without flipping 
   await expect(sheet(page)).toHaveCount(0);
   await expect(box).toBeChecked();
 
-  // The plain part of the label is still the switch's label.
-  await row.getByText('Double after split', { exact: false }).first().click({ position: { x: 4, y: 8 } });
+  // Owner 2026-12-12: the whole name is the word now (its circled "i" after it); the
+  // rest of the row, the gap before the switch, is still the switch's label.
+  const rowBox = (await row.boundingBox())!;
+  const wordBox = (await row.locator('.term').boundingBox())!;
+  const gapX = (wordBox.x + wordBox.width + rowBox.x + rowBox.width - 60) / 2 - rowBox.x;
+  expect(gapX).toBeGreaterThan(wordBox.x + wordBox.width - rowBox.x + 8);
+  await row.click({ position: { x: gapX, y: rowBox.height / 2 } });
   await expect(box).not.toBeChecked();
   await expect(sheet(page)).toHaveCount(0);
 });
