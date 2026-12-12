@@ -1,0 +1,44 @@
+/* The eyes-free still card (EyesFreeStill.tsx). Opaque and above everything,
+   toasts included: nothing behind it may show through or move. */
+.ef-still {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  padding: calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.ef-still-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.ef-still-title {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+}
+
+.ef-still-sub {
+  color: var(--ink-faint);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+
+.ef-still-off {
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}

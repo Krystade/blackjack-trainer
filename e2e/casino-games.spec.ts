@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { withSettings } from './helpers';
+import { withSettings, withDefaultProfileRounding } from './helpers';
 import { worstContrast } from './contrast';
 
 /**
@@ -853,6 +853,7 @@ for (const theme of ['midnight-felt', 'bone-ink'] as const) {
   test(`the ranking and the stats card reach 4.5:1 in ${theme}, and fit at 320`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await withSettings(page, { theme });
+    await withDefaultProfileRounding(page, 'floor'); // the vacuity guard needs a negative figure, which floor gives
     await seed(page);
     await page.goto('/?e2e=1');
     await openCasino(page);

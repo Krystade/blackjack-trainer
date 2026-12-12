@@ -59,6 +59,7 @@ import { environmentStamp } from '../../diag/environment';
 import { listMicrophones, probeMicSpectrum, type MicProbeResult } from '../../diag/micSpectrum';
 import { FIELD_TEST_STEPS } from '../../diag/fieldTest';
 import { readFieldTestRun, subscribeFieldTestRun } from '../../diag/fieldTestRun';
+import { useEyesFreeSetup } from '../eyesFreeSession';
 
 /**
  * One button per place; every open experiment that place can answer.
@@ -96,6 +97,7 @@ function clearProgress(): void {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function TestKit({ onNavigate }: { onNavigate: (s: Screen) => void }) {
+  useEyesFreeSetup(true); // diagnostics: the kit's steps stay readable
   const resumed = useRef(parseProgress(store()?.getItem(KIT_PROGRESS_KEY) ?? null, Date.now()));
   const [kit, setKit] = useState<KitId | null>(resumed.current?.kit ?? null);
   const [index, setIndex] = useState(resumed.current?.stepIndex ?? 0);

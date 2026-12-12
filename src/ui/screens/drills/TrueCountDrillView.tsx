@@ -41,7 +41,7 @@ import type { VoiceAction } from '../../../audio/voiceRecognition';
 import { affirmsProposal, parseCountSpeech, speakableCount, COUNT_BIAS_PHRASES } from '../../../audio/voiceNumber';
 import { VoiceStatusBar } from '../../components/VoiceStatusBar';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
-import { useEyesFreeToggle } from '../../eyesFreeSession';
+import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
 import { RungProgressLine } from './RungProgressLine';
 import { DRILL_RUNG } from './rungProgress';
@@ -190,6 +190,7 @@ export function TrueCountDrillView({
   // Eyes-free audio: local UI state, not persisted -- per-session choices
   // scoped to this drill screen, matching CountDrillView's precedent.
   const [eyesFree, setEyesFree] = useEyesFreeToggle('true-count-drill');
+  useEyesFreeSetup(phase === 'setup'); // the still card waits for Start
   const [strictMode, setStrictMode] = useState(false);
   /**
    * Keep asking without being asked to.

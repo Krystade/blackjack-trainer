@@ -81,5 +81,46 @@ export function useEyesFreeToggle(context: string): [boolean, (on: boolean) => v
 export function _resetEyesFreeForTest(): void {
   eyesFreeOn = false;
   listeners.clear();
+  setupHolders.clear();
   if (typeof document !== 'undefined') document.documentElement.removeAttribute('data-eyes-free');
+}
+
+/* ------------------------------------------------------------------ */
+/* THE STILL CARD (owner 2026-12-11).                                   */
+/* While eyes-free is on, every screen is covered by one static card     */
+/* (components/EyesFreeStill.tsx): nothing to read, nothing that moves,  */
+/* one button that turns eyes-free off. A screen that is still being SET */
+/* UP -- a drill's options before Start, the drill list -- holds the     */
+/* card off with useEyesFreeSetup(true), so it can still be configured.  */
+/* ------------------------------------------------------------------ */
+
+const setupHolders = new Set<symbol>();
+
+/** Hold the still card off while `active` (a setup screen, a diagnostic panel). */
+export function useEyesFreeSetup(active: boolean): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    const token = Symbol('eyes-free-setup');
+    setupHolders.add(token);
+    notify();
+    return () => {
+      setupHolders.delete(token);
+      notify();
+    };
+  }, [active]);
+}
+
+/** Whether the still card should cover the screen now. */
+export function useEyesFreeStillShown(): boolean {
+  const read = () => eyesFreeOn && setupHolders.size === 0;
+  const [shown, setShown] = useState(read);
+  useEffect(() => {
+    const sync = () => setShown(read());
+    listeners.add(sync);
+    sync();
+    return () => {
+      listeners.delete(sync);
+    };
+  }, []);
+  return shown;
 }

@@ -78,7 +78,7 @@ import { measureWithWebAudio, listAudioInputs } from '../../diag/audioInputs';
 import { bandFor, adviceFor } from '../../diag/ambientNoise';
 import { useVoiceControl } from '../useVoiceControl';
 import { setVoiceOn } from '../voiceSession';
-import { setEyesFreeOn } from '../eyesFreeSession';
+import { setEyesFreeOn, useEyesFreeSetup } from '../eyesFreeSession';
 import {
   diag,
   diagnosticSessionId,
@@ -302,6 +302,7 @@ export function FieldTest({
   onSettingsChange: (settings: Settings) => void;
   onNavigate: (screen: Screen) => void;
 }) {
+  useEyesFreeSetup(true); // diagnostics: the protocol's instructions stay readable
   const [run, setRun] = useState<FieldTestRun>(() => readFieldTestRun());
   useEffect(() => subscribeFieldTestRun(() => setRun(readFieldTestRun())), []);
 

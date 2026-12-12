@@ -49,7 +49,7 @@ import type { VoiceAction } from '../../../audio/voiceRecognition';
 import { affirmsProposal, parseCountSpeech, speakableCount, COUNT_BIAS_PHRASES } from '../../../audio/voiceNumber';
 import { VoiceStatusBar } from '../../components/VoiceStatusBar';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
-import { useEyesFreeToggle } from '../../eyesFreeSession';
+import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import {
   depthTolerance,
   formatDepthSlack,
@@ -161,6 +161,7 @@ export function ProduceTcDrillView({
   const resultShownAtRef = useRef(performance.now());
 
   const [eyesFree, setEyesFree] = useEyesFreeToggle('produce-tc-drill');
+  useEyesFreeSetup(phase === 'setup'); // the still card waits for Start
   const [strictMode, setStrictMode] = useState(false);
   /**
    * Keep asking without being asked to.

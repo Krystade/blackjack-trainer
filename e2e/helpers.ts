@@ -579,3 +579,25 @@ export async function openProfileFromPlay(page: Page): Promise<{ editor: Locator
     },
   };
 }
+
+/**
+ * Keep the app's OWN default profile (no withProfile seeding) but give it a
+ * true-count rounding. For specs whose seeded figures were worked out before
+ * truncate became the default (2026-12-11) and that are not about rounding.
+ */
+export async function withDefaultProfileRounding(page: Page, rounding: 'floor' | 'truncate' | 'round'): Promise<void> {
+  await page.addInitScript((r) => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'bjtrainer.profiles.v1') {
+        try {
+          const list = JSON.parse(value) as Array<Record<string, unknown>>;
+          if (Array.isArray(list)) value = JSON.stringify(list.map((p) => ('tcRounding' in p ? p : { ...p, tcRounding: r })));
+        } catch {
+          /* not ours to fix */
+        }
+      }
+      return orig.call(this, key, value);
+    };
+  }, rounding);
+}

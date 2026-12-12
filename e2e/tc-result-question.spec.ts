@@ -12,7 +12,7 @@ import { withProfile, withSettings, readStats } from './helpers';
 const MINUS = '−';
 
 async function openDrill(page: Page): Promise<void> {
-  await withProfile(page);
+  await withProfile(page, { tcRounding: 'floor' }); // these cases are about a FLOOR profile (the default is truncate since 2026-12-11)
   await withSettings(page, { audio: { enabled: false } });
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Drills', exact: true }).click();

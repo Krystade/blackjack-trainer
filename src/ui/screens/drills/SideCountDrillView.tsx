@@ -26,7 +26,7 @@ import { useVoiceControl } from '../../useVoiceControl';
 import { useWheelCommand } from '../../useWheelCommand';
 import { useWheelNumber } from '../../useWheelNumber';
 import { useVoiceToggle } from '../../voiceSession';
-import { useEyesFreeToggle } from '../../eyesFreeSession';
+import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import { VoiceStatusBar } from '../../components/VoiceStatusBar';
 import { enableAudioNow } from '../../audioGate';
 import { profileSideBet } from '../../sideBetConfig';
@@ -139,6 +139,7 @@ export function SideCountDrillView({
   const [voiceOn, setVoiceOn] = useVoiceToggle('side-count-drill');
 
   const [phase, setPhase] = useState<Phase>('setup');
+  useEyesFreeSetup(phase === 'setup'); // the still card waits for Start
   const phaseRef = useRef<Phase>('setup');
   const [run, setRun] = useState<SideCountRun | null>(null);
   const [shown, setShown] = useState(-1);

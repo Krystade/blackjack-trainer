@@ -36,7 +36,7 @@ import { settingsForCustomStart } from '../../drills/deckSource';
 import { defaultSelection } from '../../drills/cellSelection';
 import { CustomDrillEditor } from '../components/CustomDrillEditor';
 import { useVoiceToggle, isVoiceOn } from '../voiceSession';
-import { useEyesFreeToggle, isEyesFreeOn } from '../eyesFreeSession';
+import { useEyesFreeSetup, useEyesFreeToggle, isEyesFreeOn } from '../eyesFreeSession';
 import { recordDrive, takeDriveAutoStart } from '../driveLaunch';
 import { ChartIntro } from './drills/ChartIntro';
 import { chartIntroDue, loadChartIntroSeen, saveChartIntroSeen } from '../../drills/chartIntro';
@@ -103,6 +103,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
   const autoStartFor = (m: DrillMode) => driveStart && launch === m;
   // C-R3: a drill run eyes-free or by voice becomes Home's Drive button.
   const [eyesFreeAny] = useEyesFreeToggle('drills');
+  useEyesFreeSetup(mode === 'picker'); // the list stays usable: it is where a drill is chosen
   const [voiceAny] = useVoiceToggle('drills');
   useEffect(() => {
     if (mode === 'picker' || (!eyesFreeAny && !voiceAny)) return;

@@ -14,6 +14,7 @@ import { StorageToast } from './components/StorageToast';
 import { HabitToasts } from './components/HabitToasts';
 import { installHabits, ensureBackfilled } from '../habits/progressStore';
 import { isEyesFreeOn } from './eyesFreeSession';
+import { EyesFreeStill } from './components/EyesFreeStill';
 import { KIT_PROGRESS_KEY, parseProgress } from '../diag/testKit';
 import { fieldTestRunIsResumable } from '../diag/fieldTestRun';
 import { loadSettings, saveSettings } from '../store/persist';
@@ -532,6 +533,8 @@ function App() {
           </TabSettingsContext.Provider>
         </ErrorBoundary>
       </Suspense>
+      {/* Owner 2026-12-11: the eyes-free still card covers every screen. */}
+      <EyesFreeStill />
       {/* Rendered for every screen; app.css stands it down in the
           immersive modes, which own the bottom edge with their own
           ActionBar/ZonePad. */}

@@ -14,7 +14,7 @@ test.use({ viewport: { width: 375, height: 812 } });
 const DRILLS = [
   { name: 'True count drill', key: 'bjtrainer.intro.truecount.v1', stat: 'trueCount', text: 'True count = running count ÷ decks left.' },
   { name: 'Deck estimation', key: 'bjtrainer.intro.deckest.v1', stat: 'deckEstimation', text: 'The tray holds about 2½ decks of 6, so 3½ are left.' },
-  { name: 'Produce the true count', key: 'bjtrainer.intro.producetc.v1', stat: 'produceTc', text: '+8 ÷ 4 = 2 → floor +2' },
+  { name: 'Produce the true count', key: 'bjtrainer.intro.producetc.v1', stat: 'produceTc', text: '+8 ÷ 4 = 2 → truncate +2' },
 ] as const;
 
 async function openDrill(page: Page, name: string, url = '/?e2e=1&intro=1') {

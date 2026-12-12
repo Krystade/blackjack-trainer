@@ -37,3 +37,34 @@ test('eyes-free stops every animation and transition', async ({ page }) => {
   await page.getByRole('button', { name: /back/i }).first().click();
   expect(await probe()).toEqual({ animation: 'none', transition: '0s' });
 });
+
+/**
+ * Owner 2026-12-11: eyes-free covers the running drill with one static card
+ * whose only control turns eyes-free off. Setup stays usable until Start.
+ */
+test('the still card covers a running eyes-free drill and its button turns eyes-free off', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('e2e.eyesFreeStill', '1'));
+  await withProfile(page);
+  await withSettings(page, { audio: { enabled: true, verbosity: 'full', answerPauseMs: 0 } });
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: 'Drills', exact: true }).click();
+  await page.getByRole('button', { name: 'True count drill', exact: true }).click();
+  const card = page.getByTestId('eyes-free-still');
+
+  await page.getByLabel('Eyes-free audio').check();
+  await expect(card).toHaveCount(0); // setup: still configurable
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(card).toBeVisible();
+  // It is on top: the centre of the screen hits the card, not the drill.
+  const hit = await page.evaluate(() => {
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    return !!el?.closest('[data-testid="eyes-free-still"]');
+  });
+  expect(hit).toBe(true);
+  await expect(card).toHaveText(/Eyes-free.*This screen won.t change.*Turn off eyes-free/s);
+
+  await card.getByRole('button', { name: 'Turn off eyes-free' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-eyes-free', '');
+});

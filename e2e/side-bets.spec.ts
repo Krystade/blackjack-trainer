@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { withSettings, withProfile, playRoundByAdvice, shot } from './helpers';
+import { withSettings, withProfile, playRoundByAdvice, shot, withDefaultProfileRounding } from './helpers';
 import { decksText, makeSideCountRun } from '../src/drills/sideCountDrill';
 import { signed } from '../src/drills/signed';
 import { sidePlan } from '../src/engine/sideBets/plan';
@@ -345,6 +345,7 @@ test.describe('the casino stats card', () => {
   });
 
   test('Wave O: a card room where seated play loses says so plainly', async ({ page }, info) => {
+    await withDefaultProfileRounding(page, 'floor'); // figures below were worked under floor
     const room = { ...game, id: 'g-room', commissionPer100: 4, sideBets: [{ bet: 'over13', payTable: 'ou-even', minBet: 25, maxBet: 100 }] };
     const log = { ...LOG, casinos: [{ ...LOG.casinos[0]!, name: 'Card Room', kind: 'cardroom', games: [room] }] };
     // Review S3: a round budget, so the run (and the figure) is the same every time, whatever the machine's load.

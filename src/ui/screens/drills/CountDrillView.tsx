@@ -86,7 +86,7 @@ import { RungProgressLine } from './RungProgressLine';
 import { DRILL_RUNG, homeLadder } from './rungProgress';
 import { rungDone } from '../nextStep';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
-import { useEyesFreeToggle } from '../../eyesFreeSession';
+import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
 import { cardsLabel, stretchLine } from '../../../drills/checkpointCopy';
 import { plainNumber, signed, withMinusSigns } from '../../../drills/signed';
@@ -302,6 +302,7 @@ export function CountDrillView({
   // Eyes-free audio (Task 7): toggles are local UI state, not persisted
   // settings -- they're per-session choices scoped to this drill screen.
   const [eyesFree, setEyesFree] = useEyesFreeToggle('count-drill');
+  useEyesFreeSetup(phase === 'setup'); // the still card waits for Start
   const [strictMode, setStrictMode] = useState(false);
   // True when the just-finished 'result' came from the honor-system
   // self-check path (spoken answer, no keypad) rather than a graded entry --
