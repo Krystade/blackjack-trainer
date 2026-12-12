@@ -176,7 +176,7 @@ describe('E7: the matched index travels with a phantom verdict', () => {
     expect(game.phase).toBe('player');
     game.act('stand');
     const ev = game.events.find((e) => e.kind === 'action')!;
-    expect(ev.tc).toBeLessThan(0);
+    expect(ev.tc).toBe(0); // RC −1 truncates to 0; the zero-count index goes by the RC's sign
     expect(ev.classification).toBe('phantom-deviation');
     expect(ev.phantomOf).toBe('16v10');
     expect(ev.deviationId).toBeUndefined();

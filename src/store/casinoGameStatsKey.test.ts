@@ -80,7 +80,7 @@ describe('the cache key: every input of a simulated round changes it', () => {
     ['continuous shuffler', key({ ...GAME, csm: true })],
     ['no mid-shoe entry (back-counts dropped)', key({ ...GAME, midShoeEntry: 'no' })],
     ['ramp', key(GAME, { ...profile, spread: [{ minTc: -99, units: 1 }, { minTc: 2, units: 6 }] })],
-    ['TC rounding', key(GAME, { ...profile, tcRounding: 'truncate' })],
+    ['TC rounding', key(GAME, { ...profile, tcRounding: 'floor' })],
     ['indices off', key(GAME, { ...profile, gradeDeviations: false })],
     ['surrender indices (the game offers LS)', key(GAME, { ...profile, surrenderIndices: true })],
     ['BJA extras (H17 game)', key(GAME, { ...profile, bjaExtras: true })],

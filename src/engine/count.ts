@@ -34,16 +34,19 @@ export function hiLoTag(rank: Rank): -1 | 0 | 1 {
  */
 export type TcRounding = 'floor' | 'truncate' | 'round';
 
-/** The app's historical behaviour, and still the default everywhere. */
-export const DEFAULT_TC_ROUNDING: TcRounding = 'floor';
+/**
+ * Owner 2026-12-11: truncate is the default -- the owner's own rule.
+ * Floor was the default before; a profile that never set its own rounding
+ * follows this, so it moved to truncate with the change.
+ */
+export const DEFAULT_TC_ROUNDING: TcRounding = 'truncate';
 
 /**
  * Converts a running count to a true count by dividing by decks remaining.
  * Clamps decksRemaining to minimum 0.5.
  *
- * Defaults to flooring toward -∞, which is what this function did
- * unconditionally before V5-4 -- so every caller that does not pass a rounding
- * is byte-identical to before.
+ * Defaults to DEFAULT_TC_ROUNDING (truncate since 2026-12-11). Floored
+ * unconditionally before V5-4, and by default until 2026-12-11.
  */
 export function trueCount(
   runningCount: number,

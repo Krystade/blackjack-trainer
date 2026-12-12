@@ -57,8 +57,12 @@ describe('trueCount', () => {
     expect(trueCount(6, 3)).toBe(2);
   });
 
-  it('trueCount(-3, 2) = -2 (floor toward -∞)', () => {
-    expect(trueCount(-3, 2)).toBe(-2);
+  it('trueCount(-3, 2) = -1 by default (truncate toward zero)', () => {
+    expect(trueCount(-3, 2)).toBe(-1);
+  });
+
+  it('trueCount(-3, 2, floor) = -2 (floor toward -∞)', () => {
+    expect(trueCount(-3, 2, 'floor')).toBe(-2);
   });
 
   it('trueCount(5, 2) = 2 (2.5 → 2)', () => {
@@ -182,10 +186,10 @@ describe('tcRoundings (the depth is known; only the leftover is in dispute)', ()
 });
 
 describe('V5-4: the true-count rounding convention', () => {
-  it('defaults to floor, so every pre-V5-4 caller is unchanged', () => {
+  it('defaults to truncate (owner 2026-12-11)', () => {
     for (let rc = -20; rc <= 20; rc++) {
       for (const decks of [0.5, 1, 1.5, 2, 3, 4.5, 6, 8]) {
-        expect(trueCount(rc, decks), `rc ${rc} / ${decks}`).toBe(trueCount(rc, decks, 'floor'));
+        expect(trueCount(rc, decks), `rc ${rc} / ${decks}`).toBe(trueCount(rc, decks, 'truncate'));
       }
     }
   });

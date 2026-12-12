@@ -242,7 +242,7 @@ describe('the cache key', () => {
       simInputFor({ ...g, maxBet: 500 }, profile, []),
       simInputFor({ ...g, midShoeEntry: 'no' }, profile, []),
       simInputFor(g, { ...profile, spread: [{ minTc: -99, units: 1 }, { minTc: 2, units: 6 }] }, []),
-      simInputFor(g, { ...profile, tcRounding: 'truncate' }, []),
+      simInputFor(g, { ...profile, tcRounding: 'floor' }, []),
       simInputFor(g, profile, [{ id: 'mine', entryTc: null, exitTc: -4, rampStartTc: null }]),
     ].map((x) => x.key);
     for (const k of changed) expect(k).not.toBe(key);

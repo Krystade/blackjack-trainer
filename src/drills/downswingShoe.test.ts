@@ -74,7 +74,8 @@ describe('makeDownswingShoe (ET1)', () => {
     // POSITIVE (bet big, lose anyway). Every seed should visit both.
     const rounds = 40;
     for (let seed = 0; seed < 8; seed++) {
-      const game = Game.withRiggedShoe(soloCfg(), makeDownswingShoe(rounds, seed));
+      // Floor pinned: the arc is about the count's sign, which truncation hides at -1..0.
+      const game = Game.withRiggedShoe({ ...soloCfg(), tcRounding: 'floor' }, makeDownswingShoe(rounds, seed));
       let sawPositive = false;
       let sawNegative = false;
       for (let r = 0; r < rounds; r++) {

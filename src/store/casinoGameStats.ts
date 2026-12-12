@@ -1,6 +1,7 @@
 import type { CasinoGame } from './casinoLog';
 import type { Profile } from './types';
 import { strategyRulesFor } from './profiles';
+import { DEFAULT_TC_ROUNDING } from '../engine/count';
 import { subscribeToExternalWrites } from './crossTab';
 import { methodsFor, type BetMethod } from '../engine/betMethods';
 import type { Accum, SimSpec } from '../engine/casinoSim';
@@ -203,7 +204,7 @@ export function simInputFor(
     unit,
     maxBet: game.maxBet ?? null,
     spread: [...profile.spread].sort((a, b) => a.minTc - b.minTc),
-    tcRounding: profile.tcRounding ?? 'floor',
+    tcRounding: profile.tcRounding ?? DEFAULT_TC_ROUNDING,
     indices: profile.gradeDeviations !== false,
     methods,
     ...wm.extras,

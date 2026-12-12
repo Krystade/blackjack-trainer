@@ -27,11 +27,11 @@ const base = makeDefaultProfile();
 const PROFILES: [string, Profile][] = [
   ['default ramp', base],
   ['cover bets', { ...base, coverBets: true }],
-  ['truncate rounding', { ...base, tcRounding: 'truncate' }],
+  ['floor rounding', { ...base, tcRounding: 'floor' }],
   // Truncate and floor differ only on negative fractions, where the default ramp
-  // sits either way. A ramp raising at 0 makes truncate change verdicts (RC −1
+  // sits either way. A ramp raising at 0 makes floor change verdicts (RC −1
   // at 2.5 decks: TC 0 bets, TC −1 sits), so dropping rounding fails here too.
-  ['truncate, ramp raising at 0', { ...base, tcRounding: 'truncate', spread: [{ minTc: -99, units: 1 }, { minTc: 0, units: 2 }, { minTc: 2, units: 4 }] }],
+  ['floor, ramp raising at 0', { ...base, tcRounding: 'floor', spread: [{ minTc: -99, units: 1 }, { minTc: 0, units: 2 }, { minTc: 2, units: 4 }] }],
   ['round rounding', { ...base, tcRounding: 'round' }],
   // D-R1: the exit point reaches Play through playConfigFor.
   ['exit point -4', { ...base, wongExitTc: -4 }],
@@ -71,7 +71,7 @@ describe('Bet sizing grades exactly as Play (D1, contract 1)', () => {
     for (let cardsDealt = 0; cardsDealt <= 286; cardsDealt += 17) {
       for (const rc of RCS) {
         const s = { rc, cardsDealt, totalDecks: 6 };
-        if (scenarioTc(s, 'truncate') !== scenarioTc(s)) roundingDiffers++;
+        if (scenarioTc(s, 'floor') !== scenarioTc(s)) roundingDiffers++;
         for (const t of betSizingOptions(DEFAULT_SPREAD)) {
           if (gradeBetSizing(t, scenarioTc(s), base) !== gradeBetSizing(t, scenarioTc(s), { ...base, coverBets: true })) coverDiffers++;
         }

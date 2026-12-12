@@ -22,7 +22,7 @@ import {
 } from '../../store/profiles';
 import { parseCvcxRamp } from '../../store/cvcxParse';
 import { Segmented, Stepper } from './Settings';
-import type { TcRounding } from '../../engine/count';
+import { DEFAULT_TC_ROUNDING, type TcRounding } from '../../engine/count';
 import { FAB_4_MIN_DECKS } from '../../engine/deviations';
 import {
   BackCountControl,
@@ -618,7 +618,7 @@ function ProfileEditForm({
                 { value: 'truncate', label: 'Truncate' },
                 { value: 'round', label: 'Round' },
               ]}
-              value={draft.tcRounding ?? 'floor'}
+              value={draft.tcRounding ?? DEFAULT_TC_ROUNDING}
               onChange={(v) => update({ tcRounding: v as TcRounding })}
             />
           </div>
@@ -630,7 +630,7 @@ function ProfileEditForm({
           </p>
           {/* R2 (review of C11): Play reads the zero-count cells by the running
               count's sign; under floor that is the same rule, so it is said only here. */}
-          {(draft.tcRounding ?? 'floor') !== 'floor' && (
+          {(draft.tcRounding ?? DEFAULT_TC_ROUNDING) !== 'floor' && (
             <p className="stats-detail" data-testid="rc-sign-note">
               At the table, the zero-count indices go by the running count, not the rounded true count: stand on 16 v 10 and
               12 v 4 when the running count is 0 or more, hit at any negative running count (the BJA chart&rsquo;s

@@ -2323,7 +2323,7 @@ describe('V5-4: the table grades against the profile rounding convention', () =>
     expect(run('truncate')).toBe(run('floor') + 1);
   });
 
-  it('omitting the setting is byte-identical to the old hardcoded floor', () => {
+  it('omitting the setting is the same as truncate (the default since 2026-12-11)', () => {
     const found = seekNegativeFraction();
     const { seed, round } = found!;
     const run = (overrides: Partial<GameConfig>) => {
@@ -2336,7 +2336,7 @@ describe('V5-4: the table grades against the profile rounding convention', () =>
       }
       throw new Error('unreachable');
     };
-    expect(run({})).toBe(run({ tcRounding: 'floor' }));
+    expect(run({})).toBe(run({ tcRounding: 'truncate' }));
   });
 });
 
