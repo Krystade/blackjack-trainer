@@ -6,6 +6,7 @@ import { VoiceStatusBar } from '../../components/VoiceStatusBar';
 import type { VoiceStatus } from '../../useVoiceControl';
 import type { CarStatus } from '../../carStatus';
 import { CarStatusLine } from '../../components/CarStatusLine';
+import { DimZonesToggle } from '../Settings';
 
 /* ---------------------------------------------------------------- */
 /* Answer-mode switches + Options, shared by the three hand drills.  */
@@ -130,21 +131,13 @@ export function DrillModeControls({
             {/* The ZonePad is labelled by default so its layout can be
                 learned; this blanks it (still tappable) for real driving. */}
             {showDim && (
-              <label className="count-toggle">
-                <input
-                  type="checkbox"
-                  checked={settings.audio.dimZones}
-                  onChange={(e) => {
-                    const nextSettings: Settings = {
-                      ...settings,
-                      audio: { ...settings.audio, dimZones: e.target.checked },
-                    };
-                    saveSettings(nextSettings);
-                    onSettingsChange(nextSettings);
-                  }}
-                />
-                Dim screen (tap zones stay live)
-              </label>
+              <DimZonesToggle
+                settings={settings}
+                commit={(nextSettings) => {
+                  saveSettings(nextSettings);
+                  onSettingsChange(nextSettings);
+                }}
+              />
             )}
           </div>
         </details>

@@ -1,6 +1,6 @@
 import type { Settings } from '../../store/types';
 import { GOALS, type GoalLevel } from '../../habits/progress';
-import { CollapsibleSection } from './CollapsibleSection';
+import { HubCard } from './HubCard';
 import './habitGoalSettings.css';
 import { ReminderControl } from './ReminderControl';
 
@@ -10,11 +10,11 @@ const LEVELS: { id: GoalLevel; name: string }[] = [
   { id: 'hard', name: 'Hard' },
 ];
 
-/** Wave N: Settings > Daily goal. */
+/** Wave N: Settings > Look & feel > Daily goal. */
 export function HabitGoalSettings({ settings, onChange }: { settings: Settings; onChange: (next: Settings) => void }) {
   const current = settings.habits?.goal ?? 'normal';
   return (
-    <CollapsibleSection title={<>Daily goal</>} defaultOpen={false}>
+    <HubCard title="Daily goal" item>
       <div className="habit-goal" role="radiogroup" aria-label="Daily goal">
         {LEVELS.map((l) => {
           const g = GOALS[l.id];
@@ -42,6 +42,6 @@ export function HabitGoalSettings({ settings, onChange }: { settings: Settings; 
         when a minute goes by with no answer. A change applies from the next answer; days already met stay met.
       </div>
       <ReminderControl />
-    </CollapsibleSection>
+    </HubCard>
   );
 }

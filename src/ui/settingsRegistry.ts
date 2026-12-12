@@ -1,18 +1,17 @@
+import type { HubGroupId } from './hubGroups';
+
 /**
  * Owner 2026-11-06 (settings overhaul, step 1): every setting the app stores,
- * with its ONE home and the shortcut sheets that may also show it. Nothing
- * renders from this yet; settingsRegistry.test.ts holds the surfaces to it
- * so a setting cannot quietly gain a second home or drift between copies.
+ * with its ONE home and the shortcut sheets that may also show it.
+ * settingsRegistry.test.ts holds the surfaces to it so a setting cannot
+ * quietly gain a second home or drift between copies.
  *
- * Homes:
- *  - 'app'          the Settings screen (Home gear): the app itself.
- *  - 'system'       the profile, "My system": how you count and bet.
- *  - 'table'        the profile, "The table": the game you practise at.
- *  - 'drill'        a drill's own Options.
- *  - 'play'         Play's gear: what the table checks (T1-1B, ui/whatToCheck.ts).
+ * Owner 2026-12-11 (settings hub): the home is the Settings hub group the
+ * setting is in (ui/hubGroups.ts). A drill's own options (`inDrill`) are
+ * drawn in that drill's Options fold; their group is Drills, which says so.
  * Shortcuts: the tab gear sheets ('play', 'charts', 'drills').
  */
-export type SettingHome = 'app' | 'system' | 'table' | 'drill' | 'play';
+export type SettingHome = HubGroupId;
 export type SettingShortcut = 'play' | 'charts' | 'drills';
 
 export interface SettingEntry {
@@ -22,6 +21,8 @@ export interface SettingEntry {
   label: string | null;
   home: SettingHome;
   shortcuts?: SettingShortcut[];
+  /** Drawn in each drill's own Options, not on the hub's Drills page. */
+  inDrill?: true;
 }
 
 const p = (path: string, label: string | null, home: SettingHome, shortcuts?: SettingShortcut[]): SettingEntry => ({
@@ -32,96 +33,104 @@ const p = (path: string, label: string | null, home: SettingHome, shortcuts?: Se
 });
 
 export const SETTINGS_REGISTRY: readonly SettingEntry[] = [
-  // ---- The app ----
-  p('settings.theme', null, 'app'),
-  p('settings.handedness', null, 'app'),
-  p('settings.audio.enabled', 'Audio enabled', 'app'),
-  p('settings.audio.volume', 'Volume', 'app'),
-  p('settings.audio.chimeVolume', 'Chime volume', 'app'),
-  p('settings.audio.rate', 'Speech rate', 'app'),
-  p('settings.audio.muted', null, 'app'),
-  p('settings.audio.verbosity', null, 'app'),
-  p('settings.audio.voiceURI', null, 'app'),
-  p('settings.audio.useClips', null, 'app'),
-  p('settings.audio.clipVoice', null, 'app'),
-  p('settings.audio.answerPauseMs', 'Answer pause', 'app'),
-  p('settings.audio.dimZones', null, 'app'),
-  p('settings.audio.voiceAliases', null, 'app'),
-  p('settings.audio.audioRoute', null, 'app'),
-  p('settings.audio.routeStrategy', null, 'app'),
-  p('settings.habits.goal', null, 'app'),
+  // ---- Sound & voice ----
+  p('settings.audio.enabled', 'Audio enabled', 'sound'),
+  p('settings.audio.volume', 'Volume', 'sound'),
+  p('settings.audio.chimeVolume', 'Chime volume', 'sound'),
+  p('settings.audio.rate', 'Speech rate', 'sound'),
+  p('settings.audio.muted', null, 'sound'),
+  p('settings.audio.verbosity', 'Verbosity', 'sound'),
+  p('settings.audio.voiceURI', 'Voice', 'sound'),
+  p('settings.audio.useClips', null, 'sound'),
+  p('settings.audio.clipVoice', 'Clip voice', 'sound'),
+  p('settings.audio.answerPauseMs', 'Answer pause', 'sound'),
 
-  // ---- My system ----
-  p('profile.tcRounding', null, 'system'),
-  p('profile.surrenderIndices', 'Surrender indices (Fab 4)', 'system'),
-  p('profile.bjaExtras', 'BJA H17 extra indices', 'system'),
-  p('profile.betSpreadOn', 'Vary bets with the count', 'system'),
-  p('profile.spread', null, 'system'),
-  p('profile.coverBets', 'Cover bets: allow one step off the ramp', 'system'),
-  p('profile.bankrollStart', 'Starting bankroll', 'system'),
-  p('profile.unitDollars', '$ per unit', 'system'),
-  p('profile.wongExitTc', 'Get out at TC', 'system'),
-  p('profile.wongInTc', 'Get in at TC ≥', 'system'),
-  p('profile.startShoeOut', 'Start each shoe out', 'system'),
-  p('profile.playDepth', null, 'system', ['play']),
-  // T1-1B: the cadence and the ask left Play's gear for the What-to-check switch.
-  p('profile.countCheckEvery', 'Count check every', 'system'),
-  p('profile.countCheckAsk', null, 'system'),
-  p('profile.gradeDeviations', 'Grade with deviations', 'system'),
-  p('profile.cvcx', null, 'system'),
-  p('profile.sideBet', null, 'system'),
+  // ---- Car & wheel ----
+  p('settings.drill.wheelMode', 'The two wheel buttons', 'car'),
+  p('settings.audio.audioRoute', 'Audio route', 'car'),
+  p('settings.audio.routeStrategy', null, 'car'),
+  p('settings.audio.dimZones', 'Dim screen (tap zones stay live)', 'car'),
 
-  // ---- The table ----
-  p('profile.name', 'Profile name', 'table'),
-  p('profile.rules.decks', null, 'table', ['charts']),
-  p('profile.rules.s17', null, 'table', ['charts']),
-  p('profile.rules.das', 'Double after split (DAS)', 'table', ['charts']),
-  p('profile.rules.ls', 'Late surrender (LS)', 'table', ['charts']),
-  p('profile.rules.rsa', 'Resplit aces (RSA)', 'table'),
-  p('profile.rules.bj65', '6:5 blackjack payout', 'table'),
-  p('profile.dealerAlwaysPlaysOut', 'Dealer always shows the hole card', 'table'),
-  p('profile.seats.playerHands', null, 'table'),
-  p('profile.seats.bots', 'Players with you', 'table', ['play']),
-  p('profile.seats.botMistakePct', 'Bot mistakes', 'table'),
-  p('profile.seats.playerPosition', 'Your seat', 'table'),
-  p('profile.penetration', 'Cut card', 'table'),
-  p('profile.cutDecks', null, 'table'),
-  p('profile.cutVary', 'Vary ±0.5 decks', 'table'),
-  p('profile.hotShoe', 'Hot shoe (practice)', 'table'),
-  p('settings.feedbackMode', null, 'table', ['play']),
-  p('settings.dealSpeedMs', 'Deal speed', 'table', ['play']),
-  p('settings.dealerPaceOn', 'Dealer pace clock', 'table'),
-  p('settings.dealerPaceSec', 'Dealer pace', 'table'),
-  p('settings.dealerMistakesMode', null, 'table'),
-  p('settings.losingShoe', 'Losing shoe', 'table', ['play']),
+  // ---- Look & feel ----
+  p('settings.theme', null, 'look'),
+  p('settings.handedness', 'Handedness', 'look'),
+  p('settings.habits.goal', null, 'look'),
 
-  // ---- Play's gear: What to check (T1-1B) ----
-  p('profile.playChecks.count', 'Count checks', 'play'),
-  p('profile.playChecks.deviations', 'Deviations', 'play'),
-  p('profile.playChecks.bets', 'Bet checks', 'play'),
-  p('settings.tableChecks.dealerMistakes', 'Dealer mistakes', 'play'),
-  p('settings.tableChecks.distractions', 'Distractions', 'play'),
+  // ---- Advanced ----
+  p('settings.audio.voiceAliases', null, 'advanced'),
+
+  // ---- Counting (the profile) ----
+  p('profile.tcRounding', 'True count rounding', 'counting'),
+  p('profile.surrenderIndices', 'Surrender indices (Fab 4)', 'counting'),
+  p('profile.bjaExtras', 'BJA H17 extra indices', 'counting'),
+  p('profile.playDepth', 'Deck estimation', 'counting', ['play']),
+  p('profile.gradeDeviations', 'Grade with deviations', 'counting'),
+
+  // ---- Betting & bankroll (the profile) ----
+  p('profile.betSpreadOn', 'Vary bets with the count', 'betting'),
+  p('profile.spread', null, 'betting'),
+  p('profile.coverBets', 'Cover bets: allow one step off the ramp', 'betting'),
+  p('profile.bankrollStart', 'Starting bankroll', 'betting'),
+  p('profile.unitDollars', '$ per unit', 'betting'),
+  p('profile.wongExitTc', 'Get out at TC', 'betting'),
+  p('profile.wongInTc', 'Get in at TC ≥', 'betting'),
+  p('profile.startShoeOut', 'Start each shoe out', 'betting'),
+  p('profile.cvcx', null, 'betting'),
+  p('profile.sideBet', null, 'betting'),
+  // Track 3 / D11: a display setting (every profile), with a live shortcut in Play's gear.
+  p('settings.showChips', 'Show chips', 'betting', ['play']),
+
+  // ---- Table rules (the profile) ----
+  p('profile.name', 'Profile name', 'rules'),
+  p('profile.rules.decks', null, 'rules', ['charts']),
+  p('profile.rules.s17', null, 'rules', ['charts']),
+  p('profile.rules.das', 'Double after split (DAS)', 'rules', ['charts']),
+  p('profile.rules.ls', 'Late surrender (LS)', 'rules', ['charts']),
+  p('profile.rules.rsa', 'Resplit aces (RSA)', 'rules'),
+  p('profile.rules.bj65', '6:5 blackjack payout', 'rules'),
+  p('profile.dealerAlwaysPlaysOut', 'Dealer always shows the hole card', 'rules'),
+  p('profile.hotShoe', 'Hot shoe (practice)', 'rules'),
+
+  // ---- Seats & dealer (the profile, and the app-wide dealer) ----
+  p('profile.seats.playerHands', 'Your hands per round', 'seats'),
+  p('profile.seats.bots', 'Players with you', 'seats', ['play']),
+  p('profile.seats.botMistakePct', 'Bot mistakes', 'seats'),
+  p('profile.seats.playerPosition', 'Your seat', 'seats'),
+  p('profile.penetration', 'Cut card', 'seats'),
+  p('profile.cutDecks', null, 'seats'),
+  p('profile.cutVary', 'Vary ±0.5 decks', 'seats'),
+  p('settings.feedbackMode', 'Feedback', 'seats', ['play']),
+  p('settings.dealSpeedMs', 'Deal speed', 'seats', ['play']),
+  p('settings.dealerPaceOn', 'Dealer pace clock', 'seats'),
+  p('settings.dealerPaceSec', 'Dealer pace', 'seats'),
+  p('settings.dealerMistakesMode', null, 'seats'),
+  p('settings.losingShoe', 'Losing shoe', 'seats', ['play']),
+
+  // ---- What Play checks (T1-1B) ----
+  p('profile.playChecks.count', 'Count checks', 'checks'),
+  p('profile.playChecks.deviations', 'Deviations', 'checks'),
+  p('profile.playChecks.bets', 'Bet checks', 'checks'),
+  p('settings.tableChecks.dealerMistakes', 'Dealer mistakes', 'checks'),
+  p('settings.tableChecks.distractions', 'Distractions', 'checks'),
   // Owner 2026-11-09: under the Distractions switch, while it is on.
-  p('settings.playDistractionFreq', 'How often', 'play'),
-  p('settings.playDistractionDifficulty', 'Difficulty', 'play'),
+  p('settings.playDistractionFreq', 'How often', 'checks'),
+  p('settings.playDistractionDifficulty', 'Difficulty', 'checks'),
   // Owner 2026-11-10: Sums, Other table or Mix, with the two above.
-  p('settings.playDistractionType', 'Kind', 'play'),
+  p('settings.playDistractionType', 'Kind', 'checks'),
+  p('profile.countCheckEvery', 'Count check every', 'checks'),
+  p('profile.countCheckAsk', 'Count checks ask', 'checks'),
 
-  // ---- Drill options (each drill's own Options fold) ----
+  // ---- Drills: drill-wide on the hub, the rest in each drill's Options ----
+  p('settings.drill.shotClockMs', 'Shot clock', 'drills', ['drills']),
+  // Owner 2026-11-06: one weighting for the Count, True count and Produce the true count drills.
+  p('settings.drill.countBias', 'Weighting', 'drills'),
   ...[
     'flashCategory', 'scopes', 'deck', 'custom', 'customListId', 'markers', 'fallbacks', 'withCount', 'speedMode',
     'countTableMode', 'countTableRounds', 'countTableDeal', 'countShowHiLo', 'countGroup', 'countIntervalMs',
     'countLengthCards', 'countManual', 'quizIndex', 'quizAsk', 'countTimedStartMs', 'quizDistractorPct', 'timedAdaptive',
-    'distractionFreq', 'distractionMode', 'distractionDifficulty', 'countBias', 'countCheckpoints', 'flashByConfusability',
-    'depthResolution', 'messyCards', 'pacePressure', 'wheelMode',
-    'countPaceRamp',
-  ].map((k) => p(`settings.drill.${k}`, null, 'drill')),
-  p('settings.drill.shotClockMs', null, 'drill', ['drills']),
-
-  // ---- Added 2026-11-07 (appended, D10) ----
-  // Track 3: My system > Bankroll, beside $ per unit; Track 1 adds the Play-gear shortcut.
-  // D11: a live shortcut in Play's gear too.
-  p('settings.showChips', 'Show chips', 'system', ['play']),
+    'distractionFreq', 'distractionMode', 'distractionDifficulty', 'countCheckpoints', 'flashByConfusability',
+    'depthResolution', 'messyCards', 'pacePressure', 'countPaceRamp',
+  ].map((k): SettingEntry => ({ ...p(`settings.drill.${k}`, null, 'drills'), inDrill: true })),
 ];
 
 /**

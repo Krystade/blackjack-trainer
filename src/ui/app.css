@@ -2121,34 +2121,6 @@ button {
   flex: 1 1 auto;
 }
 
-.profile-edit-actions {
-  gap: 0.75rem;
-}
-
-.profile-save-cancel-row {
-  display: flex;
-  gap: 0.6rem;
-}
-
-.profile-save-btn,
-.profile-cancel-btn {
-  flex: 1;
-  min-height: 48px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  color: var(--ink);
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.profile-save-btn {
-  background: var(--raised);
-}
-
-.profile-cancel-btn {
-  background: var(--surface);
-}
-
 .profile-delete-btn {
   min-height: 48px;
   border-radius: 8px;

@@ -6,7 +6,7 @@ import './formControls.css';
 import './selectGuard.css';
 import { Home } from './screens/Home';
 import { Drills } from './screens/Drills';
-import { Settings } from './screens/Settings';
+import { SettingsHub } from './screens/SettingsHub';
 import { Charts } from './screens/Charts';
 import { TabBar } from './components/TabBar';
 import { MuteButton } from './components/MuteButton';
@@ -174,6 +174,8 @@ function App() {
   /** Where a Settings visit came from, as `chartsReturn` (D3): All settings
    * in a gear sheet, then "Back to Home", lost the table it came from. */
   const [settingsReturn, setSettingsReturn] = useState<Screen>('home');
+  /** Where the profile list was opened from: Settings' Profile row, or Home's chip. */
+  const [profilesReturn, setProfilesReturn] = useState<Screen>('home');
   const [settings, setSettings] = useState<SettingsData>(() => {
     const loaded = loadSettings();
     // Review N2: seeded with the settings themselves, before any child mounts.
@@ -351,7 +353,13 @@ function App() {
     // Remember the origin of a Charts visit, but never Charts itself -- a
     // second tap on the Charts tab must not make "back" a no-op loop.
     if (next === 'charts' && screen !== 'charts') setChartsReturn(screen);
-    if (next === 'settings' && screen !== 'settings') setSettingsReturn(screen);
+    // Owner 2026-12-11: the profile list and the Side bets page open FROM
+    // Settings, so coming back from them is not a new origin for its Back.
+    if (next === 'profiles' && screen !== 'profiles') setProfilesReturn(screen);
+    if (next === 'settings' && screen !== 'settings' && screen !== 'sidebets') {
+      if (screen !== 'profiles') setSettingsReturn(screen);
+      else if (profilesReturn !== 'settings') setSettingsReturn(profilesReturn);
+    }
     // D3: Play left for Settings keeps its shoe for the way back.
     noteNavigation(screen, next);
     // Which screen was open bounds every other question about a session: the
@@ -461,7 +469,7 @@ function App() {
         );
       case 'settings':
         return (
-          <Settings
+          <SettingsHub
             settings={settings}
             onNavigate={navigate}
             onSettingsChange={setSettings}
@@ -469,7 +477,12 @@ function App() {
           />
         );
       case 'profiles':
-        return <ProfileEditor onNavigate={navigate} />;
+        return (
+          <ProfileEditor
+            onNavigate={navigate}
+            backTo={profilesReturn === 'home' ? undefined : { screen: profilesReturn, label: SCREEN_LABEL[profilesReturn] }}
+          />
+        );
       // Its own screen rather than a panel floating over a drill. The
       // protocol speaks its own lines now, so there is nothing for it to
       // float over -- see screens/FieldTest.tsx.
@@ -481,7 +494,7 @@ function App() {
         return <TestKit onNavigate={navigate} />;
       case 'casino':
         return <Casino />;
-      // Wave L: the side-bet reference, reached from the profile's Side bet section.
+      // Wave L: the side-bet reference, reached from Settings > Betting & bankroll.
       case 'sidebets':
         return <SideBets activeProfile={activeProfile} onNavigate={navigate} />;
       case 'progress':

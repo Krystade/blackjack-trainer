@@ -2,19 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { NOT_SETTINGS, SETTINGS_REGISTRY } from './settingsRegistry';
 import types from '../store/types.ts?raw';
 import settingsScreen from './screens/Settings.tsx?raw';
-import profileEditor from './screens/ProfileEditor.tsx?raw';
+import settingsHub from './screens/SettingsHub.tsx?raw';
+import profileGroups from './screens/ProfileGroups.tsx?raw';
 import playControls from './components/ProfilePlayControls.tsx?raw';
 import tabSheets from './components/TabSettingsButton.tsx?raw';
 import tableControls from './components/TableControls.tsx?raw';
+import audioRoute from './screens/AudioRouteSettings.tsx?raw';
+import countWeighting from './screens/drills/CountWeighting.tsx?raw';
 import whatToCheck from './whatToCheck.ts?raw';
 
 const FILES: Record<string, string> = {
   '../store/types.ts': types,
   './screens/Settings.tsx': settingsScreen,
-  './screens/ProfileEditor.tsx': profileEditor,
+  './screens/SettingsHub.tsx': settingsHub,
+  './screens/ProfileGroups.tsx': profileGroups,
   './components/ProfilePlayControls.tsx': playControls,
   './components/TabSettingsButton.tsx': tabSheets,
   './components/TableControls.tsx': tableControls,
+  './screens/AudioRouteSettings.tsx': audioRoute,
+  './screens/drills/CountWeighting.tsx': countWeighting,
   './whatToCheck.ts': whatToCheck,
 };
 const src = (f: string) => FILES[f]!;
@@ -38,20 +44,28 @@ function fields(block: RegExp): string[] {
   return out;
 }
 
-const HOME_FILES: Record<string, string[]> = {
-  app: ['./screens/Settings.tsx'],
-  system: ['./screens/ProfileEditor.tsx', './components/ProfilePlayControls.tsx', './components/TableControls.tsx'],
-  table: ['./screens/ProfileEditor.tsx', './components/ProfilePlayControls.tsx', './components/TableControls.tsx'],
-  // T1-1B: the What-to-check switches; their labels live in whatToCheck.ts.
-  play: ['./components/TabSettingsButton.tsx', './components/ProfilePlayControls.tsx', './whatToCheck.ts'],
-};
-const SHORTCUT_FILES = ['./components/TabSettingsButton.tsx', './components/ProfilePlayControls.tsx', './components/TableControls.tsx'];
-
 /**
- * Today's drift, to be emptied by step 2 (the Settings/profile split): these
- * settings are drawn ONLY in a gear sheet, with no control at their home yet.
+ * Owner 2026-12-11 (settings hub): what the hub draws. The app's groups are
+ * in Settings.tsx (Drills in SettingsHub.tsx), the profile's in
+ * ProfileGroups.tsx, from the shared controls the gear sheets draw too.
  */
-const NOT_YET_AT_HOME = new Set<string>([]);
+const HUB_FILES = [
+  './screens/Settings.tsx',
+  './screens/SettingsHub.tsx',
+  './screens/ProfileGroups.tsx',
+  './components/ProfilePlayControls.tsx',
+  './components/TableControls.tsx',
+  './screens/AudioRouteSettings.tsx',
+  './screens/drills/CountWeighting.tsx',
+  // T1-1B: the What-to-check switches; their labels live in whatToCheck.ts.
+  './whatToCheck.ts',
+];
+const SHORTCUT_FILES = ['./components/TabSettingsButton.tsx', './components/ProfilePlayControls.tsx', './components/TableControls.tsx', './screens/Settings.tsx'];
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The label as a string literal, or as JSX text between two tags. */
+const drawn = (text: string, label: string) =>
+  text.includes(`"${label}"`) || text.includes(`'${label}'`) || new RegExp(`>\\s*${escape(label)}\\s*<`).test(text);
 
 describe('settings registry (owner 2026-11-06)', () => {
   const paths = SETTINGS_REGISTRY.map((e) => e.path);
@@ -81,15 +95,19 @@ describe('settings registry (owner 2026-11-06)', () => {
     expect(drill.filter((k) => !paths.includes(k))).toEqual([]);
   });
 
-  it('draws each labelled setting at its home, and its shortcuts with the same label', () => {
+  it('draws each labelled setting in the hub, and its shortcuts with the same label', () => {
     const problems: string[] = [];
     for (const e of SETTINGS_REGISTRY) {
-      if (e.label === null || e.home === 'drill') continue;
-      const has = (files: string[]) => files.some((f) => src(f).includes(`"${e.label}"`) || src(f).includes(`'${e.label}'`));
-      if (!has(HOME_FILES[e.home]!) && !NOT_YET_AT_HOME.has(e.path) && !NOT_YET_AT_HOME.has(`${e.path}:${e.label}`))
-        problems.push(`${e.path}: "${e.label}" not at its home (${e.home})`);
+      if (e.label === null || e.inDrill) continue;
+      const has = (files: string[]) => files.some((f) => drawn(src(f), e.label!));
+      if (!has(HUB_FILES)) problems.push(`${e.path}: "${e.label}" not drawn in the hub (${e.home})`);
       if (e.shortcuts?.some((s) => s !== 'drills') && !has(SHORTCUT_FILES)) problems.push(`${e.path}: "${e.label}" not in its shortcut sheet`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it('the label check can fail: a label nothing draws is reported', () => {
+    expect(HUB_FILES.some((f) => drawn(src(f), 'A setting nobody draws'))).toBe(false);
+    expect(drawn('<span className="settings-label">Shot clock</span>', 'Shot clock')).toBe(true);
   });
 });

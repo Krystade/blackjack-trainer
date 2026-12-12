@@ -8,6 +8,7 @@ import { sidePlan } from '../../engine/sideBets/plan';
 import { PUBLISHED_COUNTS } from '../../engine/sideBets/counts';
 import { profileSideBet, DEFAULT_SIDE_STAKE } from '../sideBetConfig';
 import { pct, sideSummary } from '../sideBetSummary';
+import { setHubLaunch } from '../hubGroups';
 
 /**
  * Wave L: the side bets, for reference. Every bet, every preset pay table
@@ -130,7 +131,15 @@ export function SideBets({ activeProfile, onNavigate }: { activeProfile: Profile
   return (
     <div className="settings-screen side-ref" data-testid="side-bets-reference">
       <div className="settings-topbar">
-        <button type="button" className="settings-back-btn" onClick={() => onNavigate('profiles')}>
+        <button
+          type="button"
+          className="settings-back-btn"
+          onClick={() => {
+            // Owner 2026-12-11: back to where it was opened, Settings > Betting & bankroll.
+            setHubLaunch({ group: 'betting' });
+            onNavigate('settings');
+          }}
+        >
           Back
         </button>
         <div className="settings-heading">Side bets</div>

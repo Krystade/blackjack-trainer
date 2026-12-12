@@ -1,0 +1,271 @@
+/* Owner 2026-12-11: the settings hub -- an iOS grouped list, a page per
+   group, and a search over the real controls (SettingsHub.tsx). */
+
+/* ---------- Top bar: back, title, and the search field under them ---------- */
+
+.hub-topbar {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+/* Below the mute disc's seat line, so it may run the bar's full width. */
+.hub-search {
+  position: relative;
+  flex: 1 0 100%;
+  margin-right: calc(0.75rem - var(--mute-seat));
+}
+
+.hub-search-icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.hub-search-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3) 0 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  /* 16px or iOS zooms the page on focus (scripts/controlFontSize.test.ts). */
+  font-size: var(--fs-md);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.hub-search-input::placeholder {
+  color: var(--ink-faint);
+}
+
+.hub-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ---------- Home: the grouped list ---------- */
+
+.hub-home,
+.hub-page,
+.hub-results {
+  padding-bottom: var(--space-4);
+}
+
+.hub-section-title,
+.hub-card-title,
+.hub-match-count {
+  margin: var(--space-5) var(--space-5) var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.hub-list {
+  margin: 0 var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* Advanced has no heading: a heading's worth of space sets it apart. */
+.hub-list-section:not(:has(> .hub-section-title)) {
+  margin-top: var(--space-5);
+}
+
+.hub-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The separator starts at the text, past the icon (12 + 30 + 12px). */
+.hub-row + .hub-row {
+  background-image: linear-gradient(var(--line), var(--line));
+  background-size: calc(100% - 54px) 1px;
+  background-position: right top;
+  background-repeat: no-repeat;
+}
+
+.hub-row:active {
+  background-color: var(--raised);
+}
+
+.hub-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hub-icon[data-tone='accent'] { background: var(--accent); color: var(--accent-ink); }
+.hub-icon[data-tone='double'] { background: var(--act-double); color: var(--act-double-ink); }
+.hub-icon[data-tone='stand'] { background: var(--act-stand); color: var(--act-stand-ink); }
+.hub-icon[data-tone='split'] { background: var(--act-split); color: var(--act-split-ink); }
+.hub-icon[data-tone='hit'] { background: var(--act-hit); color: var(--act-hit-ink); }
+.hub-icon[data-tone='surrender'] { background: var(--act-surrender); color: var(--act-surrender-ink); }
+
+.hub-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hub-row-name {
+  font-size: var(--fs-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-row-sub {
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub-chev {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
+/* ---------- A group page: cards of the real controls ---------- */
+
+.hub-page-note {
+  margin: var(--space-3) var(--space-5) 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+
+.hub-card {
+  margin: var(--space-5) var(--space-4) 0;
+}
+
+.hub-card-title {
+  margin: 0 var(--space-1) var(--space-2);
+}
+
+.hub-card-body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* Rows a hairline apart, as in an iOS list. */
+.hub-card-body :is(.settings-row, .settings-toggle-row):not(.settings-note-row):not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+
+.hub-card-body :is(.stats-detail, .settings-note, .settings-note-row) {
+  margin: 0 0 var(--space-2);
+}
+
+.hub-card-body .settings-note-row {
+  min-height: 0;
+}
+
+/* The Advanced folds keep their own section style, as cards. */
+.hub-page > details.settings-section,
+.hub-result-group > details.settings-section {
+  margin: var(--space-4) var(--space-4) 0;
+  border-bottom: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* ---------- Search ---------- */
+
+.hub-match-count {
+  margin-top: var(--space-4);
+}
+
+.hub-results .hub-card,
+.hub-results .hub-result-group > details.settings-section {
+  margin-top: var(--space-2);
+}
+
+[data-hub-hide] {
+  display: none !important;
+}
+
+/* Under each match, the group (and profile) it lives in. Inline after a
+   line break, not a block: WebKit paints no highlight in a box that also holds
+   a block ::after (measured, headless WebKit). */
+[data-hub-where]::after {
+  content: '\A' attr(data-hub-where);
+  white-space: pre-line;
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-faint);
+}
+
+/* A row that is its own label: the line goes under the whole row. */
+.settings-row[data-hub-where]::after {
+  content: attr(data-hub-where);
+  flex-basis: 100%;
+}
+
+::highlight(hub-match) {
+  color: var(--accent);
+}
+
+/* A custom highlight paints only on selectable text: WebKit and Chromium both
+   skip it under the shell's user-select: none (selectGuard.css), measured. */
+.hub-results [data-hub-where] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* WebKit paints no highlight inside a button: a matched glossary word turns
+   accent whole (hubSearch.ts marks it). */
+.hub-results [data-hub-word-hit] {
+  color: var(--accent);
+}
+
+/* A matched fold's summary: its chevron makes way for the where-line. */
+.hub-results details > summary[data-hub-where] {
+  flex-wrap: wrap;
+}
+
+.hub-results details > summary[data-hub-where]::after {
+  content: attr(data-hub-where);
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  line-height: inherit;
+  transform: none;
+  transition: none;
+}

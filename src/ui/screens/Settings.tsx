@@ -6,7 +6,8 @@ import type { Screen } from '../App';
 import type { AudioSettings, Settings as SettingsData } from '../../store/types';
 import { THEMES, normalizeTheme } from '../theme';
 import { aliasProblem, aliasTargets, normaliseAlias } from '../../audio/voiceAliases';
-import { saveSettings } from '../../store/persist';
+import { HubCard } from '../components/HubCard';
+import { SHOT_CLOCK_OPTIONS, shotClockLabel } from '../../drills/shotClock';
 import {
   chime,
   isSpeechSupported,
@@ -42,14 +43,6 @@ import {
   diag,
   type DiagEntry,
 } from '../../diag/diagnosticLog';
-
-interface SettingsProps {
-  settings: SettingsData;
-  onNavigate: (screen: Screen) => void;
-  onSettingsChange: (settings: SettingsData) => void;
-  /** D3: the screen Settings was opened from, when it was not Home. */
-  backTo?: { screen: Screen; label: string };
-}
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -150,23 +143,70 @@ export function Stepper({
   );
 }
 
-export function Settings({ settings, onNavigate, onSettingsChange, backTo }: SettingsProps) {
-  const commit = (next: SettingsData) => {
-    saveSettings(next);
-    onSettingsChange(next);
-  };
+/**
+ * Owner 2026-12-11 (settings hub): the app's own settings, one hub group
+ * each. The controls are the ones the Settings screen drew before, unchanged;
+ * only their grouping moved (SettingsHub.tsx).
+ */
+export interface AppGroupProps {
+  settings: SettingsData;
+  /** Persist and publish a whole new Settings object. */
+  commit: (next: SettingsData) => void;
+  onNavigate: (screen: Screen) => void;
+}
 
-  const update = (patch: Partial<SettingsData>) => {
-    commit({ ...settings, ...patch });
+function useUpdates(settings: SettingsData, commit: (next: SettingsData) => void) {
+  const update = (patch: Partial<SettingsData>) => commit({ ...settings, ...patch });
+  return {
+    update,
+    updateDrill: (patch: Partial<SettingsData['drill']>) => update({ drill: { ...settings.drill, ...patch } }),
+    updateAudio: (patch: Partial<AudioSettings>) => update({ audio: { ...settings.audio, ...patch } }),
   };
+}
 
-  const updateDrill = (patch: Partial<SettingsData['drill']>) => {
-    update({ drill: { ...settings.drill, ...patch } });
-  };
+/** R1: the hand drills' answer time limit. Drawn by the hub and by the Drills gear. */
+export function ShotClockControl({ settings, commit }: { settings: SettingsData; commit: (next: SettingsData) => void }) {
+  return (
+    <>
+      <div className="settings-row">
+        <span className="settings-label">Shot clock</span>
+        <Segmented
+          options={SHOT_CLOCK_OPTIONS.map((ms) => ({
+            value: String(ms),
+            label: shotClockLabel(ms),
+          }))}
+          value={String(settings.drill.shotClockMs)}
+          onChange={(v) => commit({ ...settings, drill: { ...settings.drill, shotClockMs: Number(v) } })}
+        />
+      </div>
+      <p className="settings-note">
+        A time limit on flashcard and deviation-quiz answers. Running out counts the card as
+        missed and puts it back in the review deck.
+      </p>
+    </>
+  );
+}
 
-  const updateAudio = (patch: Partial<AudioSettings>) => {
-    update({ audio: { ...settings.audio, ...patch } });
-  };
+/**
+ * The ZonePad is labelled by default so its layout can be learned; this
+ * blanks it (still tappable) for real driving. Drawn by a drill's Options and
+ * by the hub's Car & wheel.
+ */
+export function DimZonesToggle({ settings, commit }: { settings: SettingsData; commit: (next: SettingsData) => void }) {
+  return (
+    <label className="count-toggle">
+      <input
+        type="checkbox"
+        checked={settings.audio.dimZones}
+        onChange={(e) => commit({ ...settings, audio: { ...settings.audio, dimZones: e.target.checked } })}
+      />
+      Dim screen (tap zones stay live)
+    </label>
+  );
+}
+
+export function SoundGroup({ settings, commit }: AppGroupProps) {
+  const { updateAudio } = useUpdates(settings, commit);
 
   // Settings renders without calling useAudio() (unlike Table/Drills/Stats),
   // so it drives clips.ts's module-level clip voice directly on change --
@@ -222,63 +262,8 @@ export function Settings({ settings, onNavigate, onSettingsChange, backTo }: Set
   const audioDisabled = !settings.audio.enabled;
 
   return (
-    <div className="settings-screen">
-      <div className="settings-topbar">
-        <button
-          type="button"
-          className="settings-back-btn"
-          onClick={() => onNavigate(backTo?.screen ?? 'home')}
-        >
-          Back to {backTo?.label ?? 'Home'}
-        </button>
-        <div className="settings-heading">Settings</div>
-      </div>
-
-      {/*
-        #35 (spec 2026-10-13): ONLY THE GLOBAL SETTINGS, GENERAL FIRST.
-
-        What Play, the drills and the charts read now sits behind each tab's
-        gear (TabSettingsButton), next to the thing it changes. What is left
-        here applies everywhere: General -- the look, and whether and how
-        loud the app speaks -- open by default, then the rest closed.
-      */}
-      <CollapsibleSection title={<>General</>} defaultOpen={true}>
-          {/* Picked by PURPOSE, not by swatch: which one you want depends on
-              where you are using the app -- a dark car, bright daylight, or a
-              chart-study session -- so each option states its deciding factor. */}
-          <div className="theme-picker">
-            {THEMES.map((t) => {
-              const selected = normalizeTheme(settings.theme) === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`theme-option${selected ? ' theme-option-selected' : ''}`}
-                  aria-pressed={selected}
-                  data-theme-id={t.id}
-                  onClick={() => update({ theme: t.id })}
-                >
-                  <span className="theme-option-head">
-                    <span className="theme-swatch" data-swatch={t.id} aria-hidden="true" />
-                    <span className="theme-option-name">{t.name}</span>
-                  </span>
-                  <span className="theme-option-note">{t.note}</span>
-                </button>
-              );
-            })}
-          </div>
-        {/* Wave X: which thumb holds Peek at the table. */}
-        <div className="settings-row">
-          <span className="settings-label">Handedness</span>
-          <Segmented
-            options={[
-              { value: 'right', label: 'Right' },
-              { value: 'left', label: 'Left' },
-            ]}
-            value={settings.handedness ?? 'right'}
-            onChange={(handedness) => update({ handedness })}
-          />
-        </div>
+    <>
+      <HubCard title="Sound">
         <Toggle
           label="Audio enabled"
           checked={settings.audio.enabled}
@@ -287,12 +272,7 @@ export function Settings({ settings, onNavigate, onSettingsChange, backTo }: Set
         {/* A Stepper rather than a range input, matching Speech rate: the
             eyes-free use case is a phone in a car mount, where a discrete +/-
             target is hittable without looking and a thin slider thumb is not.
-            0% is reachable on purpose -- see AudioSettings.volume.
-
-            HERE, and not under Audio, since 2026-10-02: asked for from the
-            driver's seat with the car off Bluetooth, where the phone's own
-            speaker has to carry the cabin. It is the one audio control a drive
-            actually reaches for. */}
+            0% is reachable on purpose -- see AudioSettings.volume. */}
         <Stepper
           label="Volume"
           value={settings.audio.volume}
@@ -327,36 +307,135 @@ export function Settings({ settings, onNavigate, onSettingsChange, backTo }: Set
         {micSessionCostPaid() && (
           /**
            * Only after a microphone has opened, and then for the rest of the
-           * page -- which is exactly how long the earpiece lasts. The listening
-           * strip says the same thing, but the strip is gone the moment voice
-           * is switched off, and that is precisely when the cabin goes quiet
-           * and the operator comes looking. See audio/micSessionCost.ts for
-           * what iOS does here and why no part of it is callable from a page.
+           * page -- which is exactly how long the earpiece lasts. See
+           * audio/micSessionCost.ts for what iOS does here and why no part of
+           * it is callable from a page.
            */
           <div className="settings-note-row u-note settings-earpiece">
             Voice was used. Recorded lines and alert tones stay on the loud speaker.
             Lines spoken by the phone&rsquo;s own voice may still come from the earpiece.
           </div>
         )}
-          <Stepper
-            label="Speech rate"
-            value={settings.audio.rate}
-            min={0.5}
-            max={3.0}
-            step={0.1}
-            format={(v) => `${v.toFixed(1)}×`}
-            onChange={(v) => updateAudio({ rate: v })}
+        <Stepper
+          label="Speech rate"
+          value={settings.audio.rate}
+          min={0.5}
+          max={3.0}
+          step={0.1}
+          format={(v) => `${v.toFixed(1)}×`}
+          onChange={(v) => updateAudio({ rate: v })}
+          disabled={audioDisabled}
+        />
+      </HubCard>
+
+      <HubCard title="Voice">
+        {clipVoices.length > 0 && (
+          <div className="settings-row">
+            <span className="settings-label">Clip voice</span>
+            <select
+              className="settings-select"
+              value={settings.audio.clipVoice}
+              onChange={(e) => updateClipVoice(e.target.value)}
+              disabled={audioDisabled}
+            >
+              <option value="">Automatic (default)</option>
+              {clipVoices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="settings-row">
+          <span className="settings-label">Verbosity</span>
+          <Segmented
+            options={[
+              { value: 'off', label: 'Off' },
+              { value: 'results', label: 'Results' },
+              { value: 'full', label: 'Full' },
+            ]}
+            value={settings.audio.verbosity}
+            onChange={(v) => updateAudio({ verbosity: v })}
             disabled={audioDisabled}
           />
-      </CollapsibleSection>
+        </div>
+        {/* For the lines no recording covers. The automatic pick is a
+            heuristic over voice names that once landed on Apple's bleating
+            novelty voice (2026-09-29); this is the way out of a bad pick. */}
+        <div className="settings-row">
+          <span className="settings-label">Voice</span>
+          {speechSupported ? (
+            <select
+              className="settings-select"
+              value={settings.audio.voiceURI}
+              onChange={(e) => {
+                const voiceURI = e.target.value;
+                updateAudio({ voiceURI });
+                speak('Queen. True count plus three.', {
+                  interrupt: true,
+                  rate: settings.audio.rate,
+                  voiceURI,
+                  volume: effectiveVolume(settings.audio),
+                });
+              }}
+              disabled={audioDisabled}
+            >
+              <option value="default">Automatic (best available)</option>
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select className="settings-select" disabled>
+              <option>Speech not supported on this device</option>
+            </select>
+          )}
+        </div>
+        <Stepper
+          label="Answer pause"
+          value={settings.audio.answerPauseMs}
+          min={0}
+          max={5000}
+          step={500}
+          format={(v) => `${(v / 1000).toFixed(1)} s`}
+          onChange={(v) => updateAudio({ answerPauseMs: v })}
+          disabled={audioDisabled}
+        />
+        <div className="settings-note-row u-note">
+          Thinking time in an eyes-free drill before the answer is said. Hand
+          drills also keep each verdict up at least this long.
+        </div>
+        <div className="settings-row">
+          <button
+            type="button"
+            className="settings-test-audio-btn"
+            disabled={audioDisabled}
+            onClick={() => {
+              speak(TEST_AUDIO_LINE, {
+                interrupt: true,
+                rate: settings.audio.rate,
+                voiceURI: settings.audio.voiceURI,
+                volume: effectiveVolume(settings.audio),
+              });
+              chime('good', { volume: effectiveVolume(settings.audio), level: settings.audio.chimeVolume });
+            }}
+          >
+            Test audio
+          </button>
+        </div>
+      </HubCard>
+    </>
+  );
+}
 
-      {/* Wave N: the daily goal behind the streak. */}
-      <HabitGoalSettings settings={settings} onChange={commit} />
-
-      {/* The wheel, and what each button does. It was first and open while
-          it shared a section with the on switch and the volume; those are
-          General now, and this is the one choice that is only about a drive. */}
-      <CollapsibleSection title={<>In the car</>} defaultOpen={false}>
+export function CarGroup({ settings, commit }: AppGroupProps) {
+  const { updateDrill, updateAudio } = useUpdates(settings, commit);
+  return (
+    <>
+      <HubCard title="Steering wheel">
         <div className="settings-row">
           <span className="settings-label">The two wheel buttons</span>
           <Segmented
@@ -384,120 +463,72 @@ export function Settings({ settings, onNavigate, onSettingsChange, backTo }: Set
           Two tones: the press, then the microphone going live. The second one is when to
           speak &mdash; if it never sounds, the microphone never opened.
         </div>
-        {/* Wave U: where sound and the microphone go while voice is on. */}
-        <AudioRouteSettings audio={settings.audio} onChange={updateAudio} disabled={audioDisabled} />
-      </CollapsibleSection>
+      </HubCard>
+      {/* Wave U: where sound and the microphone go while voice is on. */}
+      <HubCard title="Sound path">
+        <AudioRouteSettings audio={settings.audio} onChange={updateAudio} disabled={!settings.audio.enabled} />
+      </HubCard>
+      <HubCard title="Screen">
+        <DimZonesToggle settings={settings} commit={commit} />
+      </HubCard>
+    </>
+  );
+}
 
-      <CollapsibleSection
-        title={<>Audio detail</>}
-        defaultOpen={false}
-      >
-          {clipVoices.length > 0 && (
-            <div className="settings-row">
-              <span className="settings-label">Clip voice</span>
-              <select
-                className="settings-select"
-                value={settings.audio.clipVoice}
-                onChange={(e) => updateClipVoice(e.target.value)}
-                disabled={audioDisabled}
+export function LookGroup({ settings, commit }: AppGroupProps) {
+  const { update } = useUpdates(settings, commit);
+  return (
+    <>
+      {/* Picked by PURPOSE, not by swatch: which one you want depends on
+          where you are using the app -- a dark car, bright daylight, or a
+          chart-study session -- so each option states its deciding factor. */}
+      <HubCard title="Theme" item>
+        <div className="theme-picker">
+          {THEMES.map((t) => {
+            const selected = normalizeTheme(settings.theme) === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-option${selected ? ' theme-option-selected' : ''}`}
+                aria-pressed={selected}
+                data-theme-id={t.id}
+                onClick={() => update({ theme: t.id })}
               >
-                <option value="">Automatic (default)</option>
-                {clipVoices.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="settings-row">
-            <span className="settings-label">Verbosity</span>
-            <Segmented
-              options={[
-                { value: 'off', label: 'Off' },
-                { value: 'results', label: 'Results' },
-                { value: 'full', label: 'Full' },
-              ]}
-              value={settings.audio.verbosity}
-              onChange={(v) => updateAudio({ verbosity: v })}
-              disabled={audioDisabled}
-            />
-          </div>
-          {/* For the lines no recording covers. The automatic pick is a
-              heuristic over voice names that once landed on Apple's bleating
-              novelty voice (2026-09-29); this is the way out of a bad pick. */}
-          <div className="settings-row">
-            <span className="settings-label">Voice</span>
-            {speechSupported ? (
-              <select
-                className="settings-select"
-                value={settings.audio.voiceURI}
-                onChange={(e) => {
-                  const voiceURI = e.target.value;
-                  updateAudio({ voiceURI });
-                  speak('Queen. True count plus three.', {
-                    interrupt: true,
-                    rate: settings.audio.rate,
-                    voiceURI,
-                    volume: effectiveVolume(settings.audio),
-                  });
-                }}
-                disabled={audioDisabled}
-              >
-                <option value="default">Automatic (best available)</option>
-                {voices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <select className="settings-select" disabled>
-                <option>Speech not supported on this device</option>
-              </select>
-            )}
-          </div>
-          <Stepper
-            label="Answer pause"
-            value={settings.audio.answerPauseMs}
-            min={0}
-            max={5000}
-            step={500}
-            format={(v) => `${(v / 1000).toFixed(1)} s`}
-            onChange={(v) => updateAudio({ answerPauseMs: v })}
-            disabled={audioDisabled}
+                <span className="theme-option-head">
+                  <span className="theme-swatch" data-swatch={t.id} aria-hidden="true" />
+                  <span className="theme-option-name">{t.name}</span>
+                </span>
+                <span className="theme-option-note">{t.note}</span>
+              </button>
+            );
+          })}
+        </div>
+      </HubCard>
+      <HubCard>
+        {/* Wave X: which thumb holds Peek at the table. */}
+        <div className="settings-row">
+          <span className="settings-label">Handedness</span>
+          <Segmented
+            options={[
+              { value: 'right', label: 'Right' },
+              { value: 'left', label: 'Left' },
+            ]}
+            value={settings.handedness ?? 'right'}
+            onChange={(handedness) => update({ handedness })}
           />
-          <div className="settings-note-row u-note">
-            Thinking time in an eyes-free drill before the answer is said. Hand
-            drills also keep each verdict up at least this long.
-          </div>
-          <div className="settings-row">
-            <button
-              type="button"
-              className="settings-test-audio-btn"
-              disabled={audioDisabled}
-              onClick={() => {
-                speak(TEST_AUDIO_LINE, {
-                  interrupt: true,
-                  rate: settings.audio.rate,
-                  voiceURI: settings.audio.voiceURI,
-                  volume: effectiveVolume(settings.audio),
-                });
-                chime('good', { volume: effectiveVolume(settings.audio), level: settings.audio.chimeVolume });
-              }}
-            >
-              Test audio
-            </button>
-          </div>
-      </CollapsibleSection>
+        </div>
+      </HubCard>
+      {/* Wave N: the daily goal behind the streak. */}
+      <HabitGoalSettings settings={settings} onChange={commit} />
+    </>
+  );
+}
 
-      <OfflineSection clipVoice={settings.audio.clipVoice} />
-
-      <VoiceAliasPanel
-        aliases={settings.audio.voiceAliases ?? {}}
-        onChange={(voiceAliases) => updateAudio({ voiceAliases })}
-      />
-
+export function AdvancedGroup({ settings, commit, onNavigate }: AppGroupProps) {
+  const { updateAudio } = useUpdates(settings, commit);
+  return (
+    <>
       <CollapsibleSection title={<>Tests</>} defaultOpen={false}>
         <div className="settings-note-row u-note">
           Every test that still has an open question is in the Test kit, grouped by where you
@@ -513,10 +544,29 @@ export function Settings({ settings, onNavigate, onSettingsChange, backTo }: Set
         </button>
       </CollapsibleSection>
 
+      <VoiceAliasPanel
+        aliases={settings.audio.voiceAliases ?? {}}
+        onChange={(voiceAliases) => updateAudio({ voiceAliases })}
+      />
+
       <DiagnosticLogPanel />
-    </div>
+
+      <OfflineSection clipVoice={settings.audio.clipVoice} />
+
+      <HubCard title="Backup" item>
+        <div className="settings-note-row u-note">
+          Export backup is at the end of Stats: one file with your profiles, settings and history.
+        </div>
+        <div className="settings-row">
+          <button type="button" className="settings-mini-btn" data-testid="settings-backup-open" onClick={() => onNavigate('stats')}>
+            Open Stats
+          </button>
+        </div>
+      </HubCard>
+    </>
   );
 }
+
 
 /**
  * Words the operator teaches the app, taken from what it actually misheard.

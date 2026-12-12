@@ -1,5 +1,6 @@
 import { entryTcOf, startShoeOutOf, wongExitTcOf } from '../engine/wong';
 import type { Profile } from '../store/types';
+import type { SpreadRow } from '../engine/game';
 import { loadProfiles, saveProfiles, getActiveProfile } from '../store/profiles';
 import { playChecksOf } from './whatToCheck';
 
@@ -135,4 +136,22 @@ export function patchActiveProfile(patch: Partial<Profile>): Profile {
   const updated = syncPenetration({ ...active, ...patch });
   saveProfiles(profiles.map((p) => (p.id === active.id ? updated : p)));
   return updated;
+}
+
+/** The ramp in true-count order, as the profile is stored. */
+export function sortSpread(rows: readonly SpreadRow[]): SpreadRow[] {
+  return [...rows].sort((a, b) => a.minTc - b.minTc);
+}
+
+/**
+ * Owner 2026-12-11 (settings hub): the clean-up the profile editor's Save did,
+ * applied to each change the hub writes straight away -- an emptied name saves
+ * as "Unnamed profile" and the ramp is stored in true-count order. The cut is
+ * kept in step by patchActiveProfile (syncPenetration).
+ */
+export function cleanProfilePatch(patch: Partial<Profile>): Partial<Profile> {
+  const out = { ...patch };
+  if (out.name !== undefined && out.name.trim() === '') out.name = 'Unnamed profile';
+  if (out.spread !== undefined) out.spread = sortSpread(out.spread);
+  return out;
 }

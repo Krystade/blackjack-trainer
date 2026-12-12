@@ -3,17 +3,16 @@ import { useRef, useState } from 'react';
 import type { Profile, Settings } from '../../store/types';
 import type { RuleSet } from '../../engine/ruleset';
 import { getActiveProfile } from '../../store/profiles';
-import { SHOT_CLOCK_OPTIONS, shotClockLabel } from '../../drills/shotClock';
-import { Segmented, Toggle } from '../screens/Settings';
+import { Segmented, ShotClockControl, Toggle } from '../screens/Settings';
 import { useTabSettings, type TabSettingsContextValue } from '../tabSettingsContext';
 import { TabSettingsSheet } from './TabSettingsSheet';
 import { GearIcon } from './icons';
 import { ResetBankrollRow } from './ResetBankrollRow';
 import { WhatToCheckControls } from './ProfilePlayControls';
 import './whatToCheck.css';
-import { DealSpeedControl, LosingShoeControl, PlayDepthControl, PlayersControl } from './TableControls';
+import { DealSpeedControl, FeedbackControl, LosingShoeControl, PlayDepthControl, PlayersControl } from './TableControls';
 import { playOptionsDiffer } from '../profileOptions';
-import { setProfileLaunch } from '../profileLaunch';
+import { setHubLaunch, type HubGroupId } from '../hubGroups';
 
 /**
  * #33: the gear in the topbar of Play, Drills and Charts, opening a sheet of
@@ -69,6 +68,15 @@ interface SheetProps {
   onClosed: () => void;
 }
 
+/**
+ * Owner 2026-12-11: opens the settings hub at this tab's group, and Back
+ * there comes straight back here.
+ */
+function openHubAt(ctx: TabSettingsContextValue, group: HubGroupId): void {
+  setHubLaunch({ group, exitOnBack: true });
+  ctx.navigate('settings');
+}
+
 function AllSettingsButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="u-btn tab-sheet-all" onClick={onClick}>
@@ -120,20 +128,7 @@ function PlaySheet({ title, ctx, onClosed }: SheetProps) {
 
   return (
     <TabSettingsSheet title={title} onClose={close}>
-      <div className="settings-row">
-        <span className="settings-label">Feedback</span>
-        <Segmented
-          options={[
-            { value: 'training', label: 'Training' },
-            { value: 'test', label: 'Test' },
-          ]}
-          value={settings.feedbackMode}
-          onChange={(v) => update({ feedbackMode: v })}
-        />
-      </div>
-      <p className="settings-note">
-        <strong>Training</strong> corrects as you go. <strong>Test</strong> scores at the end.
-      </p>
+      <FeedbackControl settings={settings} update={update} />
       <DealSpeedControl settings={settings} update={update} />
       {/* D11: read live, no new shoe -- so not counted in `pending`. */}
       <Toggle label="Show chips" checked={settings.showChips === true} onChange={(v) => update({ showChips: v })} />
@@ -168,17 +163,14 @@ function PlaySheet({ title, ctx, onClosed }: SheetProps) {
       </p>
       <ResetBankrollRow onReset={() => setBankrollReset(true)} />
 
-      {/* Wave A (s06): All settings has no way into profiles, so the bet
-          ramp and the rest of the profile get their own way out. Task 6
-          (Wave B): it opens the active profile at its ramp and Save or Cancel
-          comes back to Play, so it is labelled for that. */}
+      {/* Wave A (s06), owner 2026-12-11: the bet ramp and the rest of the
+          bankroll, at Settings > Betting & bankroll; Back comes back to Play. */}
       <button
         type="button"
         className="u-btn tab-sheet-all"
         onClick={() => {
           finish();
-          setProfileLaunch({ section: 'ramp', returnTo: 'table' });
-          ctx.navigate('profiles');
+          openHubAt(ctx, 'betting');
         }}
       >
         Edit profile and bet ramp
@@ -186,7 +178,7 @@ function PlaySheet({ title, ctx, onClosed }: SheetProps) {
       <AllSettingsButton
         onClick={() => {
           finish();
-          ctx.navigate('settings');
+          openHubAt(ctx, 'checks');
         }}
       />
     </TabSettingsSheet>
@@ -197,24 +189,8 @@ function DrillsSheet({ title, ctx, onClosed }: SheetProps) {
   const { settings } = ctx;
   return (
     <TabSettingsSheet title={title} onClose={onClosed}>
-      <div className="settings-row">
-        <span className="settings-label">Shot clock</span>
-        <Segmented
-          options={SHOT_CLOCK_OPTIONS.map((ms) => ({
-            value: String(ms),
-            label: shotClockLabel(ms),
-          }))}
-          value={String(settings.drill.shotClockMs)}
-          onChange={(v) =>
-            ctx.commitSettings({ ...settings, drill: { ...settings.drill, shotClockMs: Number(v) } })
-          }
-        />
-      </div>
-      <p className="settings-note">
-        A time limit on flashcard and deviation-quiz answers. Running out counts the card as
-        missed and puts it back in the review deck.
-      </p>
-      <AllSettingsButton onClick={() => ctx.navigate('settings')} />
+      <ShotClockControl settings={settings} commit={ctx.commitSettings} />
+      <AllSettingsButton onClick={() => openHubAt(ctx, 'drills')} />
     </TabSettingsSheet>
   );
 }
@@ -265,7 +241,7 @@ function ChartsSheet({ title, ctx, onClosed }: SheetProps) {
         onChange={(v) => setRules({ das: v })}
       />
       <Toggle label="Late surrender (LS)" checked={rules.ls} onChange={(v) => setRules({ ls: v })} />
-      <AllSettingsButton onClick={() => ctx.navigate('settings')} />
+      <AllSettingsButton onClick={() => openHubAt(ctx, 'rules')} />
     </TabSettingsSheet>
   );
 }

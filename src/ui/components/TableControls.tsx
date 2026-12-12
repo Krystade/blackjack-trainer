@@ -146,3 +146,25 @@ export function LosingShoeControl({ settings, update }: SettingsProps) {
     </>
   );
 }
+
+/** Training corrects as you go, Test scores at the end. Read live: no new shoe. */
+export function FeedbackControl({ settings, update }: SettingsProps) {
+  return (
+    <>
+      <div className="settings-row">
+        <span className="settings-label">Feedback</span>
+        <Segmented
+          options={[
+            { value: 'training', label: 'Training' },
+            { value: 'test', label: 'Test' },
+          ]}
+          value={settings.feedbackMode}
+          onChange={(v) => update({ feedbackMode: v })}
+        />
+      </div>
+      <p className="settings-note">
+        <strong>Training</strong> corrects as you go. <strong>Test</strong> scores at the end.
+      </p>
+    </>
+  );
+}

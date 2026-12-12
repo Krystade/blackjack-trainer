@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import charts from '../screens/Charts.tsx?raw';
 import rulesChip from '../components/RulesChip.tsx?raw';
-import profileEditor from '../screens/ProfileEditor.tsx?raw';
+import profileGroups from '../screens/ProfileGroups.tsx?raw';
 import trueCount from '../screens/drills/TrueCountDrillView.tsx?raw';
 import produceTc from '../screens/drills/ProduceTcDrillView.tsx?raw';
 import deckEst from '../screens/drills/DeckEstimationView.tsx?raw';
@@ -24,7 +24,8 @@ import { TERMS } from './terms';
 const WIRED: Record<string, string> = {
   'Charts.tsx': charts,
   'RulesChip.tsx': rulesChip,
-  'ProfileEditor.tsx': profileEditor,
+  // Owner 2026-12-11: the profile's controls moved from the edit form to the settings hub.
+  'ProfileGroups.tsx': profileGroups,
   'TrueCountDrillView.tsx': trueCount,
   'ProduceTcDrillView.tsx': produceTc,
   'DeckEstimationView.tsx': deckEst,
@@ -55,10 +56,9 @@ describe('glossary wiring', () => {
     expect(betSizing).not.toMatch(/<Term\b/);
   });
 
-  it("ProfileEditor's $ per unit row stays as it was (another track adds a row under it)", () => {
-    const lines = profileEditor.split(/\r?\n/).map((l) => l.trim());
-    const at = lines.indexOf('label="$ per unit"');
-    expect(at).toBeGreaterThan(0);
-    expect(lines[at + 1]).toBe('value={draft.unitDollars}');
+  it("the profile's $ per unit row stays as it was (another track adds a row under it)", () => {
+    const line = profileGroups.split(/\r?\n/).find((l) => l.includes('label="$ per unit"'));
+    expect(line).toBeDefined();
+    expect(line).toContain('value={draft.unitDollars}');
   });
 });

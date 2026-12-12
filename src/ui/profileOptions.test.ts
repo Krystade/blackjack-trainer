@@ -17,6 +17,7 @@ import {
   penetrationForCut,
   playOptionsDiffer,
   syncPenetration,
+  cleanProfilePatch,
 } from './profileOptions';
 
 let map: Map<string, string>;
@@ -149,5 +150,32 @@ describe('playOptionsDiffer: what the Play sheet counts as a change', () => {
     // Toggle fix round (S3): the default entry is 0.
     expect(playOptionsDiffer({ ...base, backCount: false, wongInTc: 0 }, base)).toBe(false);
     expect(playOptionsDiffer({ ...base, wongInTc: 1 }, base)).toBe(true);
+  });
+});
+
+describe('cleanProfilePatch: the settings hub saves each change as the old Save did', () => {
+  it('saves an emptied name as "Unnamed profile" and leaves a real one alone', () => {
+    expect(cleanProfilePatch({ name: '  ' }).name).toBe('Unnamed profile');
+    expect(cleanProfilePatch({ name: 'Local 2D' }).name).toBe('Local 2D');
+    expect('name' in cleanProfilePatch({ cutVary: true })).toBe(false);
+  });
+
+  it('stores the ramp in true-count order, without reordering the caller\'s rows', () => {
+    const rows = [
+      { minTc: 3, units: 8 },
+      { minTc: -99, units: 1 },
+      { minTc: 1, units: 2 },
+    ];
+    expect(cleanProfilePatch({ spread: rows }).spread!.map((r) => r.minTc)).toEqual([-99, 1, 3]);
+    expect(rows.map((r) => r.minTc)).toEqual([3, -99, 1]);
+  });
+
+  it('through patchActiveProfile, the stored profile is clean and its cut in step', () => {
+    saveProfiles([profile('a', { penetration: 0.75 })]);
+    setActiveProfile('a');
+    patchActiveProfile(cleanProfilePatch({ name: '', spread: [{ minTc: 2, units: 4 }, { minTc: -99, units: 1 }] }));
+    const stored = loadProfiles()[0]!;
+    expect(stored.name).toBe('Unnamed profile');
+    expect(stored.spread.map((r) => r.minTc)).toEqual([-99, 2]);
   });
 });

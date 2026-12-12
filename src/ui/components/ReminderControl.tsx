@@ -21,10 +21,10 @@ export function ReminderControl() {
   };
 
   return (
-    <div className="reminder-control" data-testid="reminder-control">
+    <div className="reminder-control" data-testid="reminder-control" data-hub-item="Nightly reminder">
       <label className="reminder-row">
         <span className="reminder-text">
-          <span className="reminder-title">Nightly reminder</span>
+          <span className="reminder-title" data-hub-label>Nightly reminder</span>
           <span className="reminder-note">If the day&rsquo;s goal isn&rsquo;t met by {timeLabel(r.at)}.</span>
         </span>
         <input
