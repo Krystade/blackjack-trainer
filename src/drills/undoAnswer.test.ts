@@ -6,6 +6,7 @@ import { correctPlay } from '../engine/strategy';
 import { mulberry32 } from '../engine/cards';
 import type { GradedEvent } from '../engine/grade';
 import { generateAllCells } from './flashcards';
+import { flashSrKey } from './flashSrKey';
 import type { Flashcard } from './flashcards';
 import { drawQuizItem } from './deviationQuiz';
 import {
@@ -64,9 +65,10 @@ const reviewCardDue = (over: Partial<SrCard> = {}): SrCard => ({
   state: 'review', stability: 3, difficulty: 5, step: 0, scheduledDays: 3, firstSeenAt: NOW - 9 * DAY, ...over,
 });
 
-/** Stored decks and Stats before any answer, so "after" can be compared byte for byte. */
+/** Stored decks and Stats before any answer, so "after" can be compared byte for byte.
+ * `flash` is by cell id; it is stored under each cell's H17 key (spec §5). */
 function seed(flash: SrDeck, quiz: SrDeck) {
-  store.set(FLASH_SR_KEY, JSON.stringify(flash));
+  store.set(FLASH_SR_KEY, JSON.stringify(Object.fromEntries(Object.entries(flash).map(([id, c]) => [flashSrKey(id, H17), c]))));
   store.set(QUIZ_SR_KEY, JSON.stringify(quiz));
   saveStats(loadStats());
   return { flash: store.get(FLASH_SR_KEY), quiz: store.get(QUIZ_SR_KEY), stats: statsNow() };
@@ -102,7 +104,7 @@ describe('Flashcards: undo after a right or a wrong answer', () => {
       const card = cardFor('hard-16-v-10');
       const before = seed({ 'hard-12-v-2': reviewCardDue({ box: 4 }), [card.cellId]: reviewCardDue() }, {});
       const taken = right ? card.correct : other(card.correct);
-      const r = gradeFlashcardAnswer(card, taken, H17, 1800, loadFlashSr(), NOW, undefined, true);
+      const r = gradeFlashcardAnswer(card, taken, H17, 1800, loadFlashSr(H17), NOW, undefined, true);
       expect(r.event.correct).toBe(right);
       expect(loadStats().retention.history).toHaveLength(1);
       expect(store.get(FLASH_SR_KEY)).not.toBe(before.flash);
@@ -117,7 +119,7 @@ describe('Flashcards: undo after a right or a wrong answer', () => {
   it('a never-seen card leaves the deck again', () => {
     const card = cardFor('pair-8-v-10');
     const before = seed({ 'hard-12-v-2': reviewCardDue() }, {});
-    const r = gradeFlashcardAnswer(card, card.correct, H17, 900, loadFlashSr(), NOW);
+    const r = gradeFlashcardAnswer(card, card.correct, H17, 900, loadFlashSr(H17), NOW);
     undo(r.event, r.srUndo, r.cellBefore);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
     expect(statsNow()).toEqual(before.stats);
@@ -126,7 +128,7 @@ describe('Flashcards: undo after a right or a wrong answer', () => {
   it('a With-count card answered on its index puts back the INDEX card (quiz deck), not the cell', () => {
     const card = cardFor('hard-16-v-10', 3);
     const before = seed({ [card.cellId]: reviewCardDue() }, { '16v10': reviewCardDue({ box: 3 }) });
-    const r = gradeFlashcardAnswer(card, 'stand', H17, 1200, loadFlashSr(), NOW);
+    const r = gradeFlashcardAnswer(card, 'stand', H17, 1200, loadFlashSr(H17), NOW);
     expect(r.event.deviationId).toBe('16v10');
     expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10', prev: reviewCardDue({ box: 3 }) });
     undo(r.event, r.srUndo, r.cellBefore);
@@ -163,7 +165,7 @@ describe('Mixed wiring: one session over both decks', () => {
     const item = drawQuizItem(3, '16v10', H17, 0, {}, NOW);
     const before = seed({ [card.cellId]: reviewCardDue() }, { '16v10': reviewCardDue({ box: 4 }) });
 
-    const flash = gradeFlashcardAnswer(card, other(card.correct), H17, 1500, loadFlashSr(), NOW);
+    const flash = gradeFlashcardAnswer(card, other(card.correct), H17, 1500, loadFlashSr(H17), NOW);
     expect(flash.srUndo.deck).toBe('flash');
     undo(flash.event, flash.srUndo, flash.cellBefore);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
@@ -179,7 +181,7 @@ describe('Mixed wiring: one session over both decks', () => {
   it("E1: a Mixed flashcard at a count that hits an index is undone in the quiz deck", () => {
     const card = cardFor('hard-16-v-10', 2);
     const before = seed({ [card.cellId]: reviewCardDue() }, {});
-    const r = gradeFlashcardAnswer(card, 'stand', H17, 1500, loadFlashSr(), NOW);
+    const r = gradeFlashcardAnswer(card, 'stand', H17, 1500, loadFlashSr(H17), NOW);
     expect(r.srUndo.deck).toBe('quiz');
     undo(r.event, r.srUndo, r.cellBefore);
     expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
@@ -194,8 +196,8 @@ describe('Speed, Index test and Chart test undo', () => {
   it('Speed: a miss leaves Stats and its review deck exactly; a correct answer wrote nothing to undo', () => {
     const q = drawSpeedQuestion('double', chart, H17, 11)!;
     const before = seed({ [q.cellId]: reviewCardDue() }, {});
-    expect(gradeSpeedAnswer(q, q.answer, 900, NOW)).toBeNull();
-    const g = gradeSpeedAnswer(q, !q.answer, 900, NOW)!;
+    expect(gradeSpeedAnswer(q, q.answer, 900, NOW, H17)).toBeNull();
+    const g = gradeSpeedAnswer(q, !q.answer, 900, NOW, H17)!;
     expect(store.get(FLASH_SR_KEY)).not.toBe(before.flash);
     undo(g.event, g.srUndo, g.cellBefore);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
@@ -225,7 +227,7 @@ describe('Speed, Index test and Chart test undo', () => {
     painted['soft-13-v-5'] = 'hit';
     const r = gradeChartTest(painted, H17, 'soft');
     const before = seed({ 'soft-18-v-9': reviewCardDue() }, {});
-    const record = recordChartTest(r, NOW);
+    const record = recordChartTest(r, NOW, H17);
     expect(record.events.length).toBeGreaterThanOrEqual(2);
     undoChartTest(record);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);

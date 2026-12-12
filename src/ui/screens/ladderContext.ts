@@ -1,5 +1,5 @@
 import type { Profile, Stats } from '../../store/types';
-import { strategyRulesFor } from '../../store/profiles';
+import { getActiveProfile, strategyRulesFor } from '../../store/profiles';
 import { loadMasteryRun } from '../../drills/masteryChallenge';
 import { loadFlashSr, loadQuizSr } from '../../drills/gradeAnswer';
 import { ladder, masterySweepDone, type Ladder, type LadderContext } from './nextStep';
@@ -20,7 +20,7 @@ export function homeLadderContext(stats: Stats, profile?: Profile, now: number =
   const base: LadderContext = {
     sweepDone: (stats.masterySweepsCompleted ?? 0) > 0 || masterySweepDone(loadMasteryRun()),
     rules: profile ? strategyRulesFor(profile) : undefined,
-    flashSr: loadFlashSr(),
+    flashSr: loadFlashSr((profile ?? getActiveProfile()).rules),
     quizSr: loadQuizSr(),
     now,
     // 1C: the welcome's skips, so Home, guided, Drills and the result lines all see them.

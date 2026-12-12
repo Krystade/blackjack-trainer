@@ -93,17 +93,18 @@ export function HandResultStrip({
   ) : null;
 
   if (result.correct) {
+    // Kept past the fade, until the next answer (spec §7).
+    const undo = onWrongTap && (
+      <button type="button" className="hand-result-wrongtap" onClick={onWrongTap}>
+        {undoLabel(true)}
+      </button>
+    );
     return (
-      <ResultStrip id={result.id} tone="ok">
+      <ResultStrip id={result.id} tone="ok" keep={undo}>
         <div className="hand-result" data-cell-id={result.cellId} data-result-id={result.id}>
           <div className="hand-result-row">
             <LastHand />
             <div className="hand-result-ok result-correct">{correctLine(result)}</div>
-            {onWrongTap && (
-              <button type="button" className="hand-result-wrongtap" onClick={onWrongTap}>
-                {undoLabel(true)}
-              </button>
-            )}
           </div>
           {result.label && <div className="hand-result-label quiz-label">{result.label}</div>}
           {indexNote}

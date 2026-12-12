@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { flashSrKey } from './flashSrKey';
 import { drawFlashcard, generateAllCells } from './flashcards';
 import type { Flashcard } from './flashcards';
 import { drawQuizItem, quizCtxFor } from './deviationQuiz';
@@ -55,6 +56,8 @@ import { readiness } from '../ui/screens/readiness';
  */
 const NOW = 1_700_000_000_000; // a fixed wall-clock so SR scheduling is deterministic in-test
 
+let srStore = new Map<string, string>();
+
 function freshStorage() {
   const map = new Map<string, string>();
   _setStorage({
@@ -63,10 +66,21 @@ function freshStorage() {
       map.set(k, v);
     },
   });
+  // Spec §8: the grade path reviews the STORED card, so the SR decks get a store too.
+  srStore = new Map();
+  vi.stubGlobal('window', { localStorage: { getItem: (k: string) => srStore.get(k) ?? null, setItem: (k: string, v: string) => void srStore.set(k, v) } });
+}
+
+/** Store a flash deck given by cell id, under each cell's key for `rules` (spec §5). */
+function seedFlash(deck: SrDeck, rules = DEFAULT_RULES) {
+  srStore.set(FLASH_SR_KEY, JSON.stringify(Object.fromEntries(Object.entries(deck).map(([id, c]) => [flashSrKey(id, rules), c]))));
 }
 
 beforeEach(() => {
   freshStorage();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('gradeAnswer shared grade path (R4 anti-drift)', () => {
@@ -200,6 +214,7 @@ describe('gradeAnswer shared grade path (R4 anti-drift)', () => {
         [card.cellId]: { box: 2, dueAt: NOW - 5 * DAY, lastSeenAt: NOW - 12 * DAY, lapses: 0, reviews: 3 },
       };
       freshStorage();
+      seedFlash(deck);
       gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 5, deck, NOW);
       const stats = loadStats();
       expect(stats.retention.history).toHaveLength(1);
@@ -222,10 +237,10 @@ describe('gradeAnswer shared grade path (R4 anti-drift)', () => {
       expect(stats.bySource?.mastery).toBeDefined();
       expect(stats.bySource?.flashcard).toBeUndefined();
 
-      // No SR deck write: loadFlashSr() must still be empty after grading via
+      // No SR deck write: loadFlashSr(DEFAULT_RULES) must still be empty after grading via
       // the mastery path (a plain flashcard grade WOULD populate it -- that's
       // gradeFlashcardAnswer's job, deliberately not this one's).
-      expect(loadFlashSr()).toEqual({});
+      expect(loadFlashSr(DEFAULT_RULES)).toEqual({});
     });
 
     it('buildFlashcardEvent still defaults to source "flashcard" when no source is passed (existing callers unaffected)', () => {
@@ -620,12 +635,14 @@ describe('the grade path carries pace and channel into the SR deck', () => {
     // Same answer, same card, same deck, three days on -- only slower. Hard, not Good.
     const later = NOW2 + 3 * 86_400_000;
     const good = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, 200, graduated, later);
+    seedFlash(graduated);
     const slow = gradeFlashcardAnswer(card, card.correct, DEFAULT_RULES, FLUENT_MS + 1, graduated, later);
     expect(slow.nextDeck[card.cellId]!.scheduledDays!).toBeLessThan(good.nextDeck[card.cellId]!.scheduledDays!);
   });
 
   /** Answer one card right `n` times, each after the last one came due. */
   const grind = (answer: (deck: SrDeck, now: number) => SrDeck, n = 10): SrDeck => {
+    freshStorage();
     let deck: SrDeck = {};
     let now = NOW2;
     for (let i = 0; i < n; i++) {
@@ -1176,10 +1193,10 @@ describe('spec 2026-12-12: Leitner decks migrate as they load; the Index test pa
       const old = { box: 3, dueAt: NOW + 5, lastSeenAt: NOW, lapses: 1, reviews: 7, learningStep: 1 };
       ls.set(FLASH_SR_KEY, JSON.stringify({ 'hard-16-v-10': old }));
       ls.set('bjtrainer.quizsr.v1', JSON.stringify({ '16v10': { ...old, box: 0 } }));
-      expect(loadFlashSr()['hard-16-v-10']).toMatchObject({
+      expect(loadFlashSr(DEFAULT_RULES)['hard-16-v-10']).toMatchObject({
         state: 'review', box: 3, scheduledDays: 7, stability: 7, difficulty: 6, dueAt: NOW + 5, lapses: 1, reviews: 7,
       });
-      expect(loadFlashSr()['hard-16-v-10']).not.toHaveProperty('learningStep');
+      expect(loadFlashSr(DEFAULT_RULES)['hard-16-v-10']).not.toHaveProperty('learningStep');
       expect(loadQuizSr()['16v10']).toMatchObject({ state: 'relearning', step: 0, box: 0, dueAt: NOW + 5 });
     } finally {
       vi.unstubAllGlobals();
@@ -1190,6 +1207,7 @@ describe('spec 2026-12-12: Leitner decks migrate as they load; the Index test pa
     const rules = { ...DEFAULT_RULES };
     const item = indexTestItemFor(indexTestSet(rules).find((d) => d.id === '16v10')!, rules, mulberry32(4));
     const fast = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 1500).nextDeck['16v10']!;
+    freshStorage(); // spec §8: the second answer must not see the first one's stored review
     const slow = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 6000).nextDeck['16v10']!;
     // Good moves a new card to the 10m step; Hard repeats the first (5.5m).
     expect([fast.step, slow.step]).toEqual([1, 0]);

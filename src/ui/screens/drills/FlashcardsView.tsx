@@ -28,6 +28,7 @@ import {
 import type { DrillAnswer, SrAnswerUndo } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
 import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
+import { flashSrView } from '../../../drills/flashSrKey';
 import { leechWarning, srCaughtUp, CAUGHT_UP_TEXT, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
 import { saveSettings, loadStats } from '../../../store/persist';
@@ -118,7 +119,7 @@ export function FlashcardsView({
     showResult,
     clearWrongTap,
   } = session;
-  const srDeckRef = useRef<SrDeck>(loadFlashSr());
+  const srDeckRef = useRef<SrDeck>(loadFlashSr(activeProfile.rules));
   // V5-1: the cell just answered, which the next draw biases toward the cells
   // most confusable with. A REF and not the `card` state because next() is
   // also reachable from the auto-advance timer, where a captured `card` would
@@ -384,7 +385,7 @@ export function FlashcardsView({
       () => {
         if (srUndo) {
           const deck = undoSrAnswer(srUndo);
-          if (srUndo.deck === 'flash') srDeckRef.current = deck;
+          if (srUndo.deck === 'flash') srDeckRef.current = flashSrView(deck, activeProfile.rules);
         }
         review.unanswered(answered.cellId);
         pinnedRef.current = { ...answered };

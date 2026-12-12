@@ -9,8 +9,9 @@ import type { CellTally } from '../store/cellStats';
 import { PAINT_SECTIONS, PAINT_UPCARDS, cellIdAt } from './cellSelection';
 import type { PaintRow, PaintSection } from './cellSelection';
 import { actionAt, familyOf } from './chartFamily';
-import { cellCategory, loadFlashSr, saveFlashSr } from './gradeAnswer';
-import { restoreSrCard, reviewCard, SCREEN_CHANNEL, type SrCard } from './spacedRepetition';
+import { cellCategory, writeSrCards } from './gradeAnswer';
+import { flashSrKey } from './flashSrKey';
+import { reviewCard, SCREEN_CHANNEL, type SrCard } from './spacedRepetition';
 
 /**
  * F12 (W2-21, D3): Charts "Test me" -- a blank chart for the active profile's
@@ -134,7 +135,7 @@ export function chartTestEvents(result: ChartTestResult, now: number): GradedEve
 /** What one graded table wrote, so an undo can take all of it back (spec 2026-12-12 §7). */
 export interface ChartTestRecord {
   events: GradedEvent[];
-  /** Each missed cell's flashcard before the check (undefined = never reviewed). */
+  /** Each missed cell's flashcard before the check, by stored key (undefined = never reviewed). */
   prev: Record<string, SrCard | undefined>;
   /** Each event's B3 chart cell before the check, in event order. */
   cellBefore: (CellTally | null)[];
@@ -145,17 +146,13 @@ export interface ChartTestRecord {
  * due now) and a wrong answer in Stats. Correct cells are not written at all.
  * One load and one save per store. Returns what was written.
  */
-export function recordChartTest(result: ChartTestResult, now: number): ChartTestRecord {
+export function recordChartTest(result: ChartTestResult, now: number, rules: RuleSet): ChartTestRecord {
   const events = chartTestEvents(result, now);
   const record: ChartTestRecord = { events, prev: {}, cellBefore: [] };
   if (events.length === 0) return record;
-  const stored = loadFlashSr();
-  const deck = { ...stored };
-  for (const id of result.misses) {
-    record.prev[id] = stored[id];
-    deck[id] = reviewCard(deck[id], false, now, { channel: SCREEN_CHANNEL });
-  }
-  saveFlashSr(deck);
+  // Spec §5/§8: each miss's card for these rules' play, written over the stored deck.
+  const keys = result.misses.map((id) => flashSrKey(id, rules));
+  record.prev = writeSrCards('flash', keys, (_k, p) => reviewCard(p, false, now, { channel: SCREEN_CHANNEL })).prev;
   const before = loadStats();
   record.cellBefore = events.map((e) => {
     const cellId = tallyCellIdFor(e);
@@ -172,9 +169,7 @@ export function recordChartTest(result: ChartTestResult, now: number): ChartTest
  */
 export function undoChartTest(record: ChartTestRecord): void {
   if (record.events.length === 0) return;
-  let deck = loadFlashSr();
-  for (const [id, prev] of Object.entries(record.prev)) deck = restoreSrCard(deck, id, prev);
-  saveFlashSr(deck);
+  writeSrCards('flash', Object.keys(record.prev), (key) => record.prev[key]);
   let stats = loadStats();
   for (let i = record.events.length - 1; i >= 0; i -= 1) {
     stats = recordMisclick(stats, record.events[i]!, record.cellBefore[i]);

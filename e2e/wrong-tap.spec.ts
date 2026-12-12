@@ -96,6 +96,9 @@ test('undo is offered only until the next answer; a correct strip offers "Undo" 
   await expect(strip.locator('.hand-result')).not.toHaveAttribute('data-result-id', prevId!);
   await expect(strip).toHaveAttribute('data-tone', 'ok');
   await expect(strip.getByRole('button', { name: 'Wrong tap' })).toHaveCount(0);
+  // The text fades after 2.5s; a mis-tap noticed later can still be undone.
+  await expect(strip).toHaveClass(/result-strip--faded-keep/);
+  await expect(strip.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
 
   await strip.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(strip.getByTestId('hand-result-undone')).toContainText('Not counted:');

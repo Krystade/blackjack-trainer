@@ -243,6 +243,11 @@ export function IndexTestView({
     next();
     return true;
   };
+  const undoButton = (correct: boolean) => (
+    <button type="button" className="hand-result-wrongtap" onClick={() => undoLast()}>
+      {undoLabel(correct)}
+    </button>
+  );
 
   const handleBack = () => {
     cancelSpeech();
@@ -410,7 +415,12 @@ export function IndexTestView({
 
       <div className="message-strip">
         {result && (
-          <ResultStrip id={result.id} tone={result.correct || result.undone ? 'ok' : 'miss'}>
+          <ResultStrip
+            id={result.id}
+            tone={result.correct || result.undone ? 'ok' : 'miss'}
+            // A right answer's Undo outlasts the fade, until the next answer (spec §7).
+            keep={result.correct && undo?.id === result.id ? undoButton(result.correct) : undefined}
+          >
             <div className="index-test-result" data-testid="index-test-result">
               {/* #28: two lines, not four, so a miss strip and the keypad
                   fit an 812-tall phone with its insets. */}
@@ -440,11 +450,7 @@ export function IndexTestView({
                 </span>
               </div>
               {result.review && <div className="index-test-review">{result.review}</div>}
-              {undo?.id === result.id && (
-                <button type="button" className="hand-result-wrongtap" onClick={() => undoLast()}>
-                  {undoLabel(result.correct)}
-                </button>
-              )}
+              {!result.correct && undo?.id === result.id && undoButton(result.correct)}
             </div>
           </ResultStrip>
         )}

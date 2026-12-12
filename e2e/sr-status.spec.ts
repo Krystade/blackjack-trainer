@@ -183,8 +183,10 @@ test('the box histogram is readable: bars scale against each other, not against 
   await withProfile(page);
   const deck: Record<string, SrCardSeed> = {};
   const counts = [1, 2, 2, 3, 3, 4]; // 15 cards total, box 0 the smallest, box 5 the largest
+  // Real cells (hard 5-19 v 2): spec 2026-12-12 §5, Stats reads the chart's cells only.
+  let total = 5;
   counts.forEach((n, box) => {
-    for (let i = 0; i < n; i++) deck[`hard-${box}-${i}-v-2`] = card({ box });
+    for (let i = 0; i < n; i++) deck[`hard-${total++}-v-2`] = card({ box });
   });
   await seedSrDeck(page, 'bjtrainer.flashsr.v1', deck);
   await page.goto('/?e2e=1');

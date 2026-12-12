@@ -68,7 +68,7 @@ export function ChartTest({ rules }: { rules: RuleSet }) {
   const check = () => {
     if (left > 0 || result) return;
     const r = gradeChartTest(mine, rules, section);
-    setUndo({ section, record: recordChartTest(r, Date.now()) });
+    setUndo({ section, record: recordChartTest(r, Date.now(), rules) });
     setResults((prev) => ({ ...prev, [section]: r }));
   };
 

@@ -1,5 +1,7 @@
 import type { GradedEvent } from '../engine/grade';
-import { loadFlashSr, loadQuizSr, persistGrade, saveFlashSr, saveQuizSr, type SrAnswerUndo } from './gradeAnswer';
+import { persistGrade, writeSrCards, type SrAnswerUndo } from './gradeAnswer';
+import { flashSrKey } from './flashSrKey';
+import type { RuleSet } from '../engine/ruleset';
 import type { CellTally } from '../store/cellStats';
 import { reviewCard, SCREEN_CHANNEL, type AnswerChannel } from './spacedRepetition';
 import { buildSpeedEvent, type SpeedQuestion } from './speedDrill';
@@ -21,22 +23,18 @@ export function gradeSpeedAnswer(
   saidYes: boolean,
   elapsedMs: number,
   now: number,
+  rules: RuleSet,
   channel: AnswerChannel = SCREEN_CHANNEL,
 ): { event: GradedEvent; srUndo: SrAnswerUndo; cellBefore: CellTally | null } | null {
   const built = buildSpeedEvent(q, saidYes, elapsedMs, now);
   if (built.correct) return null;
   const { elapsedMs: _untimed, ...event } = built;
   void _untimed;
-  let srUndo: SrAnswerUndo;
-  if (event.deviationId) {
-    const deck = loadQuizSr();
-    srUndo = { deck: 'quiz', key: event.deviationId, prev: deck[event.deviationId] };
-    saveQuizSr({ ...deck, [event.deviationId]: reviewCard(deck[event.deviationId], false, now, { channel }) });
-  } else {
-    const deck = loadFlashSr();
-    srUndo = { deck: 'flash', key: q.cellId, prev: deck[q.cellId] };
-    saveFlashSr({ ...deck, [q.cellId]: reviewCard(deck[q.cellId], false, now, { channel }) });
-  }
+  // Spec §5: a flash miss lands on the cell's card for these rules' play.
+  const which = event.deviationId ? 'quiz' : 'flash';
+  const key = event.deviationId ?? flashSrKey(q.cellId, rules);
+  const { prev } = writeSrCards(which, [key], (_k, p) => reviewCard(p, false, now, { channel }));
+  const srUndo: SrAnswerUndo = { deck: which, key, prev: prev[key] };
   const cellBefore = persistGrade(event, null);
   return { event, srUndo, cellBefore };
 }

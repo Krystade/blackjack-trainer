@@ -29,8 +29,10 @@ test('a miss strip after a faded correct one is visible on its first frame', asy
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   const strip = page.getByTestId('result-strip');
   await expect(strip).toHaveAttribute('data-tone', 'ok');
-  await expect(strip).toHaveClass(/result-strip--faded/);
-  await expect.poll(() => strip.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+  // Spec 2026-12-12 §7: the text fades; the right answer's Undo stays until the next answer.
+  await expect(strip).toHaveClass(/result-strip--faded-keep/);
+  await expect.poll(() => strip.locator('.result-strip-body').evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+  await expect(strip.getByRole('button', { name: 'Undo' })).toBeVisible();
 
   await type((await index()) + 5);
   // Sample the strip on the first frames after it turns into a miss.

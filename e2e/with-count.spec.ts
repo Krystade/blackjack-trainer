@@ -107,7 +107,8 @@ test('With count: a missed index shows the index review date, and Wrong tap rest
   expect(await readTc(), 'no negative count in 40 hands').toBeLessThanOrEqual(-1);
 
   const flashBefore = await storage('bjtrainer.flashsr.v1');
-  expect(flashBefore['hard-12-v-4']).toBeDefined();
+  // Spec 2026-12-12 §5: the cell's card is keyed by its play (H17 12 v 4: stand).
+  expect(flashBefore['hard-12-v-4#S']).toBeDefined();
   expect((await storage('bjtrainer.quizsr.v1'))['12v4']).toBeUndefined();
 
   // Past the index, Stand misses it.

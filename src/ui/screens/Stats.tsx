@@ -822,7 +822,7 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
   // deck, so a learner who had studied twenty of them was told "18 of 18
   // studied" over a box histogram summing to twenty, and a lapsed surrender
   // index appeared in "Most often forgotten" as the raw key `sur15v10`.
-  const flashSrSummary = summarizeSrDeck(loadFlashSr(), generateAllCells().length, now);
+  const flashSrSummary = summarizeSrDeck(loadFlashSr(activeProfile.rules), generateAllCells().length, now);
   // Wave B2 #22: the indexes the drills ask, as on Home (readiness.activeIndices).
   const askedIndices = activeIndices(gradedRules);
   const drillIndex = drillPerIndex(stats);

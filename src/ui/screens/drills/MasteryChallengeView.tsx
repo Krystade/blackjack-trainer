@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import type { Profile, Settings } from '../../../store/types';
+import type { RuleSet } from '../../../engine/ruleset';
 import type { Action } from '../../../engine/deviations';
 import {
   startMasteryRun,
@@ -49,8 +50,8 @@ function randomSeed(): number {
 
 /** #29: each cell's flashcard spaced-repetition weight, read now, which
  * orders a new sweep so the due and missed cells come first. */
-function srWeightsNow() {
-  return srCellWeight(loadFlashSr(), Date.now());
+function srWeightsNow(rules: RuleSet) {
+  return srCellWeight(loadFlashSr(rules), Date.now());
 }
 
 /** Every cell, by id: a run's order can hold any of them. */
@@ -98,7 +99,7 @@ export function MasteryChallengeView({
     const saved = hydrateMasteryRun(loadMasteryRun());
     if (saved && runCoversExactly(saved, universe)) return { run: saved, foreign: false };
     if (saved && saved.index > 0 && !isMasteryRunComplete(saved)) return { run: saved, foreign: true };
-    return { run: startMasteryRun(universe, randomSeed(), srWeightsNow()), foreign: false };
+    return { run: startMasteryRun(universe, randomSeed(), srWeightsNow(activeProfile.rules)), foreign: false };
   });
   const [run, setRun] = useState<MasteryRun>(initial.run);
   // The resumed sweep's cells differ from the Hands picked now.
@@ -157,7 +158,7 @@ export function MasteryChallengeView({
       setForeignRun(false);
       return;
     }
-    const fresh = startMasteryRun(cells, randomSeed(), srWeightsNow());
+    const fresh = startMasteryRun(cells, randomSeed(), srWeightsNow(activeProfile.rules));
     setRun(fresh);
     setForeignRun(false);
     setLastResult(null);
@@ -229,7 +230,7 @@ export function MasteryChallengeView({
     // review: a miss in a resumed sweep restarts over the Hands picked now --
     // its progress is gone either way, and a fresh sweep follows the scope.
     const restartOver = foreignRun && universe.length > 0 ? universe : run.order;
-    const nextRun = advanceMasteryRun(run, correct, randomSeed(), correct ? undefined : srWeightsNow(), restartOver);
+    const nextRun = advanceMasteryRun(run, correct, randomSeed(), correct ? undefined : srWeightsNow(activeProfile.rules), restartOver);
     setRun(nextRun);
     if (!correct) setForeignRun(false);
     // #28: remember a finished whole-chart sweep; the saved run forgets it
@@ -296,7 +297,7 @@ export function MasteryChallengeView({
             onClick={() => {
               // Wave A review: a new sweep follows the Hands picked now, even
               // after finishing a resumed sweep over other cells.
-              const fresh = startMasteryRun(universe.length > 0 ? universe : run.order, randomSeed(), srWeightsNow());
+              const fresh = startMasteryRun(universe.length > 0 ? universe : run.order, randomSeed(), srWeightsNow(activeProfile.rules));
               setRun(fresh);
               setForeignRun(false);
               setLastResult(null);

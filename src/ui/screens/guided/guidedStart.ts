@@ -18,7 +18,7 @@ import { newSession, type GuidedSession } from '../../../guided/session';
  */
 export function planInputFor(stats: Stats, profile: Profile, now: number, built?: Ladder): PlanInput {
   const rules = strategyRulesFor(profile);
-  const flashSr = loadFlashSr();
+  const flashSr = loadFlashSr(profile.rules);
   const quizSr = loadQuizSr();
   const lad = built ?? buildHomeLadder(stats, profile, now);
   const rungsPassed: Partial<Record<GuidedRung, boolean>> = {};

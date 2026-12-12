@@ -147,7 +147,8 @@ test('F12: paint Soft from memory with two misses; Check rings exactly those two
     stats: JSON.parse(localStorage.getItem('bjtrainer.stats.v1') ?? '{}'),
     now: Date.now(),
   }));
-  expect(Object.keys(stored.sr).sort()).toEqual(['soft-13-v-5', 'soft-18-v-9']);
+  // Spec 2026-12-12 §5: each card is keyed by its play under these rules.
+  expect(Object.keys(stored.sr).sort()).toEqual(['soft-13-v-5#D', 'soft-18-v-9#H']);
   // Spec 2026-12-12: a miss goes on the 1m learning step, so each is due
   // within a minute -- in Review straight after, not tomorrow.
   for (const card of Object.values(stored.sr) as { dueAt: number; box: number; state: string; step: number }[]) {

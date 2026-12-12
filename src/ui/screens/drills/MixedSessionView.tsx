@@ -21,6 +21,7 @@ import {
   SELF_REPORT_HAD,
   SELF_REPORT_MISSED } from '../../../drills/gradeAnswer';
 import type { SrDeck } from '../../../drills/spacedRepetition';
+import { flashSrView } from '../../../drills/flashSrKey';
 import { SCREEN_CHANNEL } from '../../../drills/spacedRepetition';
 import type { SrAnswerUndo } from '../../../drills/gradeAnswer';
 import { drawMixedFlashcard, mixedFlashLabel, mixedPrompt, pickMixedType } from '../../../drills/mixedSession';
@@ -136,7 +137,7 @@ export function MixedSessionView({
   } = session;
   // R3 weight maps -- one per drill, held exactly as the standalone views do
   // so a mixed session's misses/decays feed the same persisted weighting.
-  const flashSrRef = useRef<SrDeck>(loadFlashSr());
+  const flashSrRef = useRef<SrDeck>(loadFlashSr(activeProfile.rules));
   const quizSrRef = useRef<SrDeck>(loadQuizSr());
   // #22 / spec 2026-12-12 §7: what undoing the last answer puts back, set at the grade.
   const srUndoRef = useRef<SrAnswerUndo | null>(null);
@@ -353,7 +354,7 @@ export function MixedSessionView({
     showResult(withMissDetail(snapshot, event, cellBeforeRef.current ?? null, activeProfile.rules), event, () => {
       if (srUndo) {
         const deck = undoSrAnswer(srUndo);
-        if (srUndo.deck === 'flash') flashSrRef.current = deck;
+        if (srUndo.deck === 'flash') flashSrRef.current = flashSrView(deck, activeProfile.rules);
         else quizSrRef.current = deck;
       }
       pinnedRef.current = { ...answered };

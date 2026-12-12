@@ -14,17 +14,21 @@ import './resultStrip.css';
  *   the next answer.
  * - `id` must change for every new result. A new id restarts the fade, even
  *   when two correct answers in a row render identical text.
+ * - `keep` (an "Undo" link) sits at the strip's right and stays after the fade,
+ *   so a right answer noticed as a mis-tap a moment later can still be undone.
  */
 export function ResultStrip({
   id,
   tone,
   children,
   fadeMs = 2500,
+  keep,
 }: {
   id: string | number;
   tone: 'ok' | 'miss';
   children: ReactNode;
   fadeMs?: number;
+  keep?: ReactNode;
 }) {
   const [fadedId, setFadedId] = useState<string | number | null>(null);
 
@@ -35,15 +39,23 @@ export function ResultStrip({
   }, [id, tone, fadeMs]);
 
   const faded = tone === 'ok' && fadedId === id;
+  const fadedClass = faded ? (keep ? ' result-strip--faded-keep' : ' result-strip--faded') : '';
   return (
     <div
-      className={`result-strip result-strip--${tone}${faded ? ' result-strip--faded' : ''}`}
+      className={`result-strip result-strip--${tone}${keep ? ' result-strip--keep' : ''}${fadedClass}`}
       role="status"
       aria-live="polite"
       data-testid="result-strip"
       data-tone={tone}
     >
-      {children}
+      {keep ? (
+        <>
+          <div className="result-strip-body">{children}</div>
+          {keep}
+        </>
+      ) : (
+        children
+      )}
     </div>
   );
 }

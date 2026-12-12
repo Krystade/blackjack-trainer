@@ -206,7 +206,7 @@ function SpeedSession({
     // feeds Review. A correct answer stays out (Wave A F20: "Double? No" on
     // A,7 v 9 says nothing about whether you hit or stand it). Wheel and
     // tapped alike.
-    const graded = gradeSpeedAnswer(question, saidYes, elapsedMs, now, eyesFree ? BLIND_TAP_CHANNEL : SCREEN_CHANNEL);
+    const graded = gradeSpeedAnswer(question, saidYes, elapsedMs, now, rules, eyesFree ? BLIND_TAP_CHANNEL : SCREEN_CHANNEL);
     idRef.current += 1;
     setLast({ id: idRef.current, q: question, saidYes, correct: event.correct });
     setUndo({ id: idRef.current, q: question, graded, correct: event.correct, timed: !eyesFree && event.elapsedMs !== undefined });
@@ -260,6 +260,11 @@ function SpeedSession({
     setQuestion({ ...u.q });
     shownAtRef.current = performance.now();
   };
+  const undoButton = (correct: boolean) => (
+    <button type="button" className="hand-result-wrongtap" onClick={undoLast}>
+      {undoLabel(correct)}
+    </button>
+  );
 
   // C-R1: the wheel, eyes-free only. Both buttons answer (there is no
   // microphone here, so push-to-talk has nothing to open); on a verdict,
@@ -376,7 +381,12 @@ function SpeedSession({
 
       <div className="message-strip">
         {last && (
-          <ResultStrip id={last.id} tone={last.correct || last.undone ? 'ok' : 'miss'}>
+          <ResultStrip
+            id={last.id}
+            tone={last.correct || last.undone ? 'ok' : 'miss'}
+            // A right answer's Undo outlasts the fade, until the next answer (spec §7).
+            keep={last.correct && undo?.id === last.id ? undoButton(last.correct) : undefined}
+          >
             <div className="speed-result" data-testid="speed-result" data-cell-id={last.q.cellId}>
               {/* D6: inline, so it costs no height. */}
               {last.undone ? (
@@ -398,11 +408,7 @@ function SpeedSession({
               <div className="speed-result-reason" data-testid="speed-result-reason">
                 {speedReason(last.q)}
               </div>
-              {undo?.id === last.id && (
-                <button type="button" className="hand-result-wrongtap" onClick={undoLast}>
-                  {undoLabel(last.correct)}
-                </button>
-              )}
+              {!last.correct && undo?.id === last.id && undoButton(last.correct)}
             </div>
           </ResultStrip>
         )}

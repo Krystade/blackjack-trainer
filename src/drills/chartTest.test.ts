@@ -109,13 +109,13 @@ describe('F12: recording a chart test (misses only)', () => {
     painted['soft-18-v-9'] = 'stand'; // hit
     painted['soft-13-v-5'] = 'hit'; // double
     const r = gradeChartTest(painted, H17, 'soft');
-    const events = recordChartTest(r, NOW).events;
+    const events = recordChartTest(r, NOW, H17).events;
 
     expect(events).toHaveLength(2);
     for (const e of events) expect(e).toMatchObject({ source: 'chartTest', correct: false, kind: 'action' });
     expect(events.every((e) => e.elapsedMs === undefined)).toBe(true);
 
-    const deck = loadFlashSr();
+    const deck = loadFlashSr(H17);
     expect(Object.keys(deck).sort()).toEqual(['soft-13-v-5', 'soft-18-v-9']);
     for (const id of ['soft-13-v-5', 'soft-18-v-9']) {
       expect(deck[id]).toMatchObject({ box: 0, state: 'learning', dueAt: NOW + 60_000 });
@@ -134,7 +134,7 @@ describe('F12: recording a chart test (misses only)', () => {
   });
 
   it('a perfect table writes nothing at all', () => {
-    expect(recordChartTest(gradeChartTest(engineKey(S17, 'pair'), S17, 'pair'), NOW).events).toEqual([]);
+    expect(recordChartTest(gradeChartTest(engineKey(S17, 'pair'), S17, 'pair'), NOW, S17).events).toEqual([]);
     expect(store.size).toBe(0);
   });
 
@@ -144,8 +144,8 @@ describe('F12: recording a chart test (misses only)', () => {
       JSON.stringify({ 'hard-12-v-3': { box: 4, dueAt: NOW + 9e9, lastSeenAt: NOW - 1e6, lapses: 0, reviews: 9 } }),
     );
     const painted: Record<string, Action> = { ...engineKey(H17, 'hard'), 'hard-12-v-3': 'stand' };
-    recordChartTest(gradeChartTest(painted, H17, 'hard'), NOW);
-    const card = loadFlashSr()['hard-12-v-3']!;
+    recordChartTest(gradeChartTest(painted, H17, 'hard'), NOW, H17);
+    const card = loadFlashSr(H17)['hard-12-v-3']!;
     expect(card).toMatchObject({ box: 0, state: 'relearning', lapses: 1, dueAt: NOW + 600_000 });
     expect(card.reviews).toBe(10);
   });

@@ -14,6 +14,7 @@ import { loadGuided, saveActive } from '../guided/store';
 import { loadCustomLists, saveCustomLists } from '../drills/customLists';
 import { loadFlashSr, saveFlashSr } from '../drills/gradeAnswer';
 import { EMPTY_STATS } from './types';
+import { DEFAULT_RULES } from '../engine/ruleset';
 import * as diagLog from '../diag/diagnosticLog';
 
 /**
@@ -128,7 +129,7 @@ describe('each history store keeps what it cannot read (B5)', () => {
 
   it('a spaced-repetition deck', () => {
     store.setItem('bjtrainer.flashsr.v1', '{"c1":{"box":3');
-    expect(loadFlashSr()).toEqual({});
+    expect(loadFlashSr(DEFAULT_RULES)).toEqual({});
     saveFlashSr({});
     expect(store.getItem('bjtrainer.flashsr.v1.corrupt')).toBe('{"c1":{"box":3');
   });

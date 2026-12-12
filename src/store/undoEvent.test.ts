@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { undoGradedEvent, recordMisclick } from './undoEvent';
 import { applyEvents } from './stats';
 import { EMPTY_STATS } from './types';
 import type { Stats } from './types';
 import type { GradedEvent } from '../engine/grade';
 import { _setStorage, loadStats } from './persist';
-import { gradeFlashcardAnswer, gradeQuizAnswer, gradeMasteryAnswer } from '../drills/gradeAnswer';
+import { FLASH_SR_KEY, gradeFlashcardAnswer, gradeQuizAnswer, gradeMasteryAnswer } from '../drills/gradeAnswer';
+import { flashSrKey } from '../drills/flashSrKey';
 import { generateAllCells } from '../drills/flashcards';
 import type { Flashcard } from '../drills/flashcards';
 import type { QuizItem } from '../drills/deviationQuiz';
@@ -184,6 +185,9 @@ describe('through the real grade path', () => {
   }
 
   beforeEach(freshStorage);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   function cardFor(id: string): Flashcard {
     const cell = generateAllCells().find((c) => c.id === id)!;
@@ -200,6 +204,9 @@ describe('through the real grade path', () => {
       state: 'review' as const, stability: 3, difficulty: 5, step: 0, scheduledDays: 3, firstSeenAt: NOW - 9 * DAY,
     };
     const deck: SrDeck = { 'hard-12-v-2': { ...prev, box: 4 }, [card.cellId]: prev };
+    // Spec §8: the grade reviews the stored card; spec §5: stored under the cell's key for these rules.
+    const sr = new Map([[FLASH_SR_KEY, JSON.stringify({ [flashSrKey('hard-12-v-2', DEFAULT_RULES)]: deck['hard-12-v-2'], [flashSrKey(card.cellId, DEFAULT_RULES)]: prev })]]);
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => sr.get(k) ?? null, setItem: (k: string, v: string) => void sr.set(k, v) } });
     const statsBefore = loadStats();
 
     const wrong = card.correct === 'stand' ? 'hit' : 'stand';

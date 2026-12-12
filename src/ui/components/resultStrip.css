@@ -24,6 +24,28 @@
      well kept the next miss invisible for 300ms. */
   transition: opacity 300ms ease, visibility 0s linear 300ms;
 }
+/* Spec 2026-12-12 §7: a strip with a `keep` (its Undo link) fades everything
+   but that link, which stays at the right until the next answer. */
+.result-strip--keep {
+  display: flex;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.result-strip-body {
+  flex: 1;
+  min-width: 0;
+}
+.result-strip--faded-keep {
+  border-color: transparent;
+  background: transparent;
+  transition: border-color 300ms ease, background-color 300ms ease;
+}
+.result-strip--faded-keep .result-strip-body {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
 @media (prefers-reduced-motion: reduce) {
-  .result-strip { transition: none; }
+  .result-strip,
+  .result-strip-body { transition: none; }
 }

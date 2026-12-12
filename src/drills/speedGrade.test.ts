@@ -26,18 +26,18 @@ const chart = { ids: generateAllCells().map((c) => c.id), weights: null };
 describe('D-R9: Speed records only misses', () => {
   it('a correct answer writes nothing to Stats or either review deck', () => {
     const q = drawSpeedQuestion('double', chart, H17, 11)!;
-    expect(gradeSpeedAnswer(q, q.answer, 900, NOW)).toBeNull();
+    expect(gradeSpeedAnswer(q, q.answer, 900, NOW, H17)).toBeNull();
     expect(store.size).toBe(0);
   });
 
   it('a miss is tallied wrong on its cell and lapses its flashcard review', () => {
     const q = drawSpeedQuestion('double', chart, H17, 11)!;
-    const e = gradeSpeedAnswer(q, !q.answer, 900, NOW, BLIND_TAP_CHANNEL)!.event;
+    const e = gradeSpeedAnswer(q, !q.answer, 900, NOW, H17, BLIND_TAP_CHANNEL)!.event;
     expect(e.correct).toBe(false);
     expect(e.elapsedMs).toBeUndefined();
     const cell = loadStats().cellStats?.[q.cellId];
     expect(cell).toMatchObject({ right: 0, wrong: 1 });
-    expect(loadFlashSr()[q.cellId]).toBeDefined();
+    expect(loadFlashSr(H17)[q.cellId]).toBeDefined();
     expect(loadStats().latencyHistory ?? []).toHaveLength(0);
   });
 
@@ -47,8 +47,8 @@ describe('D-R9: Speed records only misses', () => {
       q = drawSpeedQuestion('deviation', { ids: ['hard-12-v-3'], weights: null }, H17, seed);
     }
     expect(q?.deviationId).toBeTruthy();
-    gradeSpeedAnswer(q!, !q!.answer, 900, NOW);
+    gradeSpeedAnswer(q!, !q!.answer, 900, NOW, H17);
     expect(loadQuizSr()[q!.deviationId!]).toBeDefined();
-    expect(loadFlashSr()[q!.cellId]).toBeUndefined();
+    expect(loadFlashSr(H17)[q!.cellId]).toBeUndefined();
   });
 });
