@@ -10,8 +10,7 @@ import type { Action } from '../engine/deviations';
 import { DEFAULT_RULES } from '../engine/ruleset';
 import type { StrategyRules } from '../engine/ruleset';
 import { eitherOrder, makeHardHand, maybeMultiCard } from './buildHand';
-import { weightedIndex } from './weightedDraw';
-import { srWeight } from './spacedRepetition';
+import { srQueuePick } from './spacedRepetition';
 import { confusabilityWeight } from './confusability';
 import type { SrDeck } from './spacedRepetition';
 import { filterCellsByScopes } from './handScope';
@@ -38,14 +37,6 @@ export function flashCtx(card: Pick<Flashcard, 'ctx'>): PlayContext {
 export interface FlashOptions {
   fallbacks?: boolean;
   withCount?: boolean;
-  /**
-   * E2 (drills/learningRedeal.ts): a missed cell whose re-deal is due. It is
-   * dealt instead of the weighted draw, when it is in the deck.
-   */
-  redeal?: string;
-  /** E2: missed cells still waiting for their re-deal, kept out of the draw
-   * unless nothing else is left. */
-  exclude?: ReadonlySet<string>;
 }
 
 /**
@@ -131,42 +122,27 @@ export function filterCellsByCategory<T extends { id: string }>(
 }
 
 /**
- * E2: the cells a draw may deal once the learning step has had its say -- the
- * due re-deal alone, or the deck without the cells still waiting. Either
- * falls back to the whole deck rather than leave the draw nothing to deal.
- */
-function redealCells<T extends { id: string }>(cells: T[], options: FlashOptions): T[] {
-  if (options.redeal !== undefined) {
-    const only = cells.filter((c) => c.id === options.redeal);
-    return only.length > 0 ? only : cells;
-  }
-  const exclude = options.exclude;
-  if (!exclude || exclude.size === 0) return cells;
-  const open = cells.filter((c) => !exclude.has(c.id));
-  return open.length > 0 ? open : cells;
-}
-
-/**
- * Draw a random flashcard from the specified category with weighted sampling.
+ * Draw the next flashcard from the specified category: the spaced-repetition
+ * queue (srQueuePick, spec §3) over the scoped deck.
  *
  * @param category - 'all', 'hard', 'soft', or 'pairs', or (#13) a set of
  *   the last three
- * @param srDeck - RV4 spaced-repetition deck (cellId -> SrCard); draw prefers DUE cells
- * @param now - wall-clock epoch ms, used to weight cells by SR due-ness
+ * @param srDeck - spaced-repetition deck (cellId -> SrCard) the queue reads
+ * @param now - wall-clock epoch ms, for due-ness and today's new-card count
  * @param seed - Optional seed for reproducibility
  * @param byConfusability - #52 forced follow: with probability 0.5 the cell
  *   is drawn ONLY from `previousCellId`'s confusable set (confusabilityWeight
- *   > 1, within the category), SR-weighted; otherwise the plain SR draw. Off,
- *   or with no previous cell, the draw is byte-identical to before.
- * @param previousCellId - The cell just answered, for the term above.
+ *   > 1, within the category), queue order within it; otherwise the whole deck.
+ * @param previousCellId - The cell just answered: the look-alike anchor, and
+ *   never dealt straight back while another cell can be.
  * @param rules - Optional ruleset (defaults to DEFAULT_RULES); selects the
  *   chart/deviations the correct action is graded against — additive param,
  *   omitting it preserves v1 (H17 6-deck) behavior exactly. Note: which cell
  *   is drawn depends only on category/srDeck/now/seed, never on rules.
  * @param deckWeights - B2 deck sources: when given, only cells in this map
- *   are dealt, and each one's SR weight is multiplied by its value here (a
- *   Custom tier, or 1). Omitted or null = the whole scoped chart, drawn
- *   exactly as before. An empty deck throws; callers check first.
+ *   are dealt, and each one's value here (a Custom tier, or 1) weights the
+ *   queue's random picks. Omitted or null = the whole scoped chart. An empty
+ *   deck throws; callers check first.
  * @returns A flashcard with correct action
  */
 export function drawFlashcard(
@@ -189,27 +165,25 @@ export function drawFlashcard(
   const scoped = filterCellsByCategory(allCells, category);
   const cells = deckWeights ? scoped.filter((c) => (deckWeights.get(c.id) ?? 0) > 0) : scoped;
   if (cells.length === 0) throw new Error('drawFlashcard: the deck has no cells in this scope');
-  const deckWeight = (id: string) => (deckWeights ? deckWeights.get(id)! : 1);
+  const weight = deckWeights ? (id: string) => deckWeights.get(id)! : undefined;
 
-  // E2: the learning step. A due re-deal is the only cell on offer; cells
-  // still waiting for theirs sit out. Neither touches the rng, so with both
-  // absent the draw is exactly as before.
-  const learning = redealCells(cells, options);
-
-  // RV4 (docs/BACKLOG.md, spaced-repetition): weight each cell by its SR due-ness
-  // (unseen/overdue-low-box heaviest), shared with the deviation quiz via srWeight.
-  // #52: "Follow with a look-alike" is a forced follow, not a soft bias. The
-  // coin is only tossed when the option is on AND there is a previous cell, so
-  // with it off the rng sequence -- and so the draw -- is exactly as before.
-  let pool = learning;
+  // #52: "Follow with a look-alike" is a forced follow, not a soft bias: on
+  // the coin, the queue runs over the look-alikes only. The coin is only
+  // tossed when the option is on AND there is a previous cell.
+  let pool = cells;
   if (byConfusability && previousCellId) {
-    const followers = learning.filter((c) => confusabilityWeight(c.id, previousCellId) > 1);
+    const followers = cells.filter((c) => confusabilityWeight(c.id, previousCellId) > 1);
     if (rng() < 0.5 && followers.length > 0) pool = followers;
   }
-  const weights = pool.map((c) => srWeight(srDeck[c.id], now) * deckWeight(c.id));
-
-  const selectedIndex = weightedIndex(rng, weights);
-  const baseCell = pool[selectedIndex];
+  // Spec §3: the minute learning steps re-show a miss, so the E2 re-deal is gone.
+  const picked = srQueuePick(
+    pool.map((c) => c.id),
+    srDeck,
+    now,
+    rng,
+    { previous: previousCellId, ...(weight ? { weight } : {}) },
+  );
+  const baseCell = pool.find((c) => c.id === picked.id)!;
 
   // V4-2 (docs/BACKLOG.md): the cell fixes the TOTAL; the cards that make it
   // up are drawn fresh. Hard 16 used to be 6+10 every time it was ever shown,

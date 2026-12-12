@@ -9,8 +9,7 @@ import { drillLegalActions, rulesChipLabels } from './legalActions';
 import type { StrategyRules } from '../engine/ruleset';
 import { eitherOrder, makeHardHand, maybeMultiCard } from './buildHand';
 import { THREE_CARD_CTX } from './fallbackHand';
-import { weightedIndex } from './weightedDraw';
-import { srWeight } from './spacedRepetition';
+import { srQueuePick } from './spacedRepetition';
 import type { SrDeck } from './spacedRepetition';
 
 export interface QuizItem {
@@ -587,19 +586,14 @@ function buildDistractorItem(
  *   answer is plain basic strategy. See buildDistractorItem. 0 (the
  *   default) never draws a rng() sample for this decision, so omitting the
  *   param preserves today's behavior byte-for-byte.
- * @param srDeck - RV4 (docs/BACKLOG.md, spaced-repetition): optional SR deck
- *   (deviationId -> SrCard), mirroring flashcards.ts. ONLY affects the no-filter
- *   real-item entry pick (the `!entry` branch below) -- a pinned `filter` always
- *   draws that exact entry regardless (weighting is moot when pinned), and
- *   distractor base-entry selection stays uniform. An empty/omitted deck (the
- *   default) makes every entry weight SR_NEW_WEIGHT (all equal) -- a uniform pick
- *   identical to the pre-weighting `Math.floor(rng() * n)` (weightedIndex's
- *   "matches Math.floor" test).
- * @param now - wall-clock epoch ms, used to weight entries by SR due-ness
- * @param exclude - E2 (drills/learningRedeal.ts): missed indexes waiting for
- *   their re-deal, left out of the no-filter weighted pick unless nothing
- *   else is left. Empty (the default) changes nothing, and it never touches
- *   the rng. A due re-deal is asked through `filter` instead.
+ * @param srDeck - optional SR deck (deviationId -> SrCard), mirroring
+ *   flashcards.ts. ONLY affects the no-filter real-item entry pick (the
+ *   `!entry` branch below), which is the spaced-repetition queue
+ *   (srQueuePick, spec §3) -- a pinned `filter` always draws that exact entry,
+ *   and distractor base-entry selection stays uniform.
+ * @param now - wall-clock epoch ms, for due-ness and today's new-card count
+ * @param previous - the index just asked: not asked straight back while
+ *   another can be.
  * @returns A quiz item
  */
 export function drawQuizItem(
@@ -609,7 +603,7 @@ export function drawQuizItem(
   distractorPct = 0,
   srDeck: SrDeck = {},
   now = 0,
-  exclude: ReadonlySet<string> = new Set(),
+  previous: string | null = null,
 ): QuizItem {
   const rng = mulberry32(seed ?? Date.now());
   // Wave A (s08): without the indexes the profile's basic chart already plays.
@@ -635,17 +629,12 @@ export function drawQuizItem(
     if (distractor) return distractor;
   }
 
-  // No filter: pick an entry from the active ruleset's set, weighted by SR
-  // due-ness (RV4) -- this rng() draw only happens here, exactly as before
-  // distractorPct existed.
+  // No filter: the spaced-repetition queue over the asked indexes.
   if (!entry) {
     // D-R3: only the indexes the drills ask (askedIndexSet).
-    const active = deviationSet.filter((d) => d.active);
-    const open = exclude.size > 0 ? active.filter((d) => !exclude.has(d.id)) : active;
-    const asked = open.length > 0 ? open : active;
-    const weights = asked.map((d) => srWeight(srDeck[d.id], now));
-    const entryIndex = weightedIndex(rng, weights);
-    entry = asked[entryIndex];
+    const asked = deviationSet.filter((d) => d.active);
+    const { id } = srQueuePick(asked.map((d) => d.id), srDeck, now, rng, { previous });
+    entry = asked.find((d) => d.id === id)!;
   }
 
   // Generate tc: integer uniform in [threshold - 2, threshold + 2]

@@ -23,9 +23,8 @@ import {
   SELF_REPORT_MISSED } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
 import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import { restoreSrCard, srCaughtUp, srQueuePick, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
-import { useLearningRedeal } from './useLearningRedeal';
 import { saveSettings } from '../../../store/persist';
 import { ActionBar } from '../../components/ActionBar';
 import { ZonePad } from '../../components/ZonePad';
@@ -143,9 +142,9 @@ export function DeviationQuizView({
   // answered right, and the one just answered is not asked straight back.
   const review = useReviewSession(reviewIds);
   const lastIndexRef = useRef<string | null>(null);
-  // E2 (drills/learningRedeal.ts): a missed index is asked again 3-6 items
-  // on (pool - 1 when fewer than four can be asked), in a review too.
-  const learning = useLearningRedeal();
+  // Spec §3: the last draw was review-ahead practice (nothing due); a ref,
+  // as the first draw is in a useState initialiser.
+  const caughtUpRef = useRef(false);
   /** Owner 2026-11-06: where the learning path stands, from the saved answers. */
   const currentPath = () => pathState(askedIndexSet(strategyRulesFor(activeProfile)), loadStats().indexRecent);
   /** The indexes a draw may ask: the review's, the pinned one, or every asked index. */
@@ -156,29 +155,21 @@ export function DeviationQuizView({
         ? askedIndexSet(strategyRulesFor(activeProfile)).map((d) => d.id)
         : [filter];
   const drawItem = (filter: QuizFilter, distractorPct: number): QuizItem | null => {
-    const drawn = drawQuizFor(filter, distractorPct);
-    // A distractor has no index: it is one more item between, nothing else.
-    if (drawn) learning.dealt(drawn.deviationId ?? '');
-    return drawn;
-  };
-  const drawQuizFor = (filter: QuizFilter, distractorPct: number): QuizItem | null => {
     const poolIds = quizPoolIds(filter);
-    const plan = learning.plan(poolIds);
+    const now = Date.now();
+    const previous = lastIndexRef.current;
+    // Only the whole set runs the queue (a pinned index, the path and a review pick their own).
+    caughtUpRef.current = filter === 'all' && !review.active && srCaughtUp(poolIds, srDeckRef.current, now);
     // Owner 2026-11-06: the learning path picks its own index, no fakes.
-    if (filter === 'path' && !review.active && !('redeal' in plan)) {
-      const id = pickPathId(currentPath(), Math.random, plan.exclude);
-      return drawQuizItem(randomSeed(), id, strategyRulesFor(activeProfile), 0, srDeckRef.current, Date.now());
-    }
-    // A due re-deal is the real index, never a fake near it.
-    if ('redeal' in plan) {
-      return drawQuizItem(randomSeed(), plan.redeal as DeviationId, strategyRulesFor(activeProfile), 0, srDeckRef.current, Date.now());
+    if (filter === 'path' && !review.active) {
+      const id = pickPathId(currentPath(), Math.random, new Set(previous ? [previous] : []));
+      return drawQuizItem(randomSeed(), id, strategyRulesFor(activeProfile), 0, srDeckRef.current, now);
     }
     if (review.active) {
       if (poolIds.length === 0) return null;
-      const open = poolIds.filter((id) => !plan.exclude.has(id));
-      const pool = open.length > 0 ? open : poolIds;
-      const id = pool[Math.floor(Math.random() * pool.length)] as DeviationId;
-      return drawQuizItem(randomSeed(), id, strategyRulesFor(activeProfile), 0, srDeckRef.current, Date.now());
+      // Spec §3: the queue, within the review's indexes.
+      const { id } = srQueuePick(poolIds, srDeckRef.current, now, Math.random, { previous });
+      return drawQuizItem(randomSeed(), id as DeviationId, strategyRulesFor(activeProfile), 0, srDeckRef.current, now);
     }
     return drawQuizItem(
       randomSeed(),
@@ -186,12 +177,10 @@ export function DeviationQuizView({
       strategyRulesFor(activeProfile),
       distractorPct,
       srDeckRef.current,
-      Date.now(),
-      plan.exclude,
+      now,
+      previous,
     );
   };
-  /** E2: how many indexes a miss's re-deal gap is measured against. */
-  const learningPoolSize = () => (review.active ? review.pool(null).length : quizPoolIds(activeFilter).length);
   const [item, setItem] = useState<QuizItem>(() => {
     const first = drawItem(activeFilter, settings.drill.quizDistractorPct)!;
     lastIndexRef.current = first.deviationId ?? null;
@@ -312,7 +301,6 @@ export function DeviationQuizView({
     cellBeforeRef.current = result.cellBefore;
     // R7: a right answer takes the index out of a review.
     review.answered(item.deviationId, result.event.correct);
-    learning.answered(srKey ?? null, result.event.correct, learningPoolSize());
     return result.event;
   };
 
@@ -340,8 +328,6 @@ export function DeviationQuizView({
       event,
       () => {
         if (!prevSr) return;
-        // E2: a withdrawn miss is not asked again either.
-        learning.withdraw(prevSr.key);
         srDeckRef.current = restoreSrCard(srDeckRef.current, prevSr.key, prevSr.prev);
         saveQuizSr(srDeckRef.current);
       },
@@ -648,7 +634,7 @@ export function DeviationQuizView({
       <div className="quiz-tc">TC {formatSigned(item.tc)}</div>
       {/* #26: the item's OWN context -- most indices are asked with
           surrender off, even at a table that offers it. */}
-      <SrBadge card={item.deviationId ? srDeckRef.current[item.deviationId] : undefined} now={Date.now()} />
+      <SrBadge card={item.deviationId ? srDeckRef.current[item.deviationId] : undefined} now={Date.now()} caughtUp={caughtUpRef.current} />
       <RulesChip labels={quizRulesChip(item, strategyRulesFor(activeProfile))} />
 
       <DealtHand cards={item.cards} up={item.up} />

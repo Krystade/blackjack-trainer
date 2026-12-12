@@ -95,9 +95,10 @@ describe('#52: "Follow with a look-alike" is a forced follow', () => {
   const prev = 'hard-16-v-10';
   const isFollower = (id: string) => confusabilityWeight(id, prev) > 1;
 
-  it('off, the draw is exactly what it always was -- even with a previous cell', () => {
+  it('off, a previous cell only keeps itself from being dealt straight back', () => {
     for (let seed = 1; seed <= 60; seed++) {
-      expect(draw(seed, false, prev)).toBe(drawFlashcard('all', {}, 0, seed).cellId);
+      expect(draw(seed, false, prev)).not.toBe(prev);
+      expect(drawFlashcard('all', {}, 0, seed, undefined, false, null).cellId).toBe(drawFlashcard('all', {}, 0, seed).cellId);
     }
   });
 

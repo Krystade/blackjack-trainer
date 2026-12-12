@@ -536,14 +536,10 @@ describe('drawQuizItem rules wiring', () => {
 });
 
 /**
- * RV4 (docs/BACKLOG.md; spec 2026-07-30-rv4-spaced-repetition): the draw
- * functions weight candidates by SR due-ness (`srWeight`) instead of R3 miss
- * count. These INTEGRATION tests confirm drawFlashcard/drawQuizItem actually
- * consult the SR deck; the srWeight math itself is exhaustively covered in
- * spacedRepetition.test.ts. All draws pass an explicit wall-clock `now`. Note
- * that under SR, UNSEEN cells are intentionally high-weight (new material
- * surfaces), so the faithful contrast is "overdue vs the same item scheduled
- * ahead", not "weighted vs a uniform baseline".
+ * Spec 2026-12-12 §3: the draw functions run the spaced-repetition queue
+ * (`srQueuePick`). These INTEGRATION tests confirm drawFlashcard/drawQuizItem
+ * actually consult the SR deck; the queue order itself is covered in
+ * srQueue.test.ts. All draws pass an explicit wall-clock `now`.
  */
 describe('RV4 spaced-repetition scheduling (draw integration)', () => {
   const DAY = 24 * 60 * 60 * 1000;
@@ -564,15 +560,16 @@ describe('RV4 spaced-repetition scheduling (draw integration)', () => {
       }
     });
 
-    it('an overdue cell is drawn far more often than the same cell scheduled ahead (due-weighting drives the draw)', () => {
+    it('a due (relearning) cell is always drawn first; the same cell scheduled ahead never, while new cells are on offer', () => {
       const target = 'hard-16-v-9';
       let overdueHits = 0;
       let masteredHits = 0;
-      for (let i = 0; i < 1000; i++) {
+      for (let i = 0; i < 200; i++) {
         if (drawFlashcard('all', overdueDeck(target), NOW, 40000 + i).cellId === target) overdueHits++;
         if (drawFlashcard('all', masteredDeck(target), NOW, 40000 + i).cellId === target) masteredHits++;
       }
-      expect(overdueHits).toBeGreaterThan(masteredHits);
+      expect(overdueHits).toBe(200);
+      expect(masteredHits).toBe(0);
     });
   });
 
@@ -583,17 +580,11 @@ describe('RV4 spaced-repetition scheduling (draw integration)', () => {
       }
     });
 
-    it('an overdue index is drawn disproportionately vs the rest of the 18-entry set', () => {
+    it('an overdue (relearning) index is asked first, ahead of the unseen ones', () => {
       const target: DeviationId = '16v10';
-      let hits = 0;
-      const n = 500;
-      for (let i = 0; i < n; i++) {
-        if (drawQuizItem(100000 + i, undefined, DEFAULT_RULES, 0, overdueDeck(target), NOW).deviationId === target) {
-          hits++;
-        }
+      for (let i = 0; i < 100; i++) {
+        expect(drawQuizItem(100000 + i, undefined, DEFAULT_RULES, 0, overdueDeck(target), NOW).deviationId).toBe(target);
       }
-      // Overdue weight ~36 vs ~8 for each of the 17 unseen -> ~21% share.
-      expect(hits).toBeGreaterThan(n * 0.12);
     });
 
     it('a mastered, not-yet-due index is drawn far LESS than an overdue one', () => {

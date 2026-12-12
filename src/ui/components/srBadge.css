@@ -35,3 +35,14 @@
   text-transform: uppercase;
   color: var(--ink-faint);
 }
+/* Spec §3: nothing due -- the hand is review-ahead practice. */
+.sr-caught-up {
+  position: absolute;
+  top: 24px;
+  left: 16px;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  opacity: 0.75;
+}

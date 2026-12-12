@@ -1,5 +1,5 @@
 import type { Stats } from '../../store/types';
-import type { SrDeck } from '../../drills/spacedRepetition';
+import { srDueCounts, srDueIds, type SrDeck, type SrDueCounts } from '../../drills/spacedRepetition';
 import { generateAllCells } from '../../drills/flashcards';
 
 /**
@@ -124,21 +124,25 @@ export interface DueCount {
   total: number;
 }
 
-let cellIdSet: Set<string> | null = null;
-const isCellId = (id: string) => (cellIdSet ??= new Set(generateAllCells().map((c) => c.id))).has(id);
+let cellIds: string[] | null = null;
+const allCellIds = () => (cellIds ??= generateAllCells().map((c) => c.id));
 
-/** Due ids of a deck: graduated (box >= 1, so a card missed today waits) and dueAt reached. */
-function dueIds(deck: SrDeck, keep: (id: string) => boolean, now: number): string[] {
-  return Object.entries(deck ?? {})
-    .filter(([id, c]) => keep(id) && Number.isFinite(c?.box) && c.box >= 1 && Number.isFinite(c?.dueAt) && c.dueAt <= now)
-    .map(([id]) => id)
-    .sort();
+/**
+ * Spec §6: the flashcard deck's due counts over every chart cell -- the one
+ * call behind the drill's "N due" (SrBadge dueCount) and Home's review offer.
+ */
+export function flashDueCounts(flashSr: SrDeck, now: number): SrDueCounts {
+  return srDueCounts(flashSr ?? {}, now, { pool: allCellIds() });
 }
 
+/**
+ * Due review-state ids (Anki's "due" number; a card missed today is
+ * relearning and waits), as srDueCounts counts them: `cells.length` is
+ * flashDueCounts().review.
+ */
 export function dueForReview(flashSr: SrDeck, quizSr: SrDeck, activeIndexIds: readonly string[], now: number): DueCount {
-  const active = new Set(activeIndexIds);
-  const cells = dueIds(flashSr, isCellId, now);
-  const indexes = dueIds(quizSr, (id) => active.has(id), now);
+  const cells = srDueIds(flashSr ?? {}, now, allCellIds()).review;
+  const indexes = srDueIds(quizSr ?? {}, now, activeIndexIds).review;
   return { cells, indexes, total: cells.length + indexes.length };
 }
 

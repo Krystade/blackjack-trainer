@@ -29,10 +29,8 @@ import {
 import type { DrillAnswer } from '../../../drills/gradeAnswer';
 import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../drills/shotClock';
 import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
-import { restoreSrCard, leechWarning, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
+import { restoreSrCard, leechWarning, srCaughtUp, CAUGHT_UP_TEXT, LEECH_TEXT, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
-import { redealOptions } from '../../../drills/learningRedeal';
-import { useLearningRedeal } from './useLearningRedeal';
 import { saveSettings, loadStats } from '../../../store/persist';
 import { PlayingCard } from '../../components/PlayingCard';
 import { ActionBar } from '../../components/ActionBar';
@@ -153,16 +151,22 @@ export function FlashcardsView({
     const ids = review.pool(previous);
     return { scopes: 'all' as const, ids, weights: new Map(ids.map((id) => [id, 1])) };
   };
-  // E2 (drills/learningRedeal.ts): a missed cell is dealt again 3-6 cards on,
-  // in a review too, and sits out the draw until then.
-  const learning = useLearningRedeal();
+  // Spec §3: the drawn card was review-ahead practice -- nothing in the deck
+  // is due, learnable ahead or new today. Set with each draw (a ref: the
+  // first draw is in a useState initialiser); `caughtUpSaidRef` keeps the
+  // spoken line to once per run of practice.
+  const caughtUpRef = useRef(false);
+  const caughtUpSaidRef = useRef(false);
   const drawFrom = (drill: Settings['drill'], previous: string | null): Flashcard | null => {
     const deck = review.active ? reviewDeckFor(previous) : handDeckFor(drill, activeProfile);
     if (deck.ids.length === 0) return null;
-    const drawn = drawFlashcard(
+    const now = Date.now();
+    // A review deck is finite and ends on its own; it is never "caught up".
+    caughtUpRef.current = !review.active && srCaughtUp(deck.ids, srDeckRef.current, now);
+    return drawFlashcard(
       deck.scopes,
       srDeckRef.current,
-      Date.now(),
+      now,
       randomSeed(),
       activeProfile.rules,
       drill.flashByConfusability,
@@ -172,19 +176,16 @@ export function FlashcardsView({
         // A review asks the cell itself: no count (an index answer would be
         // reviewed in the quiz deck and leave the cell due), no fallback deal.
         ...(review.active ? { fallbacks: false, withCount: false } : flashOptionsFor(drill, eyesFree)),
-        ...redealOptions(learning.plan(deck.ids)),
       },
     );
-    learning.dealt(drawn.cellId);
-    return drawn;
   };
-  /** E2: how many cells a miss's re-deal gap is measured against. */
-  const learningPoolSize = () => (review.active ? review.pool(null).length : handDeckFor(settings.drill, activeProfile).ids.length);
-  const [card, setCard] = useState<Flashcard>(
+  const [card, setCard] = useState<Flashcard>(() => {
     // The gate only mounts this view on a non-empty deck; the chart draw is
     // a backstop, never the expected path.
-    () => drawFrom(settings.drill, null) ?? drawFlashcard('all', srDeckRef.current, Date.now(), randomSeed(), activeProfile.rules),
-  );
+    const first = drawFrom(settings.drill, null) ?? drawFlashcard('all', srDeckRef.current, Date.now(), randomSeed(), activeProfile.rules);
+    lastCellRef.current = first.cellId;
+    return first;
+  });
 
   // Review fix (b): set when a spoken correction is still playing as the next
   // card is dealt, so that card's prompt queues behind it.
@@ -216,9 +217,13 @@ export function FlashcardsView({
       next();
       return;
     }
+    // Spec §3: said once as the practice starts, ahead of the prompt.
+    const caughtUpNow = caughtUpRef.current && !caughtUpSaidRef.current;
+    caughtUpSaidRef.current = caughtUpRef.current;
     // Wave A F3: the answer clock starts when the question has been SAID.
     const runId = runIdRef.current;
-    speak(narrateFlashcardPrompt(card.cards, card.up), {
+    const prompt = narrateFlashcardPrompt(card.cards, card.up);
+    speak(caughtUpNow ? `${CAUGHT_UP_TEXT}. ${prompt}` : prompt, {
       ...speechOptsFrom(settings.audio, { interrupt }),
       onEnd: () => {
         if (runIdRef.current !== runId || feedbackRef.current) return;
@@ -316,7 +321,6 @@ export function FlashcardsView({
     // sets this on every draw, but the FIRST card comes from the useState
     // initialiser, which never did -- so a miss on it could be redealt.
     lastCellRef.current = card.cellId;
-    learning.answered(card.cellId, result.event.correct, learningPoolSize());
     return { event: result.event, correctAction: result.correctAction, prevSr, cellBefore: result.cellBefore };
   };
 
@@ -368,8 +372,6 @@ export function FlashcardsView({
       event,
       // #22: a withdrawn answer puts the card's schedule back as well.
       () => {
-        // E2: a withdrawn miss is not dealt again either.
-        learning.withdraw(cellId);
         // Wave A F4b: an index card was reviewed in the quiz deck instead.
         if (indexReview) {
           saveQuizSr(restoreSrCard(loadQuizSr(), indexReview.key, indexReview.prev));
@@ -481,8 +483,6 @@ export function FlashcardsView({
     );
     srDeckRef.current = result.nextDeck;
     indexReviewRef.current = result.indexReview ?? null;
-    // E2: a timeout is a miss, so it is dealt again like one.
-    learning.answered(card.cellId, false, learningPoolSize());
 
     const spokenMs = session.speakCorrectionOnceGated(result.event, (text) =>
       eyesFree || voiceOn
@@ -657,8 +657,14 @@ export function FlashcardsView({
               <div className="flash-progress" data-testid="flash-progress">
                 {flashProgressLine(progressStats, scopesFrom(settings.drill))}
                 {(() => {
+                  // Spec §6: the same counts as Home's review offer.
                   const due = dueCount(srDeckRef.current, Date.now());
-                  return due > 0 ? <span className="flash-due" data-testid="flash-due"> · {due} due</span> : null;
+                  return (
+                    <>
+                      {due.review > 0 && <span className="flash-due" data-testid="flash-due"> · {due.review} due</span>}
+                      {due.learning > 0 && <span className="flash-due" data-testid="flash-learning"> · {due.learning} learning</span>}
+                    </>
+                  );
                 })()}
               </div>
             </ControlsSummary>
@@ -713,7 +719,7 @@ export function FlashcardsView({
           (#27) it was dealt as a fallback: then "No double" / "No surrender". */}
       {/* #53: a With-count card plays at this count. */}
       {card.tc !== undefined && <div className="quiz-tc">TC {formatSigned(card.tc)}</div>}
-      <SrBadge card={srDeckRef.current[card.cellId]} now={Date.now()} />
+      <SrBadge card={srDeckRef.current[card.cellId]} now={Date.now()} caughtUp={caughtUpRef.current} />
       <RulesChip labels={rulesChipLabels(flashCtx(card), activeProfile.rules, card)} />
 
       <div className="dealer-area">

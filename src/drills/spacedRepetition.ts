@@ -20,6 +20,7 @@
 
 import { FSRS, generatorParameters, Rating, type FSRSState, type Grade } from 'ts-fsrs';
 import { IDLE_ANSWER_MS } from './idleAnswer';
+import { weightedIndex } from './weightedDraw';
 
 export type SrState = 'new' | 'learning' | 'review' | 'relearning';
 
@@ -425,6 +426,175 @@ export function srWeight(card: SrCard | undefined, now: number): number {
   }
   return SR_NOT_DUE_FLOOR;
 }
+
+/* ---- Spec §3 / §6: the queue and the due counts ---- */
+
+/** Anki's default new cards per day, per deck. */
+export const NEW_PER_DAY = 20;
+/** Anki's learn-ahead limit: a learning card due this soon is shown when nothing else is. */
+export const LEARN_AHEAD_MS = 20 * MINUTE_MS;
+
+/** Where a queue pick came from; 'practice' is the "all caught up" review-ahead. */
+export type SrQueueTier = 'learning' | 'review' | 'new' | 'ahead' | 'practice';
+
+/** A stored entry as a card, or undefined (unseen) for one that is not a card. */
+function cardIn(deck: SrDeck, id: string): SrCard | undefined {
+  const c = Object.prototype.hasOwnProperty.call(deck, id) ? deck[id] : undefined;
+  if (typeof c !== 'object' || c === null || !Number.isFinite(c.dueAt)) return undefined;
+  return migrateSrCard(c);
+}
+
+/** Cards first seen on today's SR day (4am rollover) -- today's new cards. */
+function newSeenToday(deck: SrDeck, now: number): number {
+  const today = srDay(now);
+  let n = 0;
+  for (const c of Object.values(deck)) {
+    if (typeof c === 'object' && c !== null && Number.isFinite(c.firstSeenAt) && srDay(c.firstSeenAt!) === today) n++;
+  }
+  return n;
+}
+
+/** Cards seen before today and answered again today -- today's reviews, for the new/review mix. */
+function reviewedToday(deck: SrDeck, now: number): number {
+  const today = srDay(now);
+  let n = 0;
+  for (const c of Object.values(deck)) {
+    if (typeof c !== 'object' || c === null || !Number.isFinite(c.lastSeenAt)) continue;
+    const first = Number.isFinite(c.firstSeenAt) ? c.firstSeenAt! : c.lastSeenAt;
+    if (srDay(c.lastSeenAt) === today && srDay(first) < today) n++;
+  }
+  return n;
+}
+
+/** How many more new cards today allows. */
+export function srNewAllowance(deck: SrDeck, now: number): number {
+  return Math.max(0, NEW_PER_DAY - newSeenToday(deck, now));
+}
+
+interface PoolSplit {
+  /** (Re)learning, due now, earliest first. */
+  learning: string[];
+  /** Review state, due now. */
+  review: string[];
+  /** (Re)learning, due within LEARN_AHEAD_MS, earliest first. */
+  ahead: string[];
+  unseen: string[];
+  seen: string[];
+}
+
+function splitPool(ids: readonly string[], deck: SrDeck, now: number): PoolSplit {
+  const out: PoolSplit = { learning: [], review: [], ahead: [], unseen: [], seen: [] };
+  for (const id of ids) {
+    const c = cardIn(deck, id);
+    if (!c) {
+      out.unseen.push(id);
+      continue;
+    }
+    out.seen.push(id);
+    if (c.state === 'review') {
+      if (c.dueAt <= now) out.review.push(id);
+    } else if (c.dueAt <= now) out.learning.push(id);
+    else if (c.dueAt <= now + LEARN_AHEAD_MS) out.ahead.push(id);
+  }
+  const byDue = (a: string, b: string) => deck[a]!.dueAt - deck[b]!.dueAt;
+  out.learning.sort(byDue);
+  out.ahead.sort(byDue);
+  return out;
+}
+
+export interface SrDueCounts {
+  /** (Re)learning cards due now. */
+  learning: number;
+  /** Review cards due now. */
+  review: number;
+  /** New cards on offer today: min(today's remaining allowance, unseen in the pool). */
+  new: number;
+}
+
+/** The due ids behind `srDueCounts`, sorted. Home's review offer hands these over. */
+export function srDueIds(deck: SrDeck, now: number, pool?: readonly string[]): { learning: string[]; review: string[] } {
+  const split = splitPool(pool ?? Object.keys(deck ?? {}), deck ?? {}, now);
+  return { learning: [...split.learning].sort(), review: split.review.sort() };
+}
+
+/**
+ * Spec §6: Anki's three numbers for `deck`, over `opts.pool` (the ids the
+ * drill can deal; default the deck's own keys, which has no unseen ids).
+ * The flashcard badge, Home and the review-session offer all read this.
+ */
+export function srDueCounts(deck: SrDeck, now: number, opts: { pool?: readonly string[] } = {}): SrDueCounts {
+  const split = splitPool(opts.pool ?? Object.keys(deck ?? {}), deck ?? {}, now);
+  return {
+    learning: split.learning.length,
+    review: split.review.length,
+    new: Math.min(srNewAllowance(deck ?? {}, now), split.unseen.length),
+  };
+}
+
+export interface SrQueueOptions {
+  /** The item just answered: not dealt straight back while anything else can be. */
+  previous?: string | null;
+  /** A draw weight per id (a Custom deck's tiers) for the random picks; default 1. */
+  weight?: (id: string) => number;
+}
+
+/**
+ * Spec §3, Anki v3's queue, for one draw from `ids` (non-empty):
+ * 1. (re)learning cards due now, earliest first;
+ * 2. due reviews (earliest due day first, random within a day) mixed evenly
+ *    with new cards while today's new count is under NEW_PER_DAY;
+ * 3. learning cards due within LEARN_AHEAD_MS;
+ * 4. "all caught up": review ahead -- seen cards, soonest due day first, the
+ *    least recently seen within a day (unseen ones only if nothing is seen).
+ */
+export function srQueuePick(
+  ids: readonly string[],
+  deck: SrDeck,
+  now: number,
+  rng: () => number,
+  opts: SrQueueOptions = {},
+): { id: string; tier: SrQueueTier } {
+  if (ids.length === 0) throw new Error('srQueuePick: nothing to draw from');
+  const prev = opts.previous ?? null;
+  const others = prev === null ? ids : ids.filter((id) => id !== prev);
+  const cands = others.length > 0 ? others : ids;
+  const split = splitPool(cands, deck, now);
+  const weighted = (pool: readonly string[]) =>
+    pool[weightedIndex(rng, pool.map((id) => (opts.weight ? opts.weight(id) : 1)))]!;
+
+  if (split.learning.length > 0) return { id: split.learning[0]!, tier: 'learning' };
+
+  const newCount = Math.min(srNewAllowance(deck, now), split.unseen.length);
+  const reviews = split.review;
+  if (reviews.length > 0 || newCount > 0) {
+    let takeNew = reviews.length === 0;
+    if (!takeNew && newCount > 0) {
+      // Even mix: deal whichever kind is further behind its share of today's total.
+      const newDone = newSeenToday(deck, now);
+      const revDone = reviewedToday(deck, now);
+      takeNew = (newDone + 1) / (newDone + newCount) < (revDone + 1) / (revDone + reviews.length);
+    }
+    if (takeNew) return { id: weighted(split.unseen), tier: 'new' };
+    const firstDay = Math.min(...reviews.map((id) => srDay(deck[id]!.dueAt)));
+    const day = reviews.filter((id) => srDay(deck[id]!.dueAt) === firstDay);
+    return { id: weighted(day), tier: 'review' };
+  }
+
+  if (split.ahead.length > 0) return { id: split.ahead[0]!, tier: 'ahead' };
+
+  if (split.seen.length === 0) return { id: weighted(split.unseen), tier: 'practice' };
+  const key = (id: string) => srDay(deck[id]!.dueAt);
+  const soonest = [...split.seen].sort((a, b) => key(a) - key(b) || deck[a]!.lastSeenAt - deck[b]!.lastSeenAt);
+  return { id: soonest[0]!, tier: 'practice' };
+}
+
+/** Nothing in `ids` is due, learnable ahead or new today: the drill is reviewing ahead. */
+export function srCaughtUp(ids: readonly string[], deck: SrDeck, now: number): boolean {
+  return ids.length > 0 && srQueuePick(ids, deck, now, () => 0).tier === 'practice';
+}
+
+/** What the drill says once when it runs out of due cards. */
+export const CAUGHT_UP_TEXT = 'All caught up';
 
 /**
  * #22 "Wrong tap": put one item's schedule back to what it was before the

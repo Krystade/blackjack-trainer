@@ -2,14 +2,14 @@ import { SrBadge } from '../../components/SrBadge';
 import { useEffect, useRef, useState } from 'react';
 import { strategyRulesFor } from '../../../store/profiles';
 import type { Profile, Settings } from '../../../store/types';
-import type { Action, DeviationId } from '../../../engine/deviations';
+import type { Action } from '../../../engine/deviations';
 import type { GradedEvent } from '../../../engine/grade';
 import { flashCtx } from '../../../drills/flashcards';
 import type { Flashcard } from '../../../drills/flashcards';
 import { flashOptionsFor } from '../../../drills/flashOptions';
 import { drillLegalActions, rulesChipLabels } from '../../../drills/legalActions';
 import { gateDrillAnswer, gateQuizAnswer } from '../../../drills/answerGate';
-import { askedIndexSet, drawQuizItem, quizLegalActions, quizRulesChip, tableMaskNote } from '../../../drills/deviationQuiz';
+import { drawQuizItem, quizLegalActions, quizRulesChip, tableMaskNote } from '../../../drills/deviationQuiz';
 import type { QuizItem } from '../../../drills/deviationQuiz';
 // R4: the ONE shared grade path (see FlashcardsView / src/drills/gradeAnswer.ts).
 import {
@@ -25,8 +25,6 @@ import type { SrCard, SrDeck } from '../../../drills/spacedRepetition';
 import { restoreSrCard, SCREEN_CHANNEL } from '../../../drills/spacedRepetition';
 import { drawMixedFlashcard, mixedFlashLabel, mixedPrompt, pickMixedType } from '../../../drills/mixedSession';
 import type { MixedItemType } from '../../../drills/mixedSession';
-import { keysOfDeck } from '../../../drills/learningRedeal';
-import { useLearningRedeal } from './useLearningRedeal';
 import { ActionBar } from '../../components/ActionBar';
 import { ZonePad } from '../../components/ZonePad';
 import { RulesChip } from '../../components/RulesChip';
@@ -155,10 +153,8 @@ export function MixedSessionView({
   };
   const itemIndexRef = useRef(0);
   const mixedLastCellRef = useRef<string | null>(null);
-  // E2 (drills/learningRedeal.ts): one re-deal queue for both kinds of item,
-  // keyed "flash:<cell>" / "quiz:<index>" (mixedKey). A due re-deal beats the
-  // type coin as well as the weighted draw, so a miss is back 3-6 items on.
-  const learning = useLearningRedeal();
+  // Spec §3: each half runs its deck's queue; the index just asked is not asked straight back.
+  const mixedLastIndexRef = useRef<string | null>(null);
 
   // V5-1: same confusable-neighbour bias as the flashcards drill. The chain is
   // over FLASHCARDS only -- a quiz item in between does not reset it, since the
@@ -166,10 +162,7 @@ export function MixedSessionView({
   // B2: from the deck the settings describe; null when it is empty.
   // E1: at a true count where no index applies (drawMixedFlashcard), so it
   // shows a count like an index item does.
-  const drawMixedFlash = (
-    drill: Settings['drill'],
-    redeal: { redeal?: string; exclude?: ReadonlySet<string> },
-  ): Flashcard | null => {
+  const drawMixedFlash = (drill: Settings['drill']): Flashcard | null => {
     const deck = handDeckFor(drill, activeProfile);
     if (deck.ids.length === 0) return null;
     const drawn = drawMixedFlashcard({
@@ -183,29 +176,17 @@ export function MixedSessionView({
       previousCellId: mixedLastCellRef.current,
       deckWeights: deck.weights,
       // #27: fallbacks only -- the count is Mixed's own, never With count's.
-      options: { fallbacks: flashOptionsFor(drill, eyesFree).fallbacks, ...redeal },
+      options: { fallbacks: flashOptionsFor(drill, eyesFree).fallbacks },
     });
     mixedLastCellRef.current = drawn.cellId;
     return drawn;
   };
 
-  /** The quiz half's pool: the pinned index, or every index the drills ask. */
-  const mixedQuizIds = (): string[] => {
+  const drawQuizHalf = (): QuizItem => {
     const activeFilter = getActiveQuizFilter(settings.drill.quizIndex, activeProfile);
-    return activeFilter === 'all' ? askedIndexSet(strategyRulesFor(activeProfile)).map((d) => d.id) : [activeFilter];
-  };
-  /** Every item either half can deal, as re-deal keys. */
-  const mixedPoolIds = (drill: Settings['drill'] = settings.drill): string[] => [
-    ...handDeckFor(drill, activeProfile).ids.map((id) => `flash:${id}`),
-    ...mixedQuizIds().map((id) => `quiz:${id}`),
-  ];
-
-  const drawQuizHalf = (redealId: string | null, exclude: ReadonlySet<string>): QuizItem => {
-    const activeFilter = getActiveQuizFilter(settings.drill.quizIndex, activeProfile);
-    return drawQuizItem(
+    const item = drawQuizItem(
       randomSeed(),
-      // E2: a due re-deal is the real index, never a fake near it.
-      redealId !== null ? (redealId as DeviationId) : quizFilterArg(activeFilter),
+      quizFilterArg(activeFilter),
       // THE SAME RULES THE FILTER WAS VALIDATED AGAINST, two lines up.
       // `getActiveQuizFilter` uses `strategyRulesFor`, so with surrender
       // indices on it accepts `sur15v10` -- and passing the bare rules
@@ -213,36 +194,20 @@ export function MixedSessionView({
       // it. `drawQuizItem` throws on an unknown id, and this call is a
       // `useState` initialiser, so the throw took the whole screen.
       strategyRulesFor(activeProfile),
-      redealId !== null ? 0 : settings.drill.quizDistractorPct,
+      settings.drill.quizDistractorPct,
       quizSrRef.current,
       Date.now(),
-      exclude,
+      mixedLastIndexRef.current,
     );
+    if (item.deviationId) mixedLastIndexRef.current = item.deviationId;
+    return item;
   };
 
   const drawFor = (type: MixedItemType): MixedCurrent => {
-    const plan = learning.plan(mixedPoolIds());
-    let drawn: MixedCurrent | null = null;
-    if ('redeal' in plan) {
-      const cut = plan.redeal.indexOf(':');
-      const id = plan.redeal.slice(cut + 1);
-      if (plan.redeal.slice(0, cut) === 'flash') {
-        const card = drawMixedFlash(settings.drill, { redeal: id });
-        if (card) drawn = { type: 'flash', card };
-      } else {
-        drawn = { type: 'quiz', item: drawQuizHalf(id, new Set()) };
-      }
-    }
-    if (!drawn) {
-      const exclude = 'exclude' in plan ? plan.exclude : new Set<string>();
-      // An empty basic-strategy deck deals the index item instead; the gate
-      // replaces the screen on the same render anyway.
-      const card = type === 'flash' ? drawMixedFlash(settings.drill, { exclude: keysOfDeck(exclude, 'flash') }) : null;
-      drawn = card ? { type: 'flash', card } : { type: 'quiz', item: drawQuizHalf(null, keysOfDeck(exclude, 'quiz')) };
-    }
-    // A distractor has no key: one more item between, nothing else.
-    learning.dealt(mixedKey(drawn) ?? '');
-    return drawn;
+    // An empty basic-strategy deck deals the index item instead; the gate
+    // replaces the screen on the same render anyway.
+    const card = type === 'flash' ? drawMixedFlash(settings.drill) : null;
+    return card ? { type: 'flash', card } : { type: 'quiz', item: drawQuizHalf() };
   };
 
   const [current, setCurrent] = useState<MixedCurrent>(() => drawFor(pickMixedType(sessionSeed(), 0)));
@@ -296,12 +261,8 @@ export function MixedSessionView({
   const changeScopes = (nextSettings: Settings) => {
     onSettingsChange(nextSettings);
     if (current.type === 'flash' && !feedbackRef.current) {
-      // E2: the cells still waiting for a re-deal sit this draw out too.
-      const plan = learning.plan(mixedPoolIds(nextSettings.drill));
-      const exclude = keysOfDeck('exclude' in plan ? plan.exclude : [], 'flash');
-      const card = drawMixedFlash(nextSettings.drill, { exclude });
+      const card = drawMixedFlash(nextSettings.drill);
       if (!card) return; // empty deck: HandDeckGate takes the screen
-      learning.dealt(`flash:${card.cellId}`);
       setCurrent({ type: 'flash', card });
       session.restartClocks();
     }
@@ -319,8 +280,6 @@ export function MixedSessionView({
   const gradeCurrent = (taken: string): { correct: boolean; correctAction?: Action; event: GradedEvent } => {
     const elapsedMs = performance.now() - answerClockRef.current;
     clearWrongTap();
-    // E2: the item's re-deal key.
-    const itemKey = mixedKey(current);
     if (current.type === 'flash') {
       // #22: the card's schedule before this answer, for "Wrong tap".
       const key = current.card.cellId;
@@ -340,7 +299,6 @@ export function MixedSessionView({
         quizSrRef.current = loadQuizSr();
         prevSrRef.current = { deck: 'quiz', key: result.indexReview.key, prev: result.indexReview.prev };
       }
-      learning.answered(itemKey, result.event.correct, mixedPoolIds().length);
       return { correct: result.event.correct, correctAction: result.correctAction, event: result.event };
     }
     const quizKey = current.item.deviationId;
@@ -354,7 +312,6 @@ export function MixedSessionView({
     );
     quizSrRef.current = result.nextDeck;
     cellBeforeRef.current = result.cellBefore;
-    learning.answered(itemKey, result.event.correct, mixedPoolIds().length);
     return { correct: result.event.correct, event: result.event };
   };
 
@@ -385,10 +342,7 @@ export function MixedSessionView({
             },
           );
     const prevSr = prevSrRef.current;
-    const answeredKey = mixedKey(current);
     showResult(withMissDetail(snapshot, event, cellBeforeRef.current ?? null, activeProfile.rules), event, () => {
-      // E2: a withdrawn miss is not dealt again either.
-      if (answeredKey !== null) learning.withdraw(answeredKey);
       if (!prevSr) return;
       if (prevSr.deck === 'flash') {
         flashSrRef.current = restoreSrCard(flashSrRef.current, prevSr.key, prevSr.prev);
