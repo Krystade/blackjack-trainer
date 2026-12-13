@@ -21,7 +21,7 @@ export function homeLadderContext(stats: Stats, profile?: Profile, now: number =
     sweepDone: (stats.masterySweepsCompleted ?? 0) > 0 || masterySweepDone(loadMasteryRun()),
     rules: profile ? strategyRulesFor(profile) : undefined,
     flashSr: loadFlashSr((profile ?? getActiveProfile()).rules),
-    quizSr: loadQuizSr(),
+    quizSr: loadQuizSr((profile ?? getActiveProfile()).rules),
     now,
     // 1C: the welcome's skips, so Home, guided, Drills and the result lines all see them.
     skipped: skippedRungs(loadOnboarding()),

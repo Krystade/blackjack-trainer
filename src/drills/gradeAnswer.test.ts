@@ -1003,11 +1003,11 @@ describe('gradeIndexTestAnswer', () => {
       const rules = { ...DEFAULT_RULES };
       const dev = indexTestSet(rules).find((d) => d.id === '16v10')!;
       const item = indexTestItemFor(dev, rules, mulberry32(4));
-      const r = gradeIndexTestAnswer(item, 0, {}, NOW);
+      const r = gradeIndexTestAnswer(item, 0, rules, NOW);
       expect(r.correct).toBe(true);
       expect(r.nextDeck['16v10']?.reviews).toBe(1);
       expect(r.nextDeck['16v10']?.paceMs).toBeUndefined();
-      expect(loadQuizSr()['16v10']?.reviews).toBe(1);
+      expect(loadQuizSr(rules)['16v10']?.reviews).toBe(1);
       const stats = loadStats();
       expect(stats.perIndex['16v10']).toEqual({ right: 1, wrong: 0 });
       expect(Object.keys(stats.cellStats ?? {})).toEqual([]);
@@ -1055,7 +1055,7 @@ describe('R9: With-count phantom deviations are index answers', () => {
       const r = gradeFlashcardAnswer(sixteenVTen(-1), 'stand', NO_LS, 900, {}, NOW);
       expect(r.event.correct).toBe(false);
       expect(r.nextDeck['hard-16-v-10']).toBeUndefined();
-      expect(loadQuizSr()['16v10']?.reviews).toBe(1);
+      expect(loadQuizSr(NO_LS)['16v10']?.reviews).toBe(1);
       expect(ls.has(FLASH_SR_KEY)).toBe(false);
       expect(loadStats().cellStats?.['hard-16-v-10']).toBeUndefined();
     } finally {
@@ -1072,7 +1072,7 @@ describe('R9: Index-test answers never count toward basic-strategy categories', 
       const rules = { ...DEFAULT_RULES };
       for (const id of ['16v10', '12v3', 'TTv5'] as const) {
         const dev = indexTestSet(rules).find((d) => d.id === id)!;
-        gradeIndexTestAnswer(indexTestItemFor(dev, rules, mulberry32(4)), 0, {}, NOW);
+        gradeIndexTestAnswer(indexTestItemFor(dev, rules, mulberry32(4)), 0, rules, NOW);
       }
       const stats = loadStats();
       expect(stats.categories.hard).toEqual({ right: 0, wrong: 0 });
@@ -1197,7 +1197,7 @@ describe('spec 2026-12-12: Leitner decks migrate as they load; the Index test pa
         state: 'review', box: 3, scheduledDays: 7, stability: 7, difficulty: 6, dueAt: NOW + 5, lapses: 1, reviews: 7,
       });
       expect(loadFlashSr(DEFAULT_RULES)['hard-16-v-10']).not.toHaveProperty('learningStep');
-      expect(loadQuizSr()['16v10']).toMatchObject({ state: 'relearning', step: 0, box: 0, dueAt: NOW + 5 });
+      expect(loadQuizSr(DEFAULT_RULES)['16v10']).toMatchObject({ state: 'relearning', step: 0, box: 0, dueAt: NOW + 5 });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1206,9 +1206,9 @@ describe('spec 2026-12-12: Leitner decks migrate as they load; the Index test pa
   it('a slow Index test answer grades Hard', () => {
     const rules = { ...DEFAULT_RULES };
     const item = indexTestItemFor(indexTestSet(rules).find((d) => d.id === '16v10')!, rules, mulberry32(4));
-    const fast = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 1500).nextDeck['16v10']!;
+    const fast = gradeIndexTestAnswer(item, 0, rules, NOW, undefined, false, 1500).nextDeck['16v10']!;
     freshStorage(); // spec §8: the second answer must not see the first one's stored review
-    const slow = gradeIndexTestAnswer(item, 0, {}, NOW, undefined, false, 6000).nextDeck['16v10']!;
+    const slow = gradeIndexTestAnswer(item, 0, rules, NOW, undefined, false, 6000).nextDeck['16v10']!;
     // Good moves a new card to the 10m step; Hard repeats the first (5.5m).
     expect([fast.step, slow.step]).toEqual([1, 0]);
   });

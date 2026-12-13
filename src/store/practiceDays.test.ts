@@ -123,7 +123,7 @@ describe('answers with no dated row of their own are dated by the per-day set', 
       playBelow: 'hit',
       label: '16 v 10: stand at 0',
     } as IndexTestItem;
-    gradeIndexTestAnswer(item, 0, {}, now);
+    gradeIndexTestAnswer(item, 0, DEFAULT_RULES, now);
     expect(loadStats().practiceDays).toEqual(['2026-10-14']);
     expect(practiceDays(loadStats(), NOW_SAT()).practised).toBe(1);
   });

@@ -51,17 +51,7 @@ export function flashSrCellId(key: string): string {
 
 /** The stored deck as the cards `rules` play, keyed by cell id (what every reader uses). */
 export function flashSrView(stored: SrDeck, rules: RuleSet): SrDeck {
-  const view: SrDeck = {};
-  for (const [cellId, key] of keysFor(rules)) {
-    const card = stored[key];
-    if (card !== undefined) view[cellId] = card;
-  }
-  return view;
-}
-
-/** True when the stored deck still holds a pre-§5 plain `<cellId>` key. */
-export function hasPlainFlashKeys(stored: SrDeck): boolean {
-  return Object.keys(stored).some((k) => !k.includes('#'));
+  return srKeyView(stored, keysFor(rules));
 }
 
 /**
@@ -70,8 +60,29 @@ export function hasPlainFlashKeys(stored: SrDeck): boolean {
  * wins. Idempotent; a key that is not a known cell is left as it is.
  */
 export function migrateFlashSrKeys(stored: SrDeck, rules: RuleSet): SrDeck {
-  if (!hasPlainFlashKeys(stored)) return stored;
-  const keys = keysFor(rules);
+  return migratePlainSrKeys(stored, keysFor(rules));
+}
+
+/* Shared with the index cards' keys (quizSrKey.ts): `keys` maps a plain id to its stored key. */
+
+/** The stored deck through `keys`, keyed by plain id. */
+export function srKeyView(stored: SrDeck, keys: ReadonlyMap<string, string>): SrDeck {
+  const view: SrDeck = {};
+  for (const [id, key] of keys) {
+    const card = stored[key];
+    if (card !== undefined) view[id] = card;
+  }
+  return view;
+}
+
+/** True when a stored deck still holds a pre-§5 plain key (no `#`). */
+export function hasPlainSrKeys(stored: SrDeck): boolean {
+  return Object.keys(stored).some((k) => !k.includes('#'));
+}
+
+/** Each plain key `keys` knows moves to its stored key; the card seen more recently wins. Idempotent. */
+export function migratePlainSrKeys(stored: SrDeck, keys: ReadonlyMap<string, string>): SrDeck {
+  if (!hasPlainSrKeys(stored)) return stored;
   const out: SrDeck = { ...stored };
   for (const [plain, card] of Object.entries(stored)) {
     const key = keys.get(plain);

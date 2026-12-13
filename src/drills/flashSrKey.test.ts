@@ -201,12 +201,11 @@ describe('§8 two tabs, two stale snapshots: both answers survive', () => {
   });
 
   it('quiz, Index test, Speed and Chart test writers', () => {
-    const quizA = loadQuizSr();
-    const quizB = loadQuizSr();
-    gradeQuizAnswer(drawQuizItem(7, '16v10', H17, 0, {}, NOW), 'stand', H17, 900, quizA, NOW);
+    const quizStale = loadQuizSr(H17);
+    gradeQuizAnswer(drawQuizItem(7, '16v10', H17, 0, {}, NOW), 'stand', H17, 900, quizStale, NOW);
     const item = indexTestItemFor(indexTestSet(H17).find((d) => d.id === '15v10')!, H17, () => 0.5);
-    gradeIndexTestAnswer(item, 4, quizB, NOW + 1);
-    expect(Object.keys(JSON.parse(store.get(QUIZ_SR_KEY)!) as SrDeck).sort()).toEqual(['15v10', '16v10']);
+    gradeIndexTestAnswer(item, 4, H17, NOW + 1);
+    expect(Object.keys(JSON.parse(store.get(QUIZ_SR_KEY)!) as SrDeck).sort()).toEqual(['15v10#4', '16v10#0']);
 
     const flashStale = loadFlashSr(H17);
     const q = drawSpeedQuestion('double', { ids: generateAllCells().map((c) => c.id), weights: null }, H17, 11)!;

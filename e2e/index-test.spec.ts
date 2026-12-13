@@ -57,7 +57,8 @@ test('an answer reviews that index in the quiz deck', async ({ page }) => {
   const { id, index } = await asked(page);
   await typeIndex(page, index);
   const deck = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1') ?? '{}'));
-  expect(deck[id]?.reviews).toBe(1);
+  // Spec 2026-12-12 §5: stored under the index's value for these rules.
+  expect(deck[`${id}#${index}`]?.reviews).toBe(1);
 });
 
 test('Ask is remembered and Best play brings the play quiz back', async ({ page }) => {

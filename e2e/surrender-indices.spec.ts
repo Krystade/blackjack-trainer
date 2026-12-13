@@ -289,7 +289,8 @@ test('the blind pad refuses what the screen disables, out loud', async ({ page }
     deck: JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1') ?? '{}'),
   }));
   expect(graded.perIndex['16v9'], 'no Stats row for the refused tap').toBeUndefined();
-  expect(graded.deck['16v9'], 'no review-deck entry for the refused tap').toBeUndefined();
+  // Spec 2026-12-12 §5: an index card is stored as `<id>#<index>`.
+  expect(Object.keys(graded.deck).filter((k) => k.startsWith('16v9#')), 'no review-deck entry for the refused tap').toEqual([]);
 });
 
 /**
@@ -361,7 +362,8 @@ test('a mixed session gates a quiz item the way the quiz does', async ({ page })
     deck: JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1') ?? '{}'),
   }));
   expect(graded.perIndex['16v9'], 'no Stats row for the refused tap').toBeUndefined();
-  expect(graded.deck['16v9'], 'no review-deck entry for the refused tap').toBeUndefined();
+  // Spec 2026-12-12 §5: an index card is stored as `<id>#<index>`.
+  expect(Object.keys(graded.deck).filter((k) => k.startsWith('16v9#')), 'no review-deck entry for the refused tap').toEqual([]);
 });
 
 /* ---------------------------------------------------------------------- */

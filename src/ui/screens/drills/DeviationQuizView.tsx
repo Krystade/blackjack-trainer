@@ -25,6 +25,7 @@ import { answeredUnderShotClock, answerElapsedMs, readGraceMs } from '../../../d
 import type { SrDeck } from '../../../drills/spacedRepetition';
 import { srCaughtUp, srQueuePick, BLIND_TAP_CHANNEL, SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
 import type { SrAnswerUndo } from '../../../drills/gradeAnswer';
+import { quizSrView } from '../../../drills/quizSrKey';
 import type { AnswerChannel } from '../../../drills/spacedRepetition';
 import { saveSettings } from '../../../store/persist';
 import { ActionBar } from '../../components/ActionBar';
@@ -131,7 +132,7 @@ export function DeviationQuizView({
 
   // R3 (docs/BACKLOG.md, spaced-repetition): per-index miss-weight map,
   // loaded once per mount exactly like FlashcardsView's srDeckRef.
-  const srDeckRef = useRef<SrDeck>(loadQuizSr());
+  const srDeckRef = useRef<SrDeck>(loadQuizSr(activeProfile.rules));
   // #22 / spec 2026-12-12 §7: what undoing the last answer puts back, set at the grade.
   const srUndoRef = useRef<SrAnswerUndo | null>(null);
   // Spec §7: an undone answer's item, which the next draw asks again.
@@ -332,7 +333,7 @@ export function DeviationQuizView({
       event,
       // Spec §7: the index's card goes back and the same item is asked again.
       () => {
-        if (srUndo) srDeckRef.current = undoSrAnswer(srUndo);
+        if (srUndo) srDeckRef.current = quizSrView(undoSrAnswer(srUndo), activeProfile.rules);
         review.unanswered(answered.deviationId);
         pinnedRef.current = { ...answered };
         next();

@@ -30,7 +30,8 @@ import type { IndexTestItem } from './indexTest';
 import { buildIndexTestEvent } from './indexTest';
 import { withCountAdvice } from './withCount';
 import { reviewCard, isGapReview, migrateSrDeck, restoreSrCard, SCREEN_CHANNEL } from './spacedRepetition';
-import { flashSrKey, flashSrView, hasPlainFlashKeys, migrateFlashSrKeys } from './flashSrKey';
+import { flashSrKey, flashSrView, hasPlainSrKeys, migrateFlashSrKeys } from './flashSrKey';
+import { migrateQuizSrKeys, quizSrKey, quizSrView } from './quizSrKey';
 import type { RuleSet } from '../engine/ruleset';
 import { getActiveProfile } from '../store/profiles';
 import { trackedElapsedMs } from './idleAnswer';
@@ -95,7 +96,7 @@ function saveSrDeck(key: string, deck: SrDeck): void {
  */
 export function loadFlashSrStore(): SrDeck {
   const stored = loadSrDeck(FLASH_SR_KEY);
-  return hasPlainFlashKeys(stored) ? migrateFlashSrKeys(stored, getActiveProfile().rules) : stored;
+  return hasPlainSrKeys(stored) ? migrateFlashSrKeys(stored, getActiveProfile().rules) : stored;
 }
 
 /** The flashcards as `rules` play them, keyed by cell id: what every reader draws, counts and shows. */
@@ -107,8 +108,18 @@ export function saveFlashSr(deck: SrDeck): void {
   saveSrDeck(FLASH_SR_KEY, deck);
 }
 
-export function loadQuizSr(): SrDeck {
-  return loadSrDeck(QUIZ_SR_KEY);
+/**
+ * The index deck as stored: `<DeviationId>#<index>` keys (spec §5, quizSrKey.ts).
+ * A plain `<DeviationId>` key from before moves to its index under the ACTIVE profile.
+ */
+export function loadQuizSrStore(): SrDeck {
+  const stored = loadSrDeck(QUIZ_SR_KEY);
+  return hasPlainSrKeys(stored) ? migrateQuizSrKeys(stored, getActiveProfile().rules) : stored;
+}
+
+/** The index cards as `rules` index them, keyed by DeviationId: what every reader draws, counts and shows. */
+export function loadQuizSr(rules: RuleSet): SrDeck {
+  return quizSrView(loadQuizSrStore(), rules);
 }
 
 export function saveQuizSr(deck: SrDeck): void {
@@ -134,7 +145,7 @@ export function writeSrCards(
   keys: readonly string[],
   next: (key: string, prev: SrCard | undefined) => SrCard | undefined,
 ): { prev: Record<string, SrCard | undefined>; stored: SrDeck } {
-  let stored = which === 'quiz' ? loadQuizSr() : loadFlashSrStore();
+  let stored = which === 'quiz' ? loadQuizSrStore() : loadFlashSrStore();
   const prev: Record<string, SrCard | undefined> = {};
   for (const key of keys) {
     prev[key] = stored[key];
@@ -146,8 +157,9 @@ export function writeSrCards(
 
 /**
  * Put an undone answer's card back (spec §8: only that key), and return the
- * deck now stored, for the caller's ref -- the stored flash deck is keyed by
- * `<cellId>#<play>`, so a flash caller views it through `flashSrView`.
+ * deck now stored, for the caller's ref -- the stored decks are keyed by
+ * `<cellId>#<play>` and `<DeviationId>#<index>`, so a caller views it through
+ * `flashSrView` or `quizSrView`.
  */
 export function undoSrAnswer(undo: SrAnswerUndo): SrDeck {
   return writeSrCards(undo.deck, [undo.key], () => undo.prev).stored;
@@ -580,7 +592,9 @@ export function gradeFlashcardAnswer(
   // 10 at TC 0, and it used to reset the cell's box.
   const deviationId = event.deviationId;
   if (deviationId) {
-    const prevIndex = writeSrCards('quiz', [deviationId], (_k, p) => reviewCard(p, correct, now, review)).prev[deviationId];
+    // Spec §5: under the index's key for these rules.
+    const indexKey = quizSrKey(deviationId, rules);
+    const prevIndex = writeSrCards('quiz', [indexKey], (_k, p) => reviewCard(p, correct, now, review)).prev[indexKey];
     const retention = prevIndex && isGapReview(prevIndex, now) ? retentionRow(deviationId, prevIndex, correct, now) : null;
     const cellBefore = persistGrade(event, retention);
     return {
@@ -589,7 +603,7 @@ export function gradeFlashcardAnswer(
       nextDeck: deck,
       cellBefore,
       indexReview: { key: deviationId, prev: prevIndex },
-      srUndo: { deck: 'quiz', key: deviationId, prev: prevIndex },
+      srUndo: { deck: 'quiz', key: indexKey, prev: prevIndex },
     };
   }
 
@@ -672,11 +686,12 @@ export function gradeQuizAnswer(
   let srUndo: SrAnswerUndo | null = null;
   if (item.deviationId) {
     const id = item.deviationId;
-    const written = writeSrCards('quiz', [id], (_k, p) => reviewCard(p, event.correct, now, { elapsedMs, channel }));
-    const prev = written.prev[id];
-    srUndo = { deck: 'quiz', key: id, prev };
+    const key = quizSrKey(id, rules);
+    const written = writeSrCards('quiz', [key], (_k, p) => reviewCard(p, event.correct, now, { elapsedMs, channel }));
+    const prev = written.prev[key];
+    srUndo = { deck: 'quiz', key, prev };
     retention = prev && isGapReview(prev, now) ? retentionRow(id, prev, event.correct, now) : null;
-    nextDeck = written.stored;
+    nextDeck = quizSrView(written.stored, rules);
   }
 
   const cellBefore = persistGrade(event, retention);
@@ -693,8 +708,8 @@ export function gradeQuizAnswer(
 export function gradeIndexTestAnswer(
   item: IndexTestItem,
   answer: number,
-  // The caller's view; spec §8 reviews the stored card instead.
-  _deck: SrDeck,
+  // Spec §5: the index's key is its value under these rules (spec §8 reviews the stored card).
+  rules: RuleSet,
   now: number,
   channel: AnswerChannel = SCREEN_CHANNEL,
   // #24 (R8): the answer was shown after a miss this session -- a copy, not a recall.
@@ -703,9 +718,10 @@ export function gradeIndexTestAnswer(
 ): { event: GradedEvent; nextDeck: SrDeck; correct: boolean; srUndo: SrAnswerUndo; cellBefore: CellTally | null } {
   const event: GradedEvent = { ...buildIndexTestEvent(item, answer), at: new Date(now).toISOString() };
   const id = item.deviationId;
-  const { prev: before, stored: nextDeck } = writeSrCards('quiz', [id], (_k, p) => reviewCard(p, event.correct, now, { elapsedMs, channel, answerShown }));
-  const prev = before[id];
+  const key = quizSrKey(id, rules);
+  const { prev: before, stored } = writeSrCards('quiz', [key], (_k, p) => reviewCard(p, event.correct, now, { elapsedMs, channel, answerShown }));
+  const prev = before[key];
   const retention = prev && isGapReview(prev, now) ? retentionRow(id, prev, event.correct, now) : null;
   const cellBefore = persistGrade(event, retention);
-  return { event, nextDeck, correct: event.correct, srUndo: { deck: 'quiz', key: id, prev }, cellBefore };
+  return { event, nextDeck: quizSrView(stored, rules), correct: event.correct, srUndo: { deck: 'quiz', key, prev }, cellBefore };
 }

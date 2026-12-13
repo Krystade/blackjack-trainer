@@ -326,6 +326,13 @@ describe('srWeight ordering', () => {
     expect(srWeight(reviewState(3), T0)).toBe(SR_NOT_DUE_FLOOR);
   });
 
+  it('a just-missed card on its 10m relearning step outweighs the floor (spec §3 learn-ahead)', () => {
+    const lapsed = reviewCard(reviewState(3), false, T0);
+    expect(lapsed.state).toBe('relearning');
+    expect(srWeight(lapsed, T0)).toBe(1);
+    expect(srWeight(lapsed, T0 - 30 * 60_000)).toBe(SR_NOT_DUE_FLOOR);
+  });
+
   it('a due item weighs 1 + overdueDays + (MAX_BOX - box), overdue-ness capped', () => {
     const learning = reviewCard(undefined, false, T0);
     expect(srWeight(learning, learning.dueAt)).toBe(1 + MAX_BOX);

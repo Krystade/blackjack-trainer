@@ -827,7 +827,7 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
   const askedIndices = activeIndices(gradedRules);
   const drillIndex = drillPerIndex(stats);
   const drillDirection = drillIndexDirection(stats);
-  const quizSrSummary = summarizeSrDeck(loadQuizSr(), askedIndices.length, now);
+  const quizSrSummary = summarizeSrDeck(loadQuizSr(gradedRules), askedIndices.length, now);
   const quizLabelFor = (key: string) =>
     indexSetFor(gradedRules).find((d) => d.id === key)?.label ?? key;
 

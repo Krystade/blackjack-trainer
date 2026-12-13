@@ -1,6 +1,7 @@
 import type { GradedEvent } from '../engine/grade';
 import { persistGrade, writeSrCards, type SrAnswerUndo } from './gradeAnswer';
 import { flashSrKey } from './flashSrKey';
+import { quizSrKey } from './quizSrKey';
 import type { RuleSet } from '../engine/ruleset';
 import type { CellTally } from '../store/cellStats';
 import { reviewCard, SCREEN_CHANNEL, type AnswerChannel } from './spacedRepetition';
@@ -30,9 +31,9 @@ export function gradeSpeedAnswer(
   if (built.correct) return null;
   const { elapsedMs: _untimed, ...event } = built;
   void _untimed;
-  // Spec §5: a flash miss lands on the cell's card for these rules' play.
+  // Spec §5: a miss lands on the card for these rules' play (or index).
   const which = event.deviationId ? 'quiz' : 'flash';
-  const key = event.deviationId ?? flashSrKey(q.cellId, rules);
+  const key = event.deviationId ? quizSrKey(event.deviationId, rules) : flashSrKey(q.cellId, rules);
   const { prev } = writeSrCards(which, [key], (_k, p) => reviewCard(p, false, now, { channel }));
   const srUndo: SrAnswerUndo = { deck: which, key, prev: prev[key] };
   const cellBefore = persistGrade(event, null);

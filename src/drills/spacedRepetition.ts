@@ -424,6 +424,8 @@ export function srWeight(card: SrCard | undefined, now: number): number {
     const overdueDays = Math.min((now - card.dueAt) / DAY_MS, OVERDUE_CAP_DAYS);
     return 1 + overdueDays + (MAX_BOX - card.box);
   }
+  // Spec §3: a (re)learning step inside the learn-ahead window is low-stability work, not "scheduled ahead".
+  if (card.state !== 'review' && card.dueAt - now <= LEARN_AHEAD_MS) return 1;
   return SR_NOT_DUE_FLOOR;
 }
 

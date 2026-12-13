@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { generateAllCells } from '../src/drills/flashcards';
 import { answerAndReadStrip, withSettings } from './helpers';
 
 /**
@@ -36,9 +37,18 @@ test('a graded card shows its box and when it is next due', async ({ page }) => 
 /**
  * The schedule is read AFTER grading, which is the whole value of putting it
  * here: a right answer has to visibly push the next review out.
+ *
+ * Spec 2026-12-12 §1 (FSRS): a NEW card answered right only moves to its 10m
+ * step, still box 0, so every cell is seeded on its last learning step, due
+ * now -- one right answer graduates it to tomorrow, box 1.
  */
 test('getting it right moves the card up a box', async ({ page }) => {
   await withSettings(page, {});
+  await page.addInitScript((ids) => {
+    const now = Date.now();
+    const step = { box: 0, dueAt: now - 60_000, lastSeenAt: now - 11 * 60_000, lapses: 0, reviews: 2, state: 'learning', step: 1, scheduledDays: 0, firstSeenAt: now - 12 * 60_000 };
+    localStorage.setItem('bjtrainer.flashsr.v1', JSON.stringify(Object.fromEntries(ids.map((id) => [id, step]))));
+  }, generateAllCells().map((c) => c.id));
   await openFlashcards(page);
 
   // Play until a correct answer lands, then read the box off the card.
@@ -52,9 +62,11 @@ test('getting it right moves the card up a box', async ({ page }) => {
   }
 
   expect(box, 'no correct answer in twelve tries').not.toBeNull();
-  // A first correct answer promotes out of box 0; anything still at 0 after a
-  // hit means the deck was not written before the line was read.
+  // A right answer on the last step graduates out of box 0; anything still at
+  // 0 after a hit means the deck was not written before the line was read.
   expect(box!).toBeGreaterThan(0);
+  // Not "soon" (a minute step); "in N hours" only between midnight and the 4am rollover.
+  await expect(page.locator('[data-testid="result-strip"] .feedback-sr')).toHaveText(/You'll see this again (tomorrow|in \d+ (hours?|days))$/);
 });
 
 test('an unseen card says nothing rather than pretending to a schedule', async ({ page }) => {

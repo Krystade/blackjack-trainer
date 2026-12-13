@@ -109,11 +109,11 @@ test('With count: a missed index shows the index review date, and Wrong tap rest
   const flashBefore = await storage('bjtrainer.flashsr.v1');
   // Spec 2026-12-12 §5: the cell's card is keyed by its play (H17 12 v 4: stand).
   expect(flashBefore['hard-12-v-4#S']).toBeDefined();
-  expect((await storage('bjtrainer.quizsr.v1'))['12v4']).toBeUndefined();
+  expect((await storage('bjtrainer.quizsr.v1'))['12v4#0']).toBeUndefined();
 
   // Past the index, Stand misses it.
   expect(await answerAndReadStrip(page, page.getByRole('button', { name: 'Stand', exact: true }))).toBe('miss');
-  expect((await storage('bjtrainer.quizsr.v1'))['12v4'], 'the index was not reviewed').toBeDefined();
+  expect((await storage('bjtrainer.quizsr.v1'))['12v4#0'], 'the index was not reviewed').toBeDefined();
   expect(await storage('bjtrainer.flashsr.v1')).toEqual(flashBefore);
   // The index's review (just missed: soon), not the flash cell's (a month).
   const sr = page.locator('[data-testid="result-strip"] .hand-result-sr');
@@ -121,6 +121,6 @@ test('With count: a missed index shows the index review date, and Wrong tap rest
 
   await page.getByRole('button', { name: 'Wrong tap', exact: true }).click();
   await expect(page.getByTestId('hand-result-undone')).toBeVisible();
-  expect((await storage('bjtrainer.quizsr.v1'))['12v4'], 'Wrong tap left the index review in place').toBeUndefined();
+  expect((await storage('bjtrainer.quizsr.v1'))['12v4#0'], 'Wrong tap left the index review in place').toBeUndefined();
   expect(await storage('bjtrainer.flashsr.v1')).toEqual(flashBefore);
 });

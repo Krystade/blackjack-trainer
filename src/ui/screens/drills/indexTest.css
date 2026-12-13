@@ -30,6 +30,14 @@
   font-weight: 700;
 }
 
+/* A miss's first line, "Wrong tap" at its end (wrongTap.css pulls the link's
+   44px tap area out of the line height). */
+.index-test-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
 .index-test-right-index,
 .index-test-play-line {
   font-variant-numeric: tabular-nums;

@@ -121,8 +121,11 @@ test('B2 #38 #39: indexes alone earn a review, and Start asks exactly the due in
   }
   await expect(page.getByTestId('review-done')).toContainText('Review done: all 8 indexes answered right.');
   expect(asked).toHaveLength(8);
-  const quizSr = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1')!));
-  for (const id of due) expect(quizSr[id].dueAt, `${id} was not reviewed`).toBeGreaterThan(Date.now());
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1')!) as Record<string, { dueAt: number }>);
+  // Spec 2026-12-12 §5: the seeded plain ids were re-keyed `<id>#<index>` on the first write.
+  expect(Object.keys(stored).filter((k) => !k.includes('#'))).toEqual([]);
+  const quizSr = Object.fromEntries(Object.entries(stored).map(([k, c]) => [k.split('#')[0]!, c]));
+  for (const id of due) expect(quizSr[id]!.dueAt, `${id} was not reviewed`).toBeGreaterThan(Date.now());
   expect(Object.keys(quizSr).sort()).toEqual([...due].sort()); // nothing else was asked
   expect(await savedSettings(page)).toBe(before);
 });

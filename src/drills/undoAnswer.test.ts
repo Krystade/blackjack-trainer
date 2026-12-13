@@ -7,6 +7,7 @@ import { mulberry32 } from '../engine/cards';
 import type { GradedEvent } from '../engine/grade';
 import { generateAllCells } from './flashcards';
 import { flashSrKey } from './flashSrKey';
+import { quizSrKey } from './quizSrKey';
 import type { Flashcard } from './flashcards';
 import { drawQuizItem } from './deviationQuiz';
 import {
@@ -30,7 +31,7 @@ import { gradeSpeedAnswer } from './speedGrade';
 import { gradeChartTest, recordChartTest, undoChartTest } from './chartTest';
 import { basicPlay } from '../engine/strategy';
 import { FULL_CTX } from './fallbackHand';
-import type { Action } from '../engine/deviations';
+import type { Action, DeviationId } from '../engine/deviations';
 import { recordMisclick } from '../store/undoEvent';
 import { applyEvents } from '../store/stats';
 import { undoLabel, undoOffered, withdrawAnswer } from '../ui/wrongTap';
@@ -66,10 +67,10 @@ const reviewCardDue = (over: Partial<SrCard> = {}): SrCard => ({
 });
 
 /** Stored decks and Stats before any answer, so "after" can be compared byte for byte.
- * `flash` is by cell id; it is stored under each cell's H17 key (spec §5). */
+ * `flash` is by cell id and `quiz` by index id; each is stored under its H17 key (spec §5). */
 function seed(flash: SrDeck, quiz: SrDeck) {
   store.set(FLASH_SR_KEY, JSON.stringify(Object.fromEntries(Object.entries(flash).map(([id, c]) => [flashSrKey(id, H17), c]))));
-  store.set(QUIZ_SR_KEY, JSON.stringify(quiz));
+  store.set(QUIZ_SR_KEY, JSON.stringify(Object.fromEntries(Object.entries(quiz).map(([id, c]) => [quizSrKey(id as DeviationId, H17), c]))));
   saveStats(loadStats());
   return { flash: store.get(FLASH_SR_KEY), quiz: store.get(QUIZ_SR_KEY), stats: statsNow() };
 }
@@ -130,7 +131,7 @@ describe('Flashcards: undo after a right or a wrong answer', () => {
     const before = seed({ [card.cellId]: reviewCardDue() }, { '16v10': reviewCardDue({ box: 3 }) });
     const r = gradeFlashcardAnswer(card, 'stand', H17, 1200, loadFlashSr(H17), NOW);
     expect(r.event.deviationId).toBe('16v10');
-    expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10', prev: reviewCardDue({ box: 3 }) });
+    expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10#0', prev: reviewCardDue({ box: 3 }) });
     undo(r.event, r.srUndo, r.cellBefore);
     expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
@@ -144,8 +145,8 @@ describe('Deviation quiz wiring: the grade result is what the undo restores', ()
       const item = drawQuizItem(7, '16v10', H17, 0, {}, NOW);
       const before = seed({}, { '16v10': reviewCardDue(), '15v10': reviewCardDue({ box: 1 }) });
       const taken = right ? item.correct : other(item.correct);
-      const r = gradeQuizAnswer(item, taken, H17, 2500, loadQuizSr(), NOW);
-      expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10', prev: reviewCardDue() });
+      const r = gradeQuizAnswer(item, taken, H17, 2500, loadQuizSr(H17), NOW);
+      expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10#0', prev: reviewCardDue() });
       expect(store.get(QUIZ_SR_KEY)).not.toBe(before.quiz);
       undo(r.event, r.srUndo, r.cellBefore);
       expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
@@ -171,7 +172,7 @@ describe('Mixed wiring: one session over both decks', () => {
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
     expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
 
-    const quiz = gradeQuizAnswer(item, item.correct, H17, 1500, loadQuizSr(), NOW + 1000);
+    const quiz = gradeQuizAnswer(item, item.correct, H17, 1500, loadQuizSr(H17), NOW + 1000);
     undo(quiz.event, quiz.srUndo, quiz.cellBefore);
     expect(store.get(FLASH_SR_KEY)).toBe(before.flash);
     expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
@@ -209,8 +210,8 @@ describe('Speed, Index test and Chart test undo', () => {
       const dev = indexTestSet(H17).find((d) => d.id === '16v10')!;
       const item = indexTestItemFor(dev, H17, mulberry32(4));
       const before = seed({}, { '16v10': reviewCardDue() });
-      const r = gradeIndexTestAnswer(item, answer, loadQuizSr(), NOW, undefined, false, 1500);
-      expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10', prev: reviewCardDue() });
+      const r = gradeIndexTestAnswer(item, answer, H17, NOW, undefined, false, 1500);
+      expect(r.srUndo).toEqual({ deck: 'quiz', key: '16v10#0', prev: reviewCardDue() });
       undo(r.event, r.srUndo, r.cellBefore);
       expect(store.get(QUIZ_SR_KEY)).toBe(before.quiz);
       expect(statsNow()).toEqual(r.correct ? before.stats : { ...before.stats, misclicks: 1 });

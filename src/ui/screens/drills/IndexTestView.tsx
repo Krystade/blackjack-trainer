@@ -18,6 +18,7 @@ import {
   type IndexTestItem,
 } from '../../../drills/indexTest';
 import { gradeIndexTestAnswer, loadQuizSr, undoSrAnswer } from '../../../drills/gradeAnswer';
+import { quizSrView } from '../../../drills/quizSrKey';
 import { NOTHING_TO_UNDO_TEXT, UNDONE_TEXT, undoLabel, withdrawAnswer } from '../../wrongTap';
 import type { AnswerChannel, SrDeck } from '../../../drills/spacedRepetition';
 import { SCREEN_CHANNEL, VOICE_CHANNEL } from '../../../drills/spacedRepetition';
@@ -94,7 +95,7 @@ export function IndexTestView({
   onSettingsChange: (settings: Settings) => void;
 }) {
   const rules = strategyRulesFor(activeProfile);
-  const srDeckRef = useRef<SrDeck>(loadQuizSr());
+  const srDeckRef = useRef<SrDeck>(loadQuizSr(rules));
   const [item, setItem] = useState<IndexTestItem>(() =>
     drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now()),
   );
@@ -184,7 +185,7 @@ export function IndexTestView({
     const shown = answerWasShown(sessionRef.current, item.deviationId);
     // Spec 2026-12-12 §1: the measured time grades a slow index Hard.
     const elapsedMs = performance.now() - promptShownAtRef.current;
-    const graded = gradeIndexTestAnswer(item, answer, srDeckRef.current, now, channel, shown, elapsedMs);
+    const graded = gradeIndexTestAnswer(item, answer, rules, now, channel, shown, elapsedMs);
     srDeckRef.current = graded.nextDeck;
     const sessionBefore = sessionRef.current;
     sessionRef.current = afterIndexAnswer(sessionRef.current, item.deviationId, graded.correct);
@@ -194,7 +195,7 @@ export function IndexTestView({
       item,
       graded,
       revert: () => {
-        srDeckRef.current = undoSrAnswer(graded.srUndo);
+        srDeckRef.current = quizSrView(undoSrAnswer(graded.srUndo), rules);
         sessionRef.current = sessionBefore;
       },
     });
@@ -433,11 +434,15 @@ export function IndexTestView({
                   {`Correct! ${handText(result.cards, result.up)} — index ${signed(result.index)}`}
                 </div>
               ) : (
-                <div className="index-test-line">
-                  <span className="index-test-verdict">Wrong</span>
-                  <span className="index-test-hand">
-                    {` · ${handText(result.cards, result.up)} · you said ${signed(result.answer)}`}
+                // #22: "Wrong tap" ends the verdict line; its own row pushed OK under the home indicator.
+                <div className="index-test-line index-test-head">
+                  <span>
+                    <span className="index-test-verdict">Wrong</span>
+                    <span className="index-test-hand">
+                      {` · ${handText(result.cards, result.up)} · you said ${signed(result.answer)}`}
+                    </span>
                   </span>
+                  {undo?.id === result.id && undoButton(false)}
                 </div>
               )}
               <div className="index-test-line">
@@ -450,7 +455,6 @@ export function IndexTestView({
                 </span>
               </div>
               {result.review && <div className="index-test-review">{result.review}</div>}
-              {!result.correct && undo?.id === result.id && undoButton(result.correct)}
             </div>
           </ResultStrip>
         )}

@@ -10,6 +10,7 @@ import { gradeFlashcardAnswer, gradeQuizAnswer, gradeMasteryAnswer } from '../dr
 import { generateAllCells } from '../drills/flashcards';
 import type { Flashcard } from '../drills/flashcards';
 import { drawQuizItem } from '../drills/deviationQuiz';
+import { quizSrKey } from '../drills/quizSrKey';
 import { DEFAULT_RULES } from '../engine/ruleset';
 import { correctPlay } from '../engine/strategy';
 
@@ -206,7 +207,7 @@ describe('through the real grade path', () => {
       expect(graded.event.deviationId).toBeDefined();
       expect(graded.nextDeck).toBe(flashDeck);
       const quiz = JSON.parse(store.get('bjtrainer.quizsr.v1') ?? '{}') as Record<string, unknown>;
-      expect(quiz[graded.event.deviationId!]).toBeDefined();
+      expect(quiz[quizSrKey(graded.event.deviationId!, DEFAULT_RULES)]).toBeDefined();
       expect(graded.indexReview?.key).toBe(graded.event.deviationId);
       expect(store.has('bjtrainer.flashsr.v1')).toBe(false);
       expect(loadStats().cellStats!['hard-12-v-3']).toBeUndefined();

@@ -353,7 +353,7 @@ export function FlashcardsView({
     // Wave A review: an index card was reviewed in the QUIZ deck (F4b), so its
     // "Next review" is the index's -- not the untouched flash cell's, which
     // after a missed index read "in N days" while the index was due now.
-    const srCard = indexReview ? loadQuizSr()[indexReview.key] : srDeckRef.current[card.cellId];
+    const srCard = indexReview ? loadQuizSr(activeProfile.rules)[indexReview.key] : srDeckRef.current[card.cellId];
     const plain = formatReviewPlain(srCard, Date.now());
     // Spec 2026-12-12 §4: the answer that made it a leech, and every 4th lapse after, says so.
     const leech = leechWarning(indexReview ? indexReview.prev : prevSr, srCard);

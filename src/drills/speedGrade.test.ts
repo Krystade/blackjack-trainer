@@ -48,7 +48,7 @@ describe('D-R9: Speed records only misses', () => {
     }
     expect(q?.deviationId).toBeTruthy();
     gradeSpeedAnswer(q!, !q!.answer, 900, NOW, H17);
-    expect(loadQuizSr()[q!.deviationId!]).toBeDefined();
+    expect(loadQuizSr(H17)[q!.deviationId!]).toBeDefined();
     expect(loadFlashSr(H17)[q!.cellId]).toBeUndefined();
   });
 });
