@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import { dueAfterDays, isDue, restoreSrCard, reviewCard, type SrCard, type SrDeck } from './spacedRepetition';
 
 /**
@@ -6,11 +6,10 @@ import { dueAfterDays, isDue, restoreSrCard, reviewCard, type SrCard, type SrDec
  * scenarios, run against the real scheduler on a Los Angeles clock.
  */
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
-let saved: string | undefined;
-beforeAll(() => {
-  saved = env.TZ;
-  env.TZ = 'America/Los_Angeles';
-});
+// Set at import, not in beforeAll: module-level clock constants below are
+// built with the local Date constructor and must see the LA zone (CI runs UTC).
+const saved: string | undefined = env.TZ;
+env.TZ = 'America/Los_Angeles';
 afterAll(() => {
   if (saved === undefined) delete env.TZ;
   else env.TZ = saved;
