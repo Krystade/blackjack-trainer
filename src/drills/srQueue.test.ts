@@ -89,7 +89,8 @@ describe('srQueuePick: the tiers, in order', () => {
 
   it('a learning card due beyond the learn-ahead limit waits for practice', () => {
     const d: SrDeck = { x: learning(NOW + LEARN_AHEAD_MS + MIN), y: review(NOW + 5 * DAY) };
-    expect(srQueuePick(['x', 'y'], d, NOW, mulberry32(1))).toEqual({ id: 'x', tier: 'practice' });
+    // Practice deals the card not yet seen today first; x comes back through learn-ahead.
+    expect(srQueuePick(['x', 'y'], d, NOW, mulberry32(1))).toEqual({ id: 'y', tier: 'practice' });
     expect(srQueuePick(['x', 'y'], d, NOW + 2 * MIN, mulberry32(1))).toEqual({ id: 'x', tier: 'ahead' });
   });
 
@@ -186,6 +187,32 @@ describe('srQueuePick: caught up', () => {
     expect(srCaughtUp(['x', 'unseen'], base, NOW)).toBe(false);
     expect(srCaughtUp(['x', 'y'], { ...base, y: review(NOW - MIN) }, NOW)).toBe(false);
     expect(srCaughtUp(['x', 'y'], { ...base, y: learning(NOW + 10 * MIN) }, NOW)).toBe(false);
+  });
+
+  it('practice walks the whole deck: two cards just relearned do not ping-pong forever (bug 2026-12-19)', () => {
+    // Field report: 9,9 v 7 and A,7 v 7 missed and relearned today, now due tomorrow
+    // and in 2 days; every other card due later. Practice dealt those two
+    // alternately, endlessly, because answering early keeps them the soonest due.
+    const rest = ids('c', 8);
+    let deck: SrDeck = {
+      ...Object.fromEntries(rest.map((id, i) => [id, review(NOW + (5 + i) * DAY, NOW - 4 * DAY)])),
+      nines: review(dueAfterDays(NOW, 1), NOW - MIN, { lapses: 1 }),
+      soft18: review(dueAfterDays(NOW, 2), NOW - 2 * MIN, { lapses: 1 }),
+    };
+    const pool = [...rest, 'nines', 'soft18'];
+    let previous: string | null = null;
+    const dealt: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const now = NOW + i * 5000;
+      const pick = srQueuePick(pool, deck, now, mulberry32(50 + i), { previous });
+      expect(pick.tier).toBe('practice');
+      dealt.push(pick.id);
+      deck = { ...deck, [pick.id]: reviewCard(deck[pick.id], true, now, FLUENT) };
+      previous = pick.id;
+    }
+    // Ten draws over ten cards: each card once, the two seen today last.
+    expect([...dealt].sort()).toEqual([...pool].sort());
+    expect(dealt.slice(-2).sort()).toEqual(['nines', 'soft18']);
   });
 
   it('a caught-up pool of nothing but unseen cards (allowance spent elsewhere) still deals', () => {

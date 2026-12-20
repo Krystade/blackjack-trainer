@@ -546,8 +546,9 @@ export interface SrQueueOptions {
  * 2. due reviews (earliest due day first, random within a day) mixed evenly
  *    with new cards while today's new count is under NEW_PER_DAY;
  * 3. learning cards due within LEARN_AHEAD_MS;
- * 4. "all caught up": review ahead -- seen cards, soonest due day first, the
- *    least recently seen within a day (unseen ones only if nothing is seen).
+ * 4. "all caught up": review ahead -- seen cards not yet seen today, soonest
+ *    due day first, the least recently seen within a day; then the least
+ *    recently seen (unseen ones only if nothing is seen).
  */
 export function srQueuePick(
   ids: readonly string[],
@@ -585,9 +586,21 @@ export function srQueuePick(
   if (split.ahead.length > 0) return { id: split.ahead[0]!, tier: 'ahead' };
 
   if (split.seen.length === 0) return { id: weighted(split.unseen), tier: 'practice' };
-  const key = (id: string) => srDay(deck[id]!.dueAt);
-  const soonest = [...split.seen].sort((a, b) => key(a) - key(b) || deck[a]!.lastSeenAt - deck[b]!.lastSeenAt);
-  return { id: soonest[0]!, tier: 'practice' };
+  // Like an Anki review-ahead deck, which holds each card once: cards not yet
+  // seen today go first, soonest due day first. Ordering by due day alone
+  // looped forever on 2026-12-19: an early answer moves a card's due date only
+  // a day or two out, so the same soonest pair stayed soonest. Once every card
+  // has been seen today, the least recently seen comes next, a round robin.
+  const today = srDay(now);
+  const seenToday = (id: string) => srDay(deck[id]!.lastSeenAt) === today;
+  const order = (a: string, b: string) => {
+    const ta = seenToday(a);
+    const tb = seenToday(b);
+    if (ta !== tb) return ta ? 1 : -1;
+    const byDay = ta ? 0 : srDay(deck[a]!.dueAt) - srDay(deck[b]!.dueAt);
+    return byDay || deck[a]!.lastSeenAt - deck[b]!.lastSeenAt;
+  };
+  return { id: [...split.seen].sort(order)[0]!, tier: 'practice' };
 }
 
 /** Nothing in `ids` is due, learnable ahead or new today: the drill is reviewing ahead. */
