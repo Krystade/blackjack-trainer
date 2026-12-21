@@ -49,3 +49,17 @@
 .trip-indexes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; }
 .trip-indexes li { padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-md); }
 .trip-indexes li:first-child { border-top: 0; }
+/* Jack 2026-12-20 (option C): every miss as a tile, his answer struck over the right one. */
+.pretrip-missgroup h3 { margin: 0 0 6px; font-size: var(--fs-sm); color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.pretrip-missgroup h3 span { color: var(--bad); margin-left: 6px; }
+.pretrip-misscards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pretrip-misscard { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.pretrip-misshand { display: flex; align-items: center; gap: 3px; min-height: 30px; min-width: 0; }
+.pretrip-misshand em { font-style: normal; color: var(--ink-faint); margin: 0 3px; font-size: var(--fs-sm); }
+.pretrip-misshand b { font-weight: 600; font-size: var(--fs-sm); }
+.pretrip-minicard { display: inline-grid; place-items: center; flex: 0 1 22px; min-width: 15px; letter-spacing: -0.04em; height: 30px; padding: 0 2px; border-radius: 4px; background: #f3efe4; color: #111; font-weight: 700; font-size: var(--fs-sm); }
+.pretrip-minicard.red { color: #b3261e; }
+.pretrip-misstag { font-size: var(--fs-xs); color: var(--ink-faint); }
+.pretrip-missans { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--fs-sm); }
+.pretrip-missans s { color: var(--bad); }
+.pretrip-missans strong { color: var(--good); }

@@ -163,12 +163,44 @@ export function isRight(q: Question, answer: string | number | boolean, profile:
   }
 }
 
+/**
+ * Jack 2026-12-20: "more info on what was wrong". A miss as the results tile
+ * draws it: the question, the hand when there is one, what he answered and
+ * what was right. Saved with the result (plain JSON).
+ */
+export interface MissDetail {
+  prompt: string;
+  cards?: Card[];
+  up?: Rank;
+  /** "at +3" for an index, the working for a bet. */
+  tag?: string;
+  you: string;
+  right: string;
+}
+
+export function missDetail(q: Question, answer: string | number | boolean): MissDetail {
+  switch (q.kind) {
+    case 'play':
+      return { prompt: handLabel(q.cards, q.up), cards: q.cards, up: q.up, ...(q.tc !== undefined ? { tag: `at ${signedNum(q.tc)}` } : {}), you: String(answer), right: q.correct };
+    case 'insurance':
+      return { prompt: 'Insurance', tag: `at ${signedNum(q.tc)}`, you: answer ? 'take' : 'decline', right: q.take ? 'take' : 'decline' };
+    case 'count':
+      return { prompt: 'End of the deck', you: signedNum(Number(answer)), right: signedNum(q.correct) };
+    case 'tc':
+      return { prompt: `RC ${signedNum(q.rc)} ÷ ${q.decks} ${q.decks === 1 ? "deck" : "decks"}`, you: signedNum(Number(answer)), right: signedNum(q.correct) };
+    case 'bet':
+      return { prompt: `TC ${signedNum(q.tc)}`, tag: `RC ${signedNum(q.rc)} ÷ ${q.decks}`, you: betAnswerLabel(answer as BetAnswer), right: betAnswerLabel(q.correct) };
+  }
+}
+
 export interface SectionResult {
   n: number;
   right: number;
   passed: boolean;
   /** Labels of the missed questions (what to drill). */
   misses: string[];
+  /** Each miss with his answer (checks from 2026-12-20 on). */
+  details?: MissDetail[];
 }
 
 export function sectionPassed(id: SectionId, n: number, right: number): boolean {

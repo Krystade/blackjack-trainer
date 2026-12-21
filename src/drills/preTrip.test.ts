@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getActiveProfile, strategyRulesFor } from '../store/profiles';
-import { BASIC_HANDS, buildCheck, isRight, overallPassed, sectionPassed, verdictLine, SECTION_ORDER } from './preTrip';
+import { BASIC_HANDS, buildCheck, isRight, missDetail, overallPassed, sectionPassed, verdictLine, SECTION_ORDER } from './preTrip';
+import type { Card, Rank } from '../engine/cards';
 import { askedIndexSet } from './deviationQuiz';
 
 const profile = getActiveProfile();
@@ -49,5 +50,24 @@ describe('pre-trip buttons', () => {
       const c = buildCheck(rules, cp, seed);
       for (const q of [...c.basic, ...c.index]) if (q.kind === 'play') expect(q.legal).toContain(q.correct);
     }
+  });
+});
+
+describe('missDetail (Jack 2026-12-20: what was wrong, not only the right answer)', () => {
+  const c = (rank: Rank, suit: Card['suit'] = 's'): Card => ({ rank, suit });
+  it('a play miss keeps the hand, the count and both answers', () => {
+    const d = missDetail({ kind: 'play', cards: [c('10'), c('6', 'h')], up: '10', tc: 1, correct: 'stand', legal: ['hit', 'stand'], label: 'x' }, 'hit');
+    expect(d).toEqual({ prompt: '10,6 v 10', cards: [c('10'), c('6', 'h')], up: '10', tag: 'at +1', you: 'hit', right: 'stand' });
+  });
+  it('a basic-strategy miss has no count tag', () => {
+    expect(missDetail({ kind: 'play', cards: [c('A'), c('7')], up: '9', correct: 'hit', legal: ['hit', 'stand'], label: 'x' }, 'stand').tag).toBeUndefined();
+  });
+  it('insurance, the count and the true count read as words and signed numbers', () => {
+    expect(missDetail({ kind: 'insurance', up: 'A', tc: 3, take: true, label: 'x' }, false)).toMatchObject({ prompt: 'Insurance', tag: 'at +3', you: 'decline', right: 'take' });
+    expect(missDetail({ kind: 'count', cards: [], correct: 2, label: 'x' }, 0)).toMatchObject({ prompt: 'End of the deck', you: '0', right: '+2' });
+    expect(missDetail({ kind: 'tc', rc: 7, decks: 2.5, correct: 3, label: 'x' }, 2)).toMatchObject({ prompt: 'RC +7 ÷ 2.5 decks', you: '+2', right: '+3' });
+  });
+  it('a bet miss shows the true count and how it was worked', () => {
+    expect(missDetail({ kind: 'bet', rc: 7, decks: 2.5, tc: 3, options: [], correct: 4, label: 'x' }, 2)).toMatchObject({ prompt: 'TC +3', tag: 'RC +7 ÷ 2.5', you: '2u', right: '4u' });
   });
 });

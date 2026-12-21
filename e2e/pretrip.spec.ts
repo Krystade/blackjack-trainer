@@ -58,6 +58,17 @@ test('pre-trip check: Home opens it, five sections run, results and trend are ke
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.pretrip.v1') ?? '[]').length);
   expect(kept).toBe(1);
 
+  // Jack 2026-12-20: every miss is a tile with his answer and the right one, none cut off, and the answers are saved.
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.pretrip.v1') ?? '[]')[0].sections);
+  const sections = Object.values(saved) as { misses: string[]; details?: { you: string; right: string }[] }[];
+  const total = sections.reduce((n, x) => n + x.misses.length, 0);
+  expect(total).toBeGreaterThan(8);
+  for (const x of sections) expect(x.details ?? []).toHaveLength(x.misses.length);
+  await expect(page.getByTestId('pretrip-misscard')).toHaveCount(total);
+  const one = sections.find((x) => x.details && x.details.length > 0)!.details![0]!;
+  await expect(results.getByLabel('you: ' + one.you).first()).toBeVisible();
+  await expect(results.getByLabel('right: ' + one.right).first()).toBeVisible();
+
   // Owner 2026-12-03: "Drill these" replays the misses with the answer shown.
   await results.getByRole('button', { name: 'Drill these', exact: true }).click();
   await expect(progress).toContainText('left');

@@ -7,6 +7,7 @@ import {
   SECTION_ORDER,
   buildCheck,
   isRight,
+  missDetail,
   loadPreTrip,
   overallPassed,
   savePreTrip,
@@ -18,6 +19,7 @@ import {
   type Question,
   type SectionId,
   type SectionResult,
+  type MissDetail,
 } from '../../drills/preTrip';
 import { betAnswerLabel } from '../../drills/betSizing';
 import { ActionBar } from '../components/ActionBar';
@@ -68,6 +70,7 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
     if (isRight(q, a, cp)) t.right += 1;
     else {
       t.misses.push(q.label);
+      (t.details ??= []).push(missDetail(q, a));
       if (q.kind !== 'count') missed.current.push(q);
     }
     const qs = check[id];
@@ -260,7 +263,8 @@ function CountStep({ q, onAnswer }: { q: Extract<Question, { kind: 'count' }>; o
 }
 
 function Results({ result, history, onRetake, onDone, onDrill, onCard }: { result: CheckResult; history: CheckResult[]; onRetake: () => void; onDone: () => void; onDrill?: () => void; onCard: () => void }) {
-  const misses = SECTION_ORDER.flatMap((id) => (result.sections[id]?.passed ? [] : result.sections[id]?.misses ?? []));
+  // Jack 2026-12-20: every miss, passed sections too, with what he answered (was: the right answers, cut at 8).
+  const groups = SECTION_ORDER.map((id) => ({ id, s: result.sections[id] })).filter((g) => (g.s?.misses.length ?? 0) > 0);
   return (
     <div className="pretrip-results" data-testid="pretrip-results" data-passed={result.passed ? 'true' : 'false'}>
       <p className="pretrip-sub">
@@ -282,13 +286,26 @@ function Results({ result, history, onRetake, onDone, onDrill, onCard }: { resul
       <p className="pretrip-verdict" data-testid="pretrip-verdict">
         {verdictLine(result)}
       </p>
-      {misses.length > 0 && (
-        <ul className="pretrip-misses" aria-label="Missed">
-          {misses.slice(0, 8).map((m, i) => (
-            <li key={i}>{m}</li>
-          ))}
-        </ul>
-      )}
+      {groups.map(({ id, s }) => (
+        <section key={id} className="pretrip-missgroup" data-section={id} aria-label={MISS_GROUP[id] + ' missed'}>
+          <h3>
+            {MISS_GROUP[id]} <span>{s!.misses.length} missed</span>
+          </h3>
+          {s!.details && s!.details.length === s!.misses.length ? (
+            <div className="pretrip-misscards">
+              {s!.details.map((d, i) => (
+                <MissCard key={i} d={d} />
+              ))}
+            </div>
+          ) : (
+            <ul className="pretrip-misses">
+              {s!.misses.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
       <div className="pretrip-actions">
         {onDrill && (
           <button type="button" className="u-btn u-btn-primary" onClick={onDrill}>
@@ -306,6 +323,37 @@ function Results({ result, history, onRetake, onDone, onDrill, onCard }: { resul
         Trip card
       </button>
       <Trend history={history} />
+    </div>
+  );
+}
+
+const MISS_GROUP: Record<SectionId, string> = { basic: 'Basic strategy', count: 'Count', tc: 'True count', index: 'Indexes', bet: 'Bet ramp' };
+const RED = new Set(['h', 'd']);
+
+/** One miss: the hand drawn small (or the question), then his answer struck over the right one. */
+function MissCard({ d }: { d: MissDetail }) {
+  return (
+    <div className="pretrip-misscard" data-testid="pretrip-misscard">
+      <div className="pretrip-misshand">
+        {d.cards && d.up ? (
+          <>
+            {d.cards.map((c, i) => (
+              <span key={i} className={RED.has(c.suit) ? 'pretrip-minicard red' : 'pretrip-minicard'}>
+                {c.rank}
+              </span>
+            ))}
+            <em>v</em>
+            <span className="pretrip-minicard">{d.up}</span>
+          </>
+        ) : (
+          <b>{d.prompt}</b>
+        )}
+      </div>
+      {d.tag && <div className="pretrip-misstag">{d.tag}</div>}
+      <div className="pretrip-missans">
+        <s aria-label={'you: ' + d.you}>{d.you}</s>
+        <strong aria-label={'right: ' + d.right}>{d.right}</strong>
+      </div>
     </div>
   );
 }
