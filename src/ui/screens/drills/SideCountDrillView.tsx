@@ -15,6 +15,7 @@ import { signed } from '../../../drills/signed';
 import { PlayingCard } from '../../components/PlayingCard';
 import { NumPad } from '../../components/NumPad';
 import { Segmented, Stepper } from '../Settings';
+import { NextRunPanel } from '../../components/NextRunPanel';
 import { useAudio } from '../../../audio/useAudio';
 import { cancelSpeech, speak, speakAsync } from '../../../audio/speech';
 import { speechOptsFrom } from '../../../audio/speechOpts';
@@ -373,6 +374,27 @@ export function SideCountDrillView({
   const shownCards = run && shown >= 0 ? run.groups[shown] : null;
   const right = answers.filter((a) => a.correct).length;
 
+  // 2026-12-21 (option C): drawn by the setup screen and again in the result's Next run panel.
+  const cardsRow = (
+    <Stepper label="Cards" value={cards} min={8} max={Math.max(8, activeProfile.rules.decks * 52 - 26)} step={2} onChange={setCards} />
+  );
+  const paceRow = (
+    <div className="settings-row">
+      <span className="settings-label">Pace</span>
+      <Segmented
+        options={PACES.map((p) => ({ value: String(p), label: `${(p / 1000).toFixed(1)}s` }))}
+        value={String(paceMs)}
+        onChange={(v) => setPaceMs(Number(v))}
+      />
+    </div>
+  );
+  /** 2026-12-21 (Jack): from the result to the setup screen, settings as left. */
+  const backToSetup = () => {
+    runIdRef.current += 1;
+    cancelSpeech();
+    go('setup');
+  };
+
   return (
     <div className="drill-screen side-count-drill" data-testid="side-count-drill" data-phase={phase}>
       <div className="drill-topbar">
@@ -412,15 +434,8 @@ export function SideCountDrillView({
                   . Bet {triggerText(plan)} (true count, floored; {activeProfile.rules.decks} decks).
                 </p>
               )}
-              <Stepper label="Cards" value={cards} min={8} max={Math.max(8, activeProfile.rules.decks * 52 - 26)} step={2} onChange={setCards} />
-              <div className="settings-row">
-                <span className="settings-label">Pace</span>
-                <Segmented
-                  options={PACES.map((p) => ({ value: String(p), label: `${(p / 1000).toFixed(1)}s` }))}
-                  value={String(paceMs)}
-                  onChange={(v) => setPaceMs(Number(v))}
-                />
-              </div>
+              {cardsRow}
+              {paceRow}
               <div className="settings-row">
                 <span className="settings-label">Checkpoints</span>
                 <Segmented
@@ -558,6 +573,10 @@ export function SideCountDrillView({
               </li>
             ))}
           </ul>
+          <NextRunPanel onAllSettings={backToSetup}>
+            {cardsRow}
+            {paceRow}
+          </NextRunPanel>
           <button type="button" className="drill-primary-btn drill-replay-btn" onClick={start}>
             Again
           </button>

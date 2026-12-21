@@ -43,6 +43,7 @@ import { VoiceStatusBar } from '../../components/VoiceStatusBar';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
 import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
+import { NextRunPanel } from '../../components/NextRunPanel';
 import { RungProgressLine } from './RungProgressLine';
 import { DRILL_RUNG } from './rungProgress';
 
@@ -693,6 +694,28 @@ export function TrueCountDrillView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, phase]);
 
+  // 2026-12-21 (option C): drawn by the setup screen and again in the result's Next run panel.
+  const weightingRow = (
+    <CountWeighting settings={settings} onSettingsChange={onSettingsChange} />
+  );
+  const maxDecksRow = (
+    <Stepper
+      label="Max decks remaining"
+      value={maxDecks}
+      min={1}
+      max={8}
+      step={1}
+      format={(v) => `${v} decks`}
+      onChange={setMaxDecks}
+    />
+  );
+  /** 2026-12-21 (Jack): from the result to the setup screen, settings as left. */
+  const backToSetup = () => {
+    runIdRef.current += 1;
+    void releaseWakeLock();
+    setPhase('setup');
+  };
+
   return (
     <div className="drill-screen">
       <div className="drill-topbar">
@@ -720,16 +743,8 @@ export function TrueCountDrillView({
       {phase === 'setup' && (
         <div className="count-setup">
           <DrillIntroCard example={tcExample} open={intro.open} onDismiss={intro.dismiss} />
-          <CountWeighting settings={settings} onSettingsChange={onSettingsChange} />
-          <Stepper
-            label="Max decks remaining"
-            value={maxDecks}
-            min={1}
-            max={8}
-            step={1}
-            format={(v) => `${v} decks`}
-            onChange={setMaxDecks}
-          />
+          {weightingRow}
+          {maxDecksRow}
 
           <label className="count-toggle">
             <input
@@ -911,6 +926,12 @@ export function TrueCountDrillView({
           </div>
           {/* L-3: the Home ladder rung this drill feeds. */}
           <RungProgressLine rung={DRILL_RUNG.truecount} profile={activeProfile} />
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {weightingRow}
+              {maxDecksRow}
+            </NextRunPanel>
+          )}
           <DrillPrimaryBar label="Next" onPrimary={start} secondaryLabel="Back to Drills" onSecondary={handleBack} />
         </div>
       )}
@@ -936,6 +957,12 @@ export function TrueCountDrillView({
           </div>
           {/* L-3: the Home ladder rung this drill feeds. */}
           <RungProgressLine rung={DRILL_RUNG.truecount} profile={activeProfile} />
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {weightingRow}
+              {maxDecksRow}
+            </NextRunPanel>
+          )}
           <DrillPrimaryBar label="Next" onPrimary={start} secondaryLabel="Back to Drills" onSecondary={handleBack} />
         </div>
       )}

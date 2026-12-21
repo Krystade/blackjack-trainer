@@ -88,6 +88,7 @@ import { rungDone } from '../nextStep';
 import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSession';
 import { useEyesFreeSetup, useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
+import { NextRunPanel } from '../../components/NextRunPanel';
 import { cardsLabel, stretchLine } from '../../../drills/checkpointCopy';
 import { plainNumber, signed, withMinusSigns } from '../../../drills/signed';
 import './countDrillView.css';
@@ -1511,6 +1512,18 @@ export function CountDrillView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [easyStartPending]);
 
+  /**
+   * 2026-12-21 (Jack): the result screen opens the setup screen, settings as
+   * left, so the next run can change them before Start. Same teardown as
+   * Back, without leaving the drill.
+   */
+  const backToSetup = () => {
+    runIdRef.current += 1;
+    cancelSpeech();
+    void releaseWakeLock();
+    setPhase('setup');
+  };
+
   const handleBack = () => {
     // Bump runId synchronously (before onBack triggers any unmount) so any
     // in-flight speech-driven loop's next staleness check fails immediately,
@@ -2356,6 +2369,58 @@ export function CountDrillView({
     </div>
   );
 
+  // 2026-12-21 (option C): the controls changed between runs, drawn by the
+  // setup screen and again in the result's Next run panel.
+  const roundsRow = tableOn && (
+    <div className="settings-row">
+      <span className="settings-label">Length (rounds)</span>
+      <Segmented
+        options={TABLE_ROUND_CHOICES.map((n) => ({ value: String(n), label: String(n) }))}
+        value={String(tableRounds(settings.drill.countTableRounds))}
+        onChange={(v) => updateDrill({ countTableRounds: Number(v) })}
+      />
+    </div>
+  );
+  const lengthRow = !countdownMode && !tableOn && (
+    <Stepper
+      label="Length"
+      value={settings.drill.countLengthCards}
+      min={13}
+      max={312}
+      step={13}
+      format={(v) => `${v} cards`}
+      onChange={(v) => updateDrill({ countLengthCards: v })}
+    />
+  );
+  const paceRow = rampOn ? (
+    <div className="settings-row settings-note-row" data-testid="pace-ramp-note">
+      The pace ramp sets the time per card: {rampStatus.ms}ms now. Turn it off to set your own.
+    </div>
+  ) : (
+    <Stepper
+      label="Time per card"
+      value={settings.drill.countIntervalMs}
+      min={300}
+      max={3000}
+      step={50}
+      format={(v) => `${v}ms`}
+      onChange={(v) => updateDrill({ countIntervalMs: v })}
+    />
+  );
+  const nextCardRow = (
+    <div className="settings-row">
+      <span className="settings-label">Next card</span>
+      <Segmented
+        options={[
+          { value: 'timed', label: 'Auto' },
+          { value: 'manual', label: 'On tap' },
+        ]}
+        value={settings.drill.countManual ? 'manual' : 'timed'}
+        onChange={(v) => updateDrill({ countManual: v === 'manual' })}
+      />
+    </div>
+  );
+
   /** E5 (W2-8): the dealt run, closed under "Show the run". */
   const runList = (
     <CountRunList
@@ -2421,16 +2486,7 @@ export function CountDrillView({
               />
             </div>
           )}
-          {tableOn && (
-            <div className="settings-row">
-              <span className="settings-label">Length (rounds)</span>
-              <Segmented
-                options={TABLE_ROUND_CHOICES.map((n) => ({ value: String(n), label: String(n) }))}
-                value={String(tableRounds(settings.drill.countTableRounds))}
-                onChange={(v) => updateDrill({ countTableRounds: Number(v) })}
-              />
-            </div>
-          )}
+          {roundsRow}
           {tableOn && (
             <div className="settings-row">
               {/* Wave X (item 8): dealt at the time per card, or all at once. */}
@@ -2445,17 +2501,7 @@ export function CountDrillView({
               />
             </div>
           )}
-          {!countdownMode && !tableOn && (
-              <Stepper
-                label="Length"
-                value={settings.drill.countLengthCards}
-                min={13}
-                max={312}
-                step={13}
-                format={(v) => `${v} cards`}
-                onChange={(v) => updateDrill({ countLengthCards: v })}
-              />
-          )}
+          {lengthRow}
 
           <div className="drill-mode-row">
           {/* D2: offered in Countdown as well now. That mode is fifty-one
@@ -2542,33 +2588,9 @@ export function CountDrillView({
               Step the pace up as I get it right
             </label>
           )}
-          {rampOn ? (
-            <div className="settings-row settings-note-row" data-testid="pace-ramp-note">
-              The pace ramp sets the time per card: {rampStatus.ms}ms now. Turn it off to set your own.
-            </div>
-          ) : (
-            <Stepper
-              label="Time per card"
-              value={settings.drill.countIntervalMs}
-              min={300}
-              max={3000}
-              step={50}
-              format={(v) => `${v}ms`}
-              onChange={(v) => updateDrill({ countIntervalMs: v })}
-            />
-          )}
+          {paceRow}
 
-          <div className="settings-row">
-            <span className="settings-label">Next card</span>
-            <Segmented
-              options={[
-                { value: 'timed', label: 'Auto' },
-                { value: 'manual', label: 'On tap' },
-              ]}
-              value={settings.drill.countManual ? 'manual' : 'timed'}
-              onChange={(v) => updateDrill({ countManual: v === 'manual' })}
-            />
-          </div>
+          {nextCardRow}
 
           {!countdownMode && !tableOn && (
             <>
@@ -3063,6 +3085,14 @@ export function CountDrillView({
           {/* L-3: the Home ladder rung this drill feeds. */}
           <RungProgressLine rung={DRILL_RUNG.count} />
           {checkpointBlock}
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {roundsRow}
+              {lengthRow}
+              {paceRow}
+              {nextCardRow}
+            </NextRunPanel>
+          )}
           {runList}
           {/* E5: one exit. The top bar's Back is it; a second "Back to
               Drills" here did the same thing. */}
@@ -3119,6 +3149,14 @@ export function CountDrillView({
                 </div>
               );
             })()}
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {roundsRow}
+              {lengthRow}
+              {paceRow}
+              {nextCardRow}
+            </NextRunPanel>
+          )}
           {runList}
           {/* E5: one exit. The top bar's Back is it; a second "Back to
               Drills" here did the same thing. */}

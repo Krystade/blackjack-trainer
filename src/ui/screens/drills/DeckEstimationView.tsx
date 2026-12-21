@@ -17,6 +17,7 @@ import type { DepthResolution } from '../../../drills/depthResolution';
 import { loadStats, saveStats, saveSettings } from '../../../store/persist';
 import { focusSwallowsKey } from '../../keyboardFocus';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
+import { NextRunPanel } from '../../components/NextRunPanel';
 import { answerTooSoon } from '../../answerBounce';
 
 // This drill is deliberately visual-only (judging a physical card stack) --
@@ -234,6 +235,37 @@ export function DeckEstimationView({
   // visible at the high end.
   const fillPct = Math.min(96, Math.max(4, fraction * 100));
 
+  // 2026-12-21 (option C): drawn by the setup screen and again in the result's Next run panel.
+  const shoeRow = (
+    <Stepper
+      label="Shoe size"
+      value={totalDecks}
+      min={1}
+      max={8}
+      step={1}
+      format={(v) => `${v} decks`}
+      onChange={setTotalDecks}
+    />
+  );
+  const resolutionRow = (
+    <div className="settings-row">
+      <span className="settings-label"><Term id="resolution">Resolution</Term></span>
+      <Segmented
+        options={[
+          { value: 'half', label: 'Half' },
+          { value: 'last-deck', label: 'Last deck' },
+          { value: 'quarter', label: 'Quarter' },
+        ]}
+        value={resolution}
+        onChange={setResolution}
+      />
+    </div>
+  );
+  /** 2026-12-21 (Jack): from the result to the setup screen, settings as left. */
+  const backToSetup = () => {
+    if (!answerTooSoon(resultShownAtRef.current)) setPhase('setup');
+  };
+
   return (
     <div className="drill-screen">
       <div className="drill-topbar">
@@ -246,27 +278,8 @@ export function DeckEstimationView({
       {phase === 'setup' && (
         <div className="count-setup">
           <DrillIntroCard example={deckExample} open={intro.open} onDismiss={intro.dismiss} />
-          <Stepper
-            label="Shoe size"
-            value={totalDecks}
-            min={1}
-            max={8}
-            step={1}
-            format={(v) => `${v} decks`}
-            onChange={setTotalDecks}
-          />
-          <div className="settings-row">
-            <span className="settings-label"><Term id="resolution">Resolution</Term></span>
-            <Segmented
-              options={[
-                { value: 'half', label: 'Half' },
-                { value: 'last-deck', label: 'Last deck' },
-                { value: 'quarter', label: 'Quarter' },
-              ]}
-              value={resolution}
-              onChange={setResolution}
-            />
-          </div>
+          {shoeRow}
+          {resolutionRow}
           <div className="settings-row settings-note-row">
             Judge decks remaining from the discard tray. Visual only: there is no eyes-free mode.
             {resolution === 'half' && <> Answer to the half deck.</>}
@@ -336,6 +349,10 @@ export function DeckEstimationView({
             {question.cardsDealt} of {question.totalDecks * 52} cards dealt ({question.totalDecks}-deck
             shoe).
           </div>
+          <NextRunPanel onAllSettings={backToSetup}>
+            {shoeRow}
+            {resolutionRow}
+          </NextRunPanel>
           <DrillPrimaryBar
             label="Next"
             onPrimary={() => {

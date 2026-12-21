@@ -56,6 +56,7 @@ import {
   isLastDeckTightened,
 } from '../../../drills/depthResolution';
 import { DrillPrimaryBar } from '../../components/DrillPrimaryBar';
+import { NextRunPanel } from '../../components/NextRunPanel';
 import { RungProgressLine } from './RungProgressLine';
 import { DRILL_RUNG } from './rungProgress';
 
@@ -539,6 +540,17 @@ export function ProduceTcDrillView({
   const dealtFraction = (totalDecks - round.decksRemaining) / totalDecks;
   const fillPct = Math.min(98, Math.max(2, dealtFraction * 100));
 
+  // 2026-12-21 (option C): drawn by the setup screen and again in the result's Next run panel.
+  const weightingRow = (
+    <CountWeighting settings={settings} onSettingsChange={onSettingsChange} />
+  );
+  /** 2026-12-21 (Jack): from the result to the setup screen, settings as left. */
+  const backToSetup = () => {
+    runIdRef.current += 1;
+    void releaseWakeLock();
+    setPhase('setup');
+  };
+
   return (
     <div className="drill-screen">
       <div className="drill-topbar">
@@ -553,7 +565,7 @@ export function ProduceTcDrillView({
       {phase === 'setup' && (
         <div className="count-setup">
           <DrillIntroCard example={produceExample} open={intro.open} onDismiss={intro.dismiss} />
-          <CountWeighting settings={settings} onSettingsChange={onSettingsChange} />
+          {weightingRow}
           <label className="count-toggle">
             <input
               type="checkbox"
@@ -680,7 +692,14 @@ export function ProduceTcDrillView({
       {/* Wave A review: a direct child of the screen, so it sits at the foot
           (margin-top: auto) rather than between the strip and the tray. */}
       {lastResult && !eyesFree && phase === 'result' && (
-        <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
+        <>
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {weightingRow}
+            </NextRunPanel>
+          )}
+          <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
+        </>
       )}
 
       {phase === 'answering' && (
@@ -751,7 +770,17 @@ export function ProduceTcDrillView({
               </>
             )}
           </div>
-          <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
+          {!autoStart && (
+            <NextRunPanel onAllSettings={backToSetup}>
+              {weightingRow}
+            </NextRunPanel>
+          )}
+          {!autoStart && (
+          <NextRunPanel onAllSettings={backToSetup}>
+            {weightingRow}
+          </NextRunPanel>
+        )}
+        <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
         </div>
       )}
     </div>
