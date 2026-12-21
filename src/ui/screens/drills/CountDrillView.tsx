@@ -2552,7 +2552,7 @@ export function CountDrillView({
               value={settings.drill.countIntervalMs}
               min={300}
               max={3000}
-              step={100}
+              step={50}
               format={(v) => `${v}ms`}
               onChange={(v) => updateDrill({ countIntervalMs: v })}
             />
@@ -2590,7 +2590,7 @@ export function CountDrillView({
                     value={settings.drill.countTimedStartMs}
                     min={300}
                     max={2000}
-                    step={100}
+                    step={50}
                     format={(v) => `${v}ms`}
                     onChange={(v) => updateDrill({ countTimedStartMs: v })}
                   />
