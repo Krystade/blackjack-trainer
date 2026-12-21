@@ -42,7 +42,20 @@ export function vpGapPx(fixedBottom: number, viewportHeight: number): number {
   return Math.round(gap);
 }
 
-/** Measure once and publish `--vp-gap` on <html>. Returns the value set, or null outside standalone. */
+/**
+ * 2026-12-20: `--app-h` MEASURED TOO. app.css sizes every screen to `100vh` in
+ * the installed app (svh was 47px short on the 2026-10 WebKit). On Jack's
+ * phone now `100vh` is the whole 812px screen while the viewport is ~762, so
+ * every screen was 50px taller than the phone and scrolled with nothing below
+ * (his Mastery challenge screenshots). `innerHeight` IS the box a screen must
+ * fill, on either WebKit. null for an unusable reading: app.css's value stays.
+ */
+export function appHeightPx(viewportHeight: number): number | null {
+  if (!Number.isFinite(viewportHeight) || viewportHeight < 200) return null;
+  return Math.floor(viewportHeight);
+}
+
+/** Measure once and publish `--vp-gap` and `--app-h` on <html>. Returns the gap set, or null outside standalone. */
 export function applyViewportGap(doc: Document = document): number | null {
   const win = doc.defaultView;
   if (!win || !win.matchMedia('(display-mode: standalone)').matches) return null;
@@ -57,6 +70,8 @@ export function applyViewportGap(doc: Document = document): number | null {
   const gap = vpGapPx(fixed.getBoundingClientRect().bottom, win.innerHeight);
   fixed.remove();
   doc.documentElement.style.setProperty('--vp-gap', `${gap}px`);
+  const appH = appHeightPx(win.innerHeight);
+  if (appH !== null) doc.documentElement.style.setProperty('--app-h', `${appH}px`);
   return gap;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vpGapPx } from './viewportGap';
+import { appHeightPx, vpGapPx } from './viewportGap';
 
 describe('vpGapPx', () => {
   it('is 0 when a fixed bottom:0 box ends on the screen edge (current iOS, every browser tab)', () => {
@@ -25,5 +25,21 @@ describe('vpGapPx', () => {
     expect(vpGapPx(500, 812)).toBe(0);
     expect(vpGapPx(Number.NaN, 812)).toBe(0);
     expect(vpGapPx(812, 0)).toBe(0);
+  });
+});
+
+describe('appHeightPx', () => {
+  it('sizes screens to the viewport, not the screen (iPhone 13 mini home-screen app: 762 of 812)', () => {
+    expect(appHeightPx(762)).toBe(762);
+    expect(appHeightPx(812)).toBe(812);
+  });
+
+  it('rounds down, so a fractional viewport never leaves a 1px scroll', () => {
+    expect(appHeightPx(761.6)).toBe(761);
+  });
+
+  it('keeps the CSS value for a reading no phone gives', () => {
+    expect(appHeightPx(0)).toBeNull();
+    expect(appHeightPx(Number.NaN)).toBeNull();
   });
 });
