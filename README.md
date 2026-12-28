@@ -38,3 +38,9 @@ then publishes `dist/` to GitHub Pages. The e2e suite is not run in CI; run it l
 
 - Stats and settings: the browser's localStorage, per device (Export/Import on the Stats screen).
 - Project state: `docs/HANDOFF.md` (start here), `docs/NEXT-TEST.md`, `docs/BACKLOG.md`.
+
+## Third-party material
+
+- `public/tray/`: discard tray photos © 2022 Maros Hluska
+  ([blackjack-discard-tray-photos](https://github.com/mhluska/blackjack-discard-tray-photos)), MIT.
+  The license is in `public/tray/LICENSE.txt` and ships with the app.

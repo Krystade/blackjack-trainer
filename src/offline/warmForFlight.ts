@@ -10,6 +10,7 @@
  */
 import { warmOfflineCache, type CacheLike, type WarmProgress, type WarmResult } from './warmCache';
 import { shellUrls, clipUrlsFor } from './offlineAssets';
+import { trayPhotoUrls } from '../drills/trayPhoto';
 
 // Must match CACHE in public/sw.js (serviceWorker.test.ts checks).
 export const OFFLINE_CACHE = 'bjtrainer-offline-v2';
@@ -35,6 +36,9 @@ export async function warmForFlight(deps: FlightWarmDeps): Promise<WarmResult> {
     resources: deps.resources,
     origin: deps.origin,
   });
+
+  // 2026-12-28: the Deck estimation drill's tray photos.
+  urls.push(...trayPhotoUrls(deps.clipsBase));
 
   if (deps.voiceId) {
     const manifest = await deps.loadManifest(deps.voiceId);

@@ -100,8 +100,8 @@ export function OfflineSection({ clipVoice }: { clipVoice: string }) {
   return (
     <CollapsibleSection title={<>Offline &mdash; planes and tunnels</>} defaultOpen={false}>
       <div className="settings-note-row u-note">
-        Saves the app and every recording of the current clip voice onto this phone, so a
-        drill runs with no signal at all. About 10 MB. Do it <strong>before</strong> you
+        Saves the app, the tray photos and every recording of the current clip voice onto this phone, so a
+        drill runs with no signal at all. About 18 MB. Do it <strong>before</strong> you
         board.
         <br />
         The drill, the charts and the recorded voice work offline. Anything that asks a

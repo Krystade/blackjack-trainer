@@ -2641,6 +2641,47 @@ button {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
 }
 
+/* 2026-12-28: a real tray photo, zoomed and shifted inside a square window
+   (drills/trayPhoto.ts keeps the whole tray in it). */
+.deck-photo-frame {
+  position: relative;
+  width: clamp(140px, 55svh - 160px, 260px); /* short phones keep the answers on screen (D7) */
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+/* Six rows of answers (6 decks in quarters) still fit a 13 mini under this. */
+.deck-photo-frame-tight {
+  width: clamp(140px, 23svh, 260px);
+}
+
+.deck-photo-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+.deck-photo-frame[data-tray='loading'] img {
+  visibility: hidden;
+}
+
+.deck-photo-credit {
+  font-size: var(--fs-xs);
+  color: var(--ink-dim);
+}
+
+.deck-photo-credit a {
+  color: inherit;
+}
+
 .deck-tray-fill {
   position: absolute;
   left: 0;

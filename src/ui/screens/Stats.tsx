@@ -1,3 +1,4 @@
+import { leanText, missText, trayLean } from '../../drills/trayLean';
 import { HardestCombos } from './HardestCombos';
 import { useRef, useState } from 'react';
 import { playLabel } from '../playLabel';
@@ -1925,6 +1926,9 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
               ? 'No deck estimation attempts yet.'
               : `${deckEstSummary.correct}/${deckEstSummary.attempts} correct (${pct(deckEstSummary.correct, deckEstSummary.attempts)})`}
           </p>
+          {deckEstSummary.attempts > 0 && (
+            <p className="stats-detail" data-testid="stats-deck-lean">{leanText(trayLean(deckEstRows))}</p>
+          )}
           {deckEstRecent.length === 0 ? null : (
             <ul className="count-history-list">
               {deckEstRecent.map((run, i) => (
@@ -1932,7 +1936,7 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
                   <span>{formatDate(run.date)}</span>
                   <span>guessed {run.guess}</span>
                   <span>actual {run.actualDecks.toFixed(2)}</span>
-                  <span>off by {run.errorDecks.toFixed(2)}</span>
+                  <span>{missText(run.guess, run.actualDecks)}</span>
                   <span className={run.correct ? 'result-correct' : 'result-wrong'}>
                     {run.correct ? 'correct' : 'wrong'}
                   </span>

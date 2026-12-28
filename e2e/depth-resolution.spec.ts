@@ -219,6 +219,7 @@ test('a quarter-deck answer can be typed, not just tapped', async ({ page }) => 
 
   await openDrill(page, 'Deck estimation');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('.deck-guess-btn').first()).toBeEnabled(); // the tray photo is up
   await page.keyboard.type('0.75');
   await expect(page.locator('.deck-typed-display')).toContainText('0.75');
   // The grid highlights it, which means the typed value resolved to a real

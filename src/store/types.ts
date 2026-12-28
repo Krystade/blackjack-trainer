@@ -853,6 +853,8 @@ export interface Stats {
        * toleranceDecks, both bracketing buttons included.
        */
       nearestButton?: true;
+      /** 2026-12-28: judged from a real tray photo. Absent = the drawn bar. */
+      tray?: 'photo';
     }[];
   };
   timedCount: {

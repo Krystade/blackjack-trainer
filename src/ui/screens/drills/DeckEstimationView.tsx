@@ -6,6 +6,10 @@ import { deckEstimationExample } from '../../../drills/workedExamples';
 import type { Profile, Settings } from '../../../store/types';
 import { makeDeckEstimationQuestion } from '../../../drills/deckEstimation';
 import type { DeckEstimationQuestion } from '../../../drills/deckEstimation';
+import { makeTrayView, trayPhotoUrl } from '../../../drills/trayPhoto';
+import type { TrayView } from '../../../drills/trayPhoto';
+import { leanText, missText, trayLean } from '../../../drills/trayLean';
+import { clipsBaseUrl } from '../../../audio/clips';
 import { Stepper, Segmented } from '../Settings';
 import {
   depthOptions,
@@ -83,6 +87,21 @@ function typedToValue(typed: string): number | null {
 
 type Phase = 'setup' | 'answering' | 'result';
 
+/** What the tray is drawn from: the photo once it is on screen, the bar when it cannot be. */
+type Tray = 'loading' | 'photo' | 'bar';
+
+/** On a dead connection a photo can hang rather than fail; after this the bar stands in. */
+const PHOTO_WAIT_MS = 4000;
+
+interface Rep {
+  question: DeckEstimationQuestion;
+  view: TrayView;
+}
+
+function makeRep(totalDecks: number): Rep {
+  return { question: makeDeckEstimationQuestion(randomSeed(), { totalDecks }), view: makeTrayView(randomSeed()) };
+}
+
 /**
  * V4-3 (docs/BACKLOG.md): the shoe size OPENS on the ACTIVE PROFILE's shoe.
  *
@@ -122,10 +141,14 @@ export function DeckEstimationView({
   };
   const [phase, setPhase] = useState<Phase>('setup');
   const [totalDecks, setTotalDecks] = useState<number>(activeProfile.rules.decks);
-  const [question, setQuestion] = useState<DeckEstimationQuestion | null>(null);
+  const [rep, setRep] = useState<Rep | null>(null);
+  const question = rep?.question ?? null;
+  const [tray, setTray] = useState<Tray>('loading');
+  const [lean, setLean] = useState('');
+  // The next question, drawn early so its photo is already here when it is asked.
+  const nextRef = useRef<Rep | null>(null);
   const [guessValue, setGuessValue] = useState(0);
   const [wasCorrect, setWasCorrect] = useState(false);
-  const [errorDecks, setErrorDecks] = useState(0);
   // The in-progress keyboard-typed guess ("2", "2.5", ...) -- see
   // typedToValue above for the exact grammar. Reset whenever a new
   // question starts or a guess (typed or tapped) is submitted.
@@ -137,21 +160,36 @@ export function DeckEstimationView({
 
   const start = () => {
     intro.dismiss();
-    const q = makeDeckEstimationQuestion(randomSeed(), { totalDecks });
-    setQuestion(q);
+    const next = nextRef.current?.question.totalDecks === totalDecks ? nextRef.current : makeRep(totalDecks);
+    nextRef.current = null;
+    setRep(next);
+    setTray('loading');
     setTyped('');
     setPhase('answering');
   };
 
+  useEffect(() => {
+    if (phase === 'answering') return;
+    const next = makeRep(totalDecks);
+    nextRef.current = next;
+    new Image().src = trayPhotoUrl(next.question.cardsDealt, clipsBaseUrl());
+  }, [phase, totalDecks]);
+
+  useEffect(() => {
+    if (phase !== 'answering' || tray !== 'loading') return undefined;
+    const t = setTimeout(() => setTray('bar'), PHOTO_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [phase, tray]);
+
   const handleGuess = (value: number) => {
-    if (!question) return;
+    // Nothing to judge until the tray is on screen.
+    if (!question || tray === 'loading') return;
     const tolerance = depthTolerance(question.decksRemaining, resolution);
     // C15: right is the nearest button (or either when it is about in the middle).
     const correct = nearestDepths(question.decksRemaining, depthOptions(question.totalDecks, resolution)).includes(value);
     const err = Math.abs(value - question.decksRemaining);
     setGuessValue(value);
     setWasCorrect(correct);
-    setErrorDecks(err);
     setTyped('');
     resultShownAtRef.current = performance.now();
     setPhase('result');
@@ -161,23 +199,21 @@ export function DeckEstimationView({
     // improving. Mirrors CountDrillView's finishRun precedent: loadStats ->
     // append -> saveStats.
     const stats = loadStats();
-    saveStats({
-      ...stats,
-      deckEstimation: {
-        history: [
-          ...stats.deckEstimation.history,
-          {
-            date: new Date().toISOString(),
-            actualDecks: question.decksRemaining,
-            guess: value,
-            errorDecks: err,
-            correct,
-            toleranceDecks: tolerance,
-            nearestButton: true,
-          },
-        ],
+    const history = [
+      ...stats.deckEstimation.history,
+      {
+        date: new Date().toISOString(),
+        actualDecks: question.decksRemaining,
+        guess: value,
+        errorDecks: err,
+        correct,
+        toleranceDecks: tolerance,
+        nearestButton: true as const,
+        ...(tray === 'photo' ? { tray } : {}),
       },
-    });
+    ];
+    saveStats({ ...stats, deckEstimation: { history } });
+    setLean(leanText(trayLean(history)));
   };
 
   const handleBack = () => {
@@ -225,7 +261,7 @@ export function DeckEstimationView({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, question, typed, resolution]);
+  }, [phase, question, typed, resolution, tray]);
 
   const typedValue = typedToValue(typed);
   const accepted = question
@@ -291,6 +327,14 @@ export function DeckEstimationView({
             )}
             {resolution === 'quarter' && <> Answer to the quarter deck throughout. The hardest.</>}
           </div>
+          <div className="settings-row settings-note-row deck-photo-credit">
+            <span>
+              Tray photos &copy; 2022 Maros Hluska,{' '}
+              <a href={`${clipsBaseUrl()}tray/LICENSE.txt`} target="_blank" rel="noreferrer">
+                MIT License
+              </a>
+            </span>
+          </div>
           <DrillPrimaryBar label="Start" variant="start" onPrimary={start} />
         </div>
       )}
@@ -299,9 +343,30 @@ export function DeckEstimationView({
         <>
           <div className="deck-estimation-area">
             <div className="deck-tray-context">{question.totalDecks}-deck shoe</div>
-            <div className="deck-tray-frame">
-              <div className="deck-tray-fill" style={{ height: `${fillPct}%` }} />
-            </div>
+            {tray === 'bar' || !rep ? (
+              <div className="deck-tray-frame">
+                <div className="deck-tray-fill" style={{ height: `${fillPct}%` }} />
+              </div>
+            ) : (
+              <div
+                className={`deck-photo-frame${depthOptions(question.totalDecks, resolution).length > 16 ? ' deck-photo-frame-tight' : ''}`}
+                data-tray={tray}
+              >
+                <img
+                  key={question.cardsDealt}
+                  src={trayPhotoUrl(question.cardsDealt, clipsBaseUrl())}
+                  alt="Discard tray"
+                  draggable={false}
+                  onLoad={() => setTray('photo')}
+                  onError={() => setTray('bar')}
+                  style={{
+                    width: `${rep.view.zoom * 100}%`,
+                    left: `${rep.view.x * 100}%`,
+                    top: `${rep.view.y * 100}%`,
+                  }}
+                />
+              </div>
+            )}
             <div className="deck-guess-question">How many decks remain?</div>
             {typed !== '' && (
               <div className="deck-typed-display">
@@ -316,6 +381,7 @@ export function DeckEstimationView({
                 key={v}
                 type="button"
                 className={`deck-guess-btn${typedValue === v ? ' deck-guess-btn-typed' : ''}`}
+                disabled={tray === 'loading'}
                 onClick={() => handleGuess(v)}
               >
                 {formatGuess(v)}
@@ -332,8 +398,9 @@ export function DeckEstimationView({
           </div>
           <div className="result-detail">
             You guessed {formatGuess(guessValue)} decks; {formatExact(question.decksRemaining)} were
-            left (off by {formatExact(errorDecks)}).
+            left ({missText(guessValue, question.decksRemaining)}).
           </div>
+          <div className="result-detail" data-testid="deck-lean">{lean}</div>
           {/* V5-5: the tolerance is a setting now, so a grade that does not
               state it looks arbitrary -- and the last-deck rule tightens it
               without the player having touched anything since the question

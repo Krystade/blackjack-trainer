@@ -813,6 +813,7 @@ test('deck estimation: typed digit + "." + Enter submits a half-deck guess via k
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('.deck-guess-grid')).toBeVisible();
 
+  await expect(page.locator('.deck-guess-btn').first()).toBeEnabled(); // the tray photo is up
   await page.keyboard.press('2');
   await page.keyboard.press('.');
   // Mid-entry ("2.") is deliberately incomplete -- shows the "still typing"
