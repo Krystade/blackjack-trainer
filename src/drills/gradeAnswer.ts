@@ -32,6 +32,7 @@ import { withCountAdvice } from './withCount';
 import { reviewCard, isGapReview, migrateSrDeck, restoreSrCard, SCREEN_CHANNEL } from './spacedRepetition';
 import { flashSrKey, flashSrView, hasPlainSrKeys, migrateFlashSrKeys } from './flashSrKey';
 import { migrateQuizSrKeys, quizSrKey, quizSrView } from './quizSrKey';
+import { recordRecall } from '../store/learnStore';
 import type { RuleSet } from '../engine/ruleset';
 import { getActiveProfile } from '../store/profiles';
 import { trackedElapsedMs } from './idleAnswer';
@@ -715,7 +716,7 @@ export function gradeIndexTestAnswer(
   // #24 (R8): the answer was shown after a miss this session -- a copy, not a recall.
   answerShown = false,
   elapsedMs?: number,
-): { event: GradedEvent; nextDeck: SrDeck; correct: boolean; srUndo: SrAnswerUndo; cellBefore: CellTally | null } {
+): { event: GradedEvent; nextDeck: SrDeck; correct: boolean; srUndo: SrAnswerUndo; cellBefore: CellTally | null; learnUndo: () => void } {
   const event: GradedEvent = { ...buildIndexTestEvent(item, answer), at: new Date(now).toISOString() };
   const id = item.deviationId;
   const key = quizSrKey(id, rules);
@@ -723,5 +724,7 @@ export function gradeIndexTestAnswer(
   const prev = before[key];
   const retention = prev && isGapReview(prev, now) ? retentionRow(id, prev, event.correct, now) : null;
   const cellBefore = persistGrade(event, retention);
-  return { event, nextDeck: quizSrView(stored, rules), correct: event.correct, srUndo: { deck: 'quiz', key, prev }, cellBefore };
+  // Owner 2026-12-28: a number recalled is what Learn deviations counts days of.
+  const learnUndo = recordRecall(id, rules, event.correct, answerShown, now);
+  return { event, nextDeck: quizSrView(stored, rules), correct: event.correct, srUndo: { deck: 'quiz', key, prev }, cellBefore, learnUndo };
 }

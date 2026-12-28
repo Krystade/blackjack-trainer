@@ -9,6 +9,7 @@ import {
   afterIndexAnswer,
   answerWasShown,
   drawIndexTestItem,
+  indexTestItemFor,
   NEW_INDEX_SESSION,
   type IndexTestSession,
   indexTestPlayLine,
@@ -46,6 +47,10 @@ import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSessi
 import { useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillModeControls } from './DrillModeControls';
 import { QuizAskSwitch } from './QuizAskSwitch';
+import { ReviewStatusLine } from './HandDrillParts';
+import { DealerRows, IndexPad } from './LearnParts';
+import type { Deviation } from '../../../engine/deviations';
+import { afterQueueAnswer, indexReason } from '../../../drills/learnDeviations';
 import './indexTest.css';
 import './indexTestFit.css';
 import { RungProgressLine } from './RungProgressLine';
@@ -74,6 +79,15 @@ interface IndexUndo {
   revert: () => void;
 }
 
+/** A finite recall: a lesson's step 3, today's review or the dealer card round. */
+export interface IndexLesson {
+  title: string;
+  devs: readonly Deviation[];
+  /** Shows what is already answered against the same dealer card. */
+  byDealer?: boolean;
+  onDone: () => void;
+}
+
 function randomSeed(): number {
   return Math.floor(Math.random() * 0x7fffffff);
 }
@@ -88,16 +102,27 @@ export function IndexTestView({
   activeProfile,
   onBack,
   onSettingsChange,
+  lesson,
 }: {
   settings: Settings;
   activeProfile: Profile;
   onBack: () => void;
   onSettingsChange: (settings: Settings) => void;
+  /** Owner 2026-12-28: recall exactly these numbers, each until right, then done. */
+  lesson?: IndexLesson;
 }) {
   const rules = strategyRulesFor(activeProfile);
   const srDeckRef = useRef<SrDeck>(loadQuizSr(rules));
+  const lessonItem = (dev: Deviation) => indexTestItemFor(dev, rules, Math.random);
+  const [queue, setQueueState] = useState<readonly Deviation[]>(lesson?.devs ?? []);
+  const queueRef = useRef(queue);
+  const setQueue = (q: readonly Deviation[]) => {
+    queueRef.current = q;
+    setQueueState(q);
+  };
+  const [missReason, setMissReason] = useState<string | null>(null);
   const [item, setItem] = useState<IndexTestItem>(() =>
-    drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now()),
+    lesson ? lessonItem(lesson.devs[0]!) : drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now()),
   );
   const [phase, setPhase] = useState<'answering' | 'feedback'>('answering');
   const phaseRef = useRef<'answering' | 'feedback'>('answering');
@@ -168,11 +193,15 @@ export function IndexTestView({
   const next = () => {
     runIdRef.current += 1;
     clearAdvanceTimer();
+    if (lesson && queueRef.current.length === 0) {
+      lesson.onDone();
+      return;
+    }
     wheelResetRef.current();
     phaseRef.current = 'answering';
     setPhase('answering');
     setPending(null);
-    setItem(pinnedRef.current ?? drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now(), sessionRef.current.recent));
+    setItem(pinnedRef.current ?? (lesson ? lessonItem(queueRef.current[0]!) : drawIndexTestItem(randomSeed(), rules, srDeckRef.current, Date.now(), sessionRef.current.recent)));
     pinnedRef.current = null;
     promptShownAtRef.current = performance.now();
   };
@@ -189,6 +218,11 @@ export function IndexTestView({
     srDeckRef.current = graded.nextDeck;
     const sessionBefore = sessionRef.current;
     sessionRef.current = afterIndexAnswer(sessionRef.current, item.deviationId, graded.correct);
+    const queueBefore = queueRef.current;
+    if (lesson) {
+      setMissReason(graded.correct ? null : indexReason(queueBefore[0]!));
+      setQueue(afterQueueAnswer(queueBefore, graded.correct));
+    }
     resultIdRef.current += 1;
     setUndo({
       id: resultIdRef.current,
@@ -197,6 +231,9 @@ export function IndexTestView({
       revert: () => {
         srDeckRef.current = quizSrView(undoSrAnswer(graded.srUndo), rules);
         sessionRef.current = sessionBefore;
+        graded.learnUndo();
+        setQueue(queueBefore);
+        setMissReason(null);
       },
     });
     setResult({
@@ -363,7 +400,7 @@ export function IndexTestView({
         <button type="button" className="drill-back-btn" onClick={handleBack}>
           Back
         </button>
-        <div className="drill-heading"><Term id="deviation">Deviation</Term> quiz</div>
+        <div className="drill-heading">{lesson ? lesson.title : <><Term id="deviation">Deviation</Term> quiz</>}</div>
         {settings.audio.enabled && (
           <button type="button" className="repeat-btn" onClick={audio.replay}>
             Repeat
@@ -372,7 +409,11 @@ export function IndexTestView({
       </div>
 
       <div className="drill-inline-controls">
-        <QuizAskSwitch settings={settings} onSettingsChange={onSettingsChange} />
+        {lesson ? (
+          <ReviewStatusLine text={`Recall the number · ${queue.length} to go`} />
+        ) : (
+          <QuizAskSwitch settings={settings} onSettingsChange={onSettingsChange} />
+        )}
         <DrillModeControls
           settings={settings}
           onSettingsChange={onSettingsChange}
@@ -413,6 +454,8 @@ export function IndexTestView({
       ) : (
         <div className="quiz-insurance-prompt">Dealer shows an Ace. Insurance?</div>
       )}
+
+      {lesson?.byDealer && <DealerRows devs={lesson.devs} left={queue} current={item} />}
 
       <div className="message-strip">
         {result && (
@@ -458,7 +501,8 @@ export function IndexTestView({
             </div>
           </ResultStrip>
         )}
-        {result && !spoken && (
+        {missReason && <div className="learn-reason" data-testid="learn-reason">{missReason}</div>}
+        {result && !spoken && !lesson && (
           // L-3: the Home ladder rung this drill feeds. H4: not while the
           // drill is spoken -- nobody is reading it, and its line pushed OK
           // under the home indicator once the listening line was up.
@@ -466,7 +510,9 @@ export function IndexTestView({
         )}
       </div>
 
-      {phase === 'answering' ? (
+      {phase === 'answering' && lesson ? (
+        <IndexPad said={pending} onPick={(v) => submit(v)} />
+      ) : phase === 'answering' ? (
         <NumPad label="Index (true count)" value={padValue} onValueChange={setPadValue} onSubmit={(v) => submit(v)} />
       ) : (
         <div className="action-bar">

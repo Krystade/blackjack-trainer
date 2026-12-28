@@ -1,12 +1,11 @@
-import { pathState, pickPathId } from '../../../drills/indexPath';
-import { IndexPathStatus } from '../../components/IndexByCount';
+import { indexReason } from '../../../drills/learnDeviations';
 import { SrBadge } from '../../components/SrBadge';
 import { useEffect, useRef, useState } from 'react';
 import { strategyRulesFor } from '../../../store/profiles';
 import type { Profile, Settings } from '../../../store/types';
 import type { DeviationId } from '../../../engine/deviations';
-type QuizFilter = DeviationId | 'all' | 'path';
-import { loadStats } from '../../../store/persist';
+type QuizFilter = DeviationId | 'all';
+
 import { indexSetFor } from '../../../engine/deviations';
 import type { GradedEvent } from '../../../engine/grade';
 import { indexPickerText } from '../../../drills/withCount';
@@ -96,7 +95,8 @@ export function DeviationQuizView({
   onSettingsChange,
   reviewIds = null,
   onHome,
-  onReviewDone }: {
+  onReviewDone,
+  lesson }: {
   settings: Settings;
   activeProfile: Profile;
   onBack: () => void;
@@ -107,6 +107,8 @@ export function DeviationQuizView({
   onHome?: () => void;
   /** Wave L (lane v): told when a handed-over review deck runs out (the guided session moves on). */
   onReviewDone?: () => void;
+  /** Owner 2026-12-28: a lesson's Mix step: reviewIds twice each, and a miss says why. */
+  lesson?: { title: string };
 }) {
   // Use the active filter (falls back to 'all' if saved index is inactive)
   const activeFilter = getActiveQuizFilter(settings.drill.quizIndex, activeProfile);
@@ -144,18 +146,19 @@ export function DeviationQuizView({
   // time, with no off-index hands, ignoring the saved Index choice (which it
   // never rewrites). Finite, as the cells' review is: an index leaves once
   // answered right, and the one just answered is not asked straight back.
-  const review = useReviewSession(reviewIds);
+  const review = useReviewSession(reviewIds, lesson ? 2 : 1);
+  const [missReason, setMissReason] = useState<string | null>(null);
+  /** Which side of its index each lesson hand was last asked on, so the next is the other. */
+  const lastSideRef = useRef(new Map<string, boolean>());
   const lastIndexRef = useRef<string | null>(null);
   // Spec §3: the last draw was review-ahead practice (nothing due); a ref,
   // as the first draw is in a useState initialiser.
   const caughtUpRef = useRef(false);
-  /** Owner 2026-11-06: where the learning path stands, from the saved answers. */
-  const currentPath = () => pathState(askedIndexSet(strategyRulesFor(activeProfile)), loadStats().indexRecent);
   /** The indexes a draw may ask: the review's, the pinned one, or every asked index. */
   const quizPoolIds = (filter: QuizFilter): string[] =>
     review.active
       ? review.pool(lastIndexRef.current)
-      : filter === 'all' || filter === 'path'
+      : filter === 'all'
         ? askedIndexSet(strategyRulesFor(activeProfile)).map((d) => d.id)
         : [filter];
   const drawItem = (filter: QuizFilter, distractorPct: number): QuizItem | null => {
@@ -164,16 +167,18 @@ export function DeviationQuizView({
     const previous = lastIndexRef.current;
     // Only the whole set runs the queue (a pinned index, the path and a review pick their own).
     caughtUpRef.current = filter === 'all' && !review.active && srCaughtUp(poolIds, srDeckRef.current, now);
-    // Owner 2026-11-06: the learning path picks its own index, no fakes.
-    if (filter === 'path' && !review.active) {
-      const id = pickPathId(currentPath(), Math.random, new Set(previous ? [previous] : []));
-      return drawQuizItem(randomSeed(), id, strategyRulesFor(activeProfile), 0, srDeckRef.current, now);
-    }
     if (review.active) {
       if (poolIds.length === 0) return null;
       // Spec §3: the queue, within the review's indexes.
       const { id } = srQueuePick(poolIds, srDeckRef.current, now, Math.random, { previous });
-      return drawQuizItem(randomSeed(), id as DeviationId, strategyRulesFor(activeProfile), 0, srDeckRef.current, now);
+      const draw = () => drawQuizItem(randomSeed(), id as DeviationId, strategyRulesFor(activeProfile), 0, srDeckRef.current, now);
+      let drawn = draw();
+      if (lesson) {
+        // Two rights on one side of the index would not show it is known.
+        for (let i = 0; i < 20 && drawn.isDeviationSide === lastSideRef.current.get(id); i += 1) drawn = draw();
+        lastSideRef.current.set(id, drawn.isDeviationSide);
+      }
+      return drawn;
     }
     return drawQuizItem(
       randomSeed(),
@@ -305,6 +310,8 @@ export function DeviationQuizView({
     srUndoRef.current = result.srUndo;
     // R7: a right answer takes the index out of a review.
     review.answered(item.deviationId, result.event.correct);
+    const missed = lesson && !result.event.correct && item.deviationId;
+    setMissReason(missed ? indexReason(indexSetFor(strategyRulesFor(activeProfile)).find((d) => d.id === missed)!) : null);
     return result.event;
   };
 
@@ -544,10 +551,11 @@ export function DeviationQuizView({
   );
 
   // W2-7: the asked index, as the summary line names it.
-  const pinned = activeFilter === 'all' || activeFilter === 'path' ? undefined : indexList.find((d) => d.id === activeFilter);
-  const indexName = pinned ? indexPickerText(pinned) : activeFilter === 'path' ? 'Learn by count' : 'All indices';
+  const pinned = activeFilter === 'all' ? undefined : indexList.find((d) => d.id === activeFilter);
+  const indexName = pinned ? indexPickerText(pinned) : 'All indices';
 
   if (review.done) {
+    if (lesson) return null; // the lesson moves on (onReviewDone)
     return (
       <ReviewDone
         heading={reviewHeading('review', review.total)}
@@ -568,7 +576,7 @@ export function DeviationQuizView({
       data-item-key={isE2eAudioMode() ? (item.deviationId ?? 'distractor') : undefined}
     >
       <DrillTopBar
-        title={review.active ? reviewHeading('review', review.total) : 'Deviation quiz'}
+        title={lesson ? lesson.title : review.active ? reviewHeading('review', review.total) : 'Deviation quiz'}
         onBack={handleBack}
         audioEnabled={settings.audio.enabled}
         onReplay={audio.replay}
@@ -579,7 +587,7 @@ export function DeviationQuizView({
             choices would describe something else, and changing them would
             rewrite the saved settings. */}
         {review.active ? (
-          <ReviewStatusLine text={reviewStatus('review', review.total, review.left, 'index')} />
+          <ReviewStatusLine text={lesson ? `Mix them · ${review.left} right to go` : reviewStatus('review', review.total, review.left, 'index')} />
         ) : (
         // W2-7: folded into one line once the first answer is in.
         <ControlsSummary answered={lastResult !== null} summary={quizSummaryLine(indexName, activeProfile.rules)}>
@@ -599,7 +607,6 @@ export function DeviationQuizView({
               blurAfterChange(e.target);
             }}
           >
-            <option value="path">Learn by count (a group at a time)</option>
             <option value="all">All indices</option>
             {indexList.map((d) => (
               <option key={d.id} value={d.id} disabled={!d.active}>
@@ -610,9 +617,6 @@ export function DeviationQuizView({
           </select>
         </label>
         </ControlsSummary>
-        )}
-        {!review.active && activeFilter === 'path' && (
-          <IndexPathStatus path={currentPath()} rules={strategyRulesFor(activeProfile)} />
         )}
 
         <DrillModeControls
@@ -671,6 +675,7 @@ export function DeviationQuizView({
             {maskNote && <div className="quiz-table-note">{maskNote}</div>}
           </>
         )}
+        {missReason && <div className="learn-reason" data-testid="learn-reason">{missReason}</div>}
         {!feedback && !session.selfCheckOpen && !eyesFree && lastResult && (
           <LastResult session={session} result={lastResult} />
         )}

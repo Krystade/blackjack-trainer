@@ -225,6 +225,7 @@ describe('OWNED_KEYS', () => {
     // Track 3 (3B): re-read from storage on every ladder build (never cached),
     // and written only by Home as the deterministic advance of the same stats,
     // so two tabs write the same document.
+    'bjtrainer.learn.v1': 'read fresh at each use and read-modify-written; never cached',
     'bjtrainer.rust.v1': 'read fresh on every ladder build; Home writes the advance of shared stats',
   };
 

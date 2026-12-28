@@ -11,6 +11,9 @@ import { BET_SIZING_DRILL } from './drills/betSizingCopy';
 
 /** The picker's drills (Drills.tsx `entry(...)` ids). */
 export type PickerDrill =
+  | 'learndev'
+  | 'learncount'
+  | 'learntc'
   | 'flash'
   | 'mastery'
   | 'speed'
@@ -36,6 +39,10 @@ export type PickerDrill =
  * count feeds no rung's figure but is learned with the true count.
  */
 export const PICKER_RUNG: Record<PickerDrill, RungId | null> = {
+  // The Learn group teaches; the drills below carry the path's labels.
+  learndev: null,
+  learncount: null,
+  learntc: null,
   flash: 'basic',
   speed: 'basic',
   mastery: 'repair',

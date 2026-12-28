@@ -158,7 +158,7 @@ export interface Settings {
     countIntervalMs: number;
     countLengthCards: number;
     countManual: boolean;
-    /** 'path' (owner 2026-11-06): learn the indices a count-group at a time (drills/indexPath.ts). */
+    /** 'path' is only in old blobs: "Learn by count", replaced by Learn deviations; read as 'all'. */
     quizIndex: DeviationId | 'all' | 'path';
     // Starting per-card pace (ms) for the count drill's TIMED CHALLENGE
     // (speed-ramp) mode -- distinct from countIntervalMs, which paces the

@@ -1,0 +1,350 @@
+/* Owner 2026-12-28: the learn modes (deviations, counting, true count). */
+.learn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 24px;
+}
+.learn-body p,
+.learn-reason {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+.learn-reason {
+  padding: 4px 14px;
+  text-align: center;
+}
+.learn-steps {
+  display: flex;
+  gap: 5px;
+}
+.learn-steps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.learn-steps i[data-state='done'] {
+  background: var(--good);
+}
+.learn-steps i[data-state='current'] {
+  background: var(--accent);
+}
+.learn-stephead {
+  padding: 12px 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.learn-stephead-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+.learn-go {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  cursor: pointer;
+}
+.learn-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.learn-pair .u-btn {
+  min-height: 48px;
+}
+
+.learn-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.learn-lesson[data-current] {
+  border-color: var(--accent);
+}
+.learn-lesson-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.learn-lesson-name {
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+.learn-lesson-count {
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.learn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.learn-chip {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: var(--bg-sunken);
+  color: var(--ink-dim);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.learn-chip b {
+  margin-left: 4px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.learn-chip[data-state='known'] b {
+  color: var(--good);
+}
+.learn-chip[data-state='taught'] b {
+  color: var(--accent);
+}
+
+/* Step 1: the lesson's numbers. */
+.learn-see {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.learn-see strong {
+  font-size: var(--fs-md);
+}
+.learn-see b {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--accent);
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+}
+.learn-see small {
+  grid-column: 1;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: var(--ink-dim);
+}
+
+/* Step 2: the count rail. */
+.learn-rail {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  padding: 0 12px;
+}
+.learn-rail div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.learn-rail small {
+  min-height: 1.2em;
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+.learn-rail [data-side='below'] {
+  background: var(--bg-sunken);
+}
+.learn-rail [data-side='at'] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.learn-rail [data-side='at'] small {
+  color: var(--accent);
+}
+.learn-rail [data-now] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.learn-note {
+  min-height: 4.6em;
+  margin: 12px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+.learn-note b {
+  color: var(--ink);
+}
+.learn-note[data-tone='miss'] {
+  border-color: var(--bad);
+}
+.learn-answers {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px 12px calc(10px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--raised);
+  background: var(--bg-sunken);
+}
+.learn-answers button,
+.learn-pad button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.learn-answers button {
+  min-height: 60px;
+  border-radius: 12px;
+  font-size: var(--fs-md);
+}
+.learn-answers button.learn-go {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Step 3 and the dealer card round. */
+.learn-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px 12px calc(10px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--raised);
+  background: var(--bg-sunken);
+}
+.learn-pad button {
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: var(--fs-lg);
+}
+.learn-pad .is-said {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.learn-dealer-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 10px;
+}
+.learn-dealer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.learn-dealer-row[data-current] {
+  border-color: var(--accent);
+}
+.learn-dealer-row small {
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+.learn-dealer-row b {
+  color: var(--accent);
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The progress chart. */
+.learn-chart {
+  display: grid;
+  grid-template-columns: 3.1rem repeat(10, 1fr);
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.learn-chart span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: 5px;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+.learn-chart .learn-chart-hand {
+  justify-content: flex-start;
+  color: var(--ink);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.learn-chart [data-state] {
+  background: var(--bg-sunken);
+}
+.learn-chart [data-state='blank'] {
+  border: 1px dashed var(--ink-faint);
+  background: var(--raised);
+  color: var(--ink);
+}
+.learn-chart [data-state='taught'] {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 700;
+}
+.learn-chart [data-state='known'] {
+  border: 1px solid var(--good);
+  color: var(--good);
+  font-weight: 700;
+}
+
+/* Counting and true count. */
+.learn-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 14px;
+  text-align: center;
+}
+.learn-stage-cards {
+  display: flex;
+  gap: 10px;
+}
+.learn-big {
+  font-size: var(--fs-4xl);
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.learn-lesson-note {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--ink-dim);
+}

@@ -493,6 +493,8 @@ const EXTRA_KEYS: { key: string; field: string; label: string; raw?: true }[] = 
   // Track 3 (3B): when each rung was proven and its re-test schedule
   // (drills/rust.ts) -- elapsed time, like the SR decks, so not rebuildable.
   { key: 'bjtrainer.rust.v1', field: 'rust', label: 'rung re-tests' },
+  // Owner 2026-12-28: the learn modes' days and steps (store/learnStore.ts).
+  { key: 'bjtrainer.learn.v1', field: 'learn', label: 'lesson progress' },
   // Note 5B: past pre-trip checks (drills/preTrip.ts), the trend before each trip.
   { key: 'bjtrainer.pretrip.v1', field: 'pretrip', label: 'pre-trip checks' },
 ];

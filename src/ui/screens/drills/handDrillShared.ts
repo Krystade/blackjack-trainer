@@ -103,16 +103,17 @@ export interface AnswerFeedback {
 /* Deviation quiz filter                                             */
 /* ---------------------------------------------------------------- */
 
-export function quizFilterArg(quizIndex: DeviationId | 'all' | 'path'): DeviationId | undefined {
-  return quizIndex === 'all' || quizIndex === 'path' ? undefined : quizIndex;
+export function quizFilterArg(quizIndex: DeviationId | 'all'): DeviationId | undefined {
+  return quizIndex === 'all' ? undefined : quizIndex;
 }
 
 /**
  * Get the active quiz filter, falling back to 'all' if the saved index is
  * inactive in the current ruleset.
  */
-export function getActiveQuizFilter(quizIndex: DeviationId | 'all' | 'path', activeProfile: Profile): DeviationId | 'all' | 'path' {
-  if (quizIndex === 'all' || quizIndex === 'path') return quizIndex;
+export function getActiveQuizFilter(quizIndex: DeviationId | 'all' | 'path', activeProfile: Profile): DeviationId | 'all' {
+  // 'path' was "Learn by count", now its own mode (Learn deviations).
+  if (quizIndex === 'all' || quizIndex === 'path') return 'all';
   const rules = strategyRulesFor(activeProfile);
   if (!isIndexActive(quizIndex, rules)) {
     return 'all';

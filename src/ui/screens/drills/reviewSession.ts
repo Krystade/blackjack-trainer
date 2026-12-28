@@ -40,8 +40,17 @@ export interface ReviewSession {
   finish: () => void;
 }
 
-export function useReviewSession(ids: readonly string[] | null): ReviewSession {
-  const [initial] = useState(() => (ids && ids.length > 0 ? [...new Set(ids)] : null));
+/** One right answer used up: with `times` above 1 an id leaves one copy at a time. */
+export function takeOne(remaining: readonly string[], id: string): string[] {
+  const at = remaining.indexOf(id);
+  return at < 0 ? [...remaining] : [...remaining.slice(0, at), ...remaining.slice(at + 1)];
+}
+
+/** `times`: right answers each id needs (a lesson's Mix asks for two). */
+export function useReviewSession(ids: readonly string[] | null, times = 1): ReviewSession {
+  const [initial] = useState(() =>
+    ids && ids.length > 0 ? Array.from({ length: times }, () => [...new Set(ids)]).flat() : null,
+  );
   const remainingRef = useRef<string[]>(initial ?? []);
   const doneRef = useRef(false);
   const [left, setLeft] = useState(initial?.length ?? 0);
@@ -52,14 +61,14 @@ export function useReviewSession(ids: readonly string[] | null): ReviewSession {
     left,
     done,
     doneRef,
-    pool: (previous) => reviewPool(remainingRef.current, previous),
+    pool: (previous) => [...new Set(reviewPool(remainingRef.current, previous))],
     answered: (id, correct) => {
       if (!initial || id === undefined) return;
-      remainingRef.current = afterAnswer(remainingRef.current, id, correct);
+      remainingRef.current = times === 1 ? afterAnswer(remainingRef.current, id, correct) : correct ? takeOne(remainingRef.current, id) : remainingRef.current;
       setLeft(remainingRef.current.length);
     },
     unanswered: (id) => {
-      if (!initial || id === undefined || !initial.includes(id) || remainingRef.current.includes(id)) return;
+      if (!initial || id === undefined || !initial.includes(id) || remainingRef.current.filter((x) => x === id).length >= times) return;
       remainingRef.current = [...remainingRef.current, id];
       setLeft(remainingRef.current.length);
     },

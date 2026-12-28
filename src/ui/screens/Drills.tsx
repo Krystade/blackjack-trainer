@@ -46,6 +46,9 @@ import { chartIntroDue, loadChartIntroSeen, saveChartIntroSeen } from '../../dri
 import { FlashcardsView } from './drills/FlashcardsView';
 import { DeviationQuizView } from './drills/DeviationQuizView';
 import { MixedSessionView } from './drills/MixedSessionView';
+import { LearnDeviationsView } from './drills/LearnDeviationsView';
+import { LearnCountView } from './drills/LearnCountView';
+import { LearnTrueCountView } from './drills/LearnTrueCountView';
 import { lazyScreen, preloadWhenIdle } from '../lazyScreen';
 import { GuidedEntry } from './guided/GuidedEntry';
 // Wave O: these two carry the generated side-bet and variant-chart tables
@@ -81,7 +84,10 @@ type DrillMode =
   | 'speed'
   | 'sidecount'
   | 'variant'
-  | 'guided';
+  | 'guided'
+  | 'learndev'
+  | 'learncount'
+  | 'learntc';
 
 /** The painted tiers, order-free, with an unsaved selection read as the editor shows it. */
 function tiersKey(settings: Settings): string {
@@ -152,6 +158,20 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         onNone={() => setMode('picker')}
       />
     );
+  }
+  if (mode === 'learndev') {
+    return (
+      <LearnDeviationsView
+        settings={settings}
+        activeProfile={activeProfile}
+        onSettingsChange={onSettingsChange}
+        onBack={() => setMode('picker')}
+      />
+    );
+  }
+  if (mode === 'learncount') return <LearnCountView onBack={() => setMode('picker')} onDrill={() => setMode('count')} />;
+  if (mode === 'learntc') {
+    return <LearnTrueCountView activeProfile={activeProfile} onBack={() => setMode('picker')} onDrill={() => setMode('truecount')} />;
   }
   if (mode === 'count') {
     return (
@@ -442,6 +462,12 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
           keeping the count, knowing the plays, and holding up under pressure
           are three different abilities you build in roughly that order. */}
       <div className="drills-nav">
+        {/* Owner 2026-12-28: the modes that teach, before the drills that test. */}
+        <h2 className="drills-group-title">Learn</h2>
+        {entry('learndev', 'Learn deviations', 'When the count changes the play: a few numbers at a time, taught before they are asked.')}
+        {entry('learncount', 'Learn to count', 'Card values, pairs that cancel, then short runs with the total fading out.')}
+        {entry('learntc', 'Learn the true count', 'Divide by whole decks, then half decks, then below zero.')}
+
         {/* Owner 2026-11-06: in the order you learn them, the most used first in each group. */}
         {/* T2-2B: the group titles carry the glossary words; the drill rows are buttons, so their lines cannot. */}
         <h2 className="drills-group-title">
