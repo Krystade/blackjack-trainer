@@ -20,6 +20,7 @@
 
 import type { Card, Rank, Suit } from '../engine/cards';
 import { handValue, isPair } from '../engine/hand';
+import { noRepeats } from './buildHand';
 import { chartLookup } from '../engine/basicStrategy';
 import type { PlayContext } from '../engine/strategy';
 import type { RuleSet } from '../engine/ruleset';
@@ -84,7 +85,7 @@ export function threeCardVersion(cards: Card[], rng: () => number): Card[] | nul
     if (triples.length === 0) return null;
     values = [...triples[Math.floor(rng() * triples.length)]!];
   }
-  const out = values.map((v) => card(v, rng));
+  const out = noRepeats(values.map((v) => card(v, rng)));
   // Shuffle the deal order (Fisher-Yates) so the ace is not always first.
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

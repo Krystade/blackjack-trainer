@@ -10,8 +10,8 @@
  *
  * This module is the drill-side counterpart. It is deliberately NOT the
  * engine's function: a drill hand has no game state (no split depth, no
- * post-split restrictions, no bankroll), it is always exactly the two dealt
- * cards, so the rules collapse to something small enough to state plainly.
+ * post-split restrictions, no bankroll), only its cards -- two, or three to five
+ * where a drill deals a multi-card hand -- so the rules collapse to something small enough to state plainly.
  *
  * INVARIANT, and the reason this is tested rather than inlined: an action may
  * only be withheld when it could never be the graded-correct answer. Greying
@@ -50,6 +50,8 @@ import { indexSetFor } from '../engine/deviations';
  */
 function drillOffersSurrender(cards: Card[], up: Rank, rules: StrategyRules): boolean {
   if (!rules.ls) return false;
+  // Soak 2026-12-28: a hand of three or more cards has drawn; surrender is gone.
+  if (cards.length > 2) return false;
   const pair = isPair(cards);
   const hv = handValue(cards);
   if (!pair && !hv.soft) return true;
@@ -85,11 +87,9 @@ export function drillLegalActions(cards: Card[], rules: StrategyRules, up: Rank,
   // never reaches a drill prompt).
   const actions: Action[] = ['hit', 'stand'];
 
-  // Every drill hand is a fresh two-card hand, which is precisely the
-  // condition for doubling. This ruleset has no "double on 9-11 only"
-  // variant, so double is always live -- listed explicitly rather than
-  // folded into the initial array so the reasoning survives a rules change.
-  actions.push('double');
+  // Soak 2026-12-28: only on the first two cards. Multi-card hands (3-5 cards)
+  // used to light Double, a play no table offers on them.
+  if (cards.length === 2) actions.push('double');
 
   // The operator's motivating case. `isPair` normalizes ten-value ranks, so
   // K,Q splits exactly as the PAIRS chart row expects.

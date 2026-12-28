@@ -99,7 +99,7 @@ describe('the blind pad asks the same question the screen asks', () => {
     // surrender masks the stand index the question is about. The table
     // allows surrender, so `drillLegalActions` says yes and the pad graded
     // it. The ActionBar, on the same item, renders that button disabled.
-    const item = drawWhere('16v9', (i) => i.cards !== null);
+    const item = drawWhere('16v9', (i) => i.cards?.length === 2);
     const gate = gateQuizAnswer('surrender', item, RULES);
     expect(gate.accepted, 'the blind pad graded a play the screen disabled').toBe(false);
     expect(gate.announcement, 'refused in silence, which is a dead app eyes-free').toBeTruthy();

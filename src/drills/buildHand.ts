@@ -190,7 +190,21 @@ export function multiCardHard(
   vals.push(left);
   // Hard: an ace counted 11 would bust the hand (total + 10 > 21), always
   // true from 12 up.
-  return vals.map((v) => valueCard(v, rng));
+  return noRepeats(vals.map((v) => valueCard(v, rng)));
+}
+
+/**
+ * Soak 2026-12-28: no card twice in one hand -- a single deck has one ace of
+ * clubs. A repeat takes the next suit its rank has free; the rng is untouched.
+ */
+export function noRepeats(cards: Card[]): Card[] {
+  const used = new Set<string>();
+  return cards.map((c) => {
+    const at = SUITS.indexOf(c.suit);
+    const suit = SUITS.map((_, k) => SUITS[(at + k) % 4]!).find((s) => !used.has(c.rank + s)) ?? c.suit;
+    used.add(c.rank + suit);
+    return suit === c.suit ? c : { ...c, suit };
+  });
 }
 
 function valueCard(v: number, rng: () => number): Card {
@@ -211,7 +225,7 @@ function dealValues(values: number[], rng: () => number): Card[] {
     const j = Math.floor(rng() * (i + 1));
     [vals[i], vals[j]] = [vals[j]!, vals[i]!];
   }
-  return vals.map((v) => valueCard(v, rng));
+  return noRepeats(vals.map((v) => valueCard(v, rng)));
 }
 
 /** MULTI_CARD_RATE of the time, a multi-card version of hard `total`; else null. */

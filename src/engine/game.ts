@@ -1766,8 +1766,11 @@ export class Game {
     // `result === undefined` excludes hands already settled as naturals: a
     // player blackjack needs no dealer total, so it must not drag the dealer
     // into drawing (e.g. player natural while every bot busted).
+    // Soak 2026-12-28: nor does another player's natural, which only gets its
+    // result below. The dealer has peeked, so it is paid whatever the total;
+    // drawing for it put cards into the count that a real table never shows.
     const liveHands = allHands.filter(
-      (h) => h.result === undefined && !h.surrendered && !isBust(h.cards),
+      (h) => h.result === undefined && !h.surrendered && !isBust(h.cards) && !(isBlackjack(h.cards) && !h.fromSplit),
     );
     // Wave L: a Buster bet is settled on the dealer's whole hand, so the dealer draws for it too.
     if (liveHands.length > 0 || this.busterLive) {

@@ -118,9 +118,10 @@ function drawScenario(rng: () => number, totalDecks: number, minDecksRemaining =
   const depths = playDepths(floor, totalDecks, totalDecks);
   const decksRemaining = depths[Math.floor(rng() * depths.length)]!;
   const decksDealt = totalDecks - decksRemaining;
-  const rcMax = Math.round(2 * decksDealt) + 1;
+  // Soak 2026-12-28: nothing dealt yet, nothing counted -- RC 0, not up to 1.
+  const rcMax = decksDealt === 0 ? 0 : Math.round(2 * decksDealt) + 1;
   const rc = -rcMax + Math.floor(rng() * (2 * rcMax + 1));
-  return { rc, cardsDealt: decksDealt * 52, totalDecks };
+  return { rc: rc === 0 ? 0 : rc, cardsDealt: decksDealt * 52, totalDecks };
 }
 
 /** Redraws allowed when looking for the answer a scenario was picked to have. */

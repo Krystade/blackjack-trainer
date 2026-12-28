@@ -29,8 +29,11 @@ export interface Flashcard {
 }
 
 /** The ctx a flashcard is graded and offered under. */
-export function flashCtx(card: Pick<Flashcard, 'ctx'>): PlayContext {
-  return card.ctx ?? FULL_CTX;
+export function flashCtx(card: Pick<Flashcard, 'ctx' | 'cards'>): PlayContext {
+  // Soak 2026-12-28: a multi-card hand (no `ctx` of its own) is graded as it is
+  // drawn -- double and surrender are gone. Under FULL_CTX a 3-card 16 v 8 at a
+  // high count wanted a surrender that hand does not have.
+  return card.ctx ?? (card.cards.length > 2 ? THREE_CARD_CTX : FULL_CTX);
 }
 
 /** #27 / #53: optional extras for a draw. All off = the draw is unchanged. */
