@@ -505,6 +505,26 @@ button {
   color: var(--accent);
 }
 
+.dealt-stacked {
+  display: contents;
+}
+
+.dealt-beside {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1.75rem 0 0.25rem;
+}
+.dealt-beside .dealer-area,
+.dealt-beside .hands-row {
+  padding: 0.25rem;
+  min-height: 0;
+}
+.dealt-beside .player-hand {
+  padding: 0;
+}
+
 .message-strip {
   min-height: 2.5rem;
   display: flex;
@@ -1512,7 +1532,7 @@ button {
   font-size: var(--fs-4xl);
   font-weight: 800;
   color: var(--accent);
-  padding: 0.75rem 0;
+  padding: 0.25rem 0;
 }
 
 .quiz-insurance-prompt {

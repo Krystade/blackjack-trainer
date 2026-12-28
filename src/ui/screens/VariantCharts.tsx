@@ -1,3 +1,4 @@
+import { useKeepStill } from '../keepStill';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import './variantCharts.css';
 import type { PresetId } from '../../engine/variants/rules';
@@ -72,7 +73,7 @@ function VariantTable({
   showTitle: boolean;
   cellRef: React.MutableRefObject<HTMLTableCellElement | null>;
   openNote: string | null;
-  onNote: (key: string | null) => void;
+  onNote: (key: string | null, cell: HTMLElement) => void;
 }) {
   return (
     <div className="variant-table" data-table={table.id}>
@@ -152,7 +153,7 @@ function VariantTable({
                                     data-note-cell={noteKey}
                                     aria-expanded={openNote === noteKey}
                                     aria-label={`${label}. Show how this differs from the published chart`}
-                                    onClick={() => onNote(openNote === noteKey ? null : noteKey)}
+                                    onClick={(e) => onNote(openNote === noteKey ? null : noteKey, e.currentTarget)}
                                   >
                                     {code}
                                   </button>
@@ -436,6 +437,7 @@ export function VariantCharts({
   const tables = useMemo(() => data.tables.map((t) => gradedTable(preset, t)), [data, preset]);
   const legend = useMemo(() => legendFor(tables), [tables]);
   const [openNote, setOpenNote] = useState<string | null>(null);
+  const holdStill = useKeepStill(openNote);
   const groups = useMemo(() => disagreementGroups(VARIANT_DATA.disagreements, preset), [preset]);
   const siblings = presetsOf(rules.variant);
   const cellRef = useRef<HTMLTableCellElement | null>(null);
@@ -513,7 +515,10 @@ export function VariantCharts({
           key={t.id}
           preset={preset}
           openNote={openNote}
-          onNote={setOpenNote}
+          onNote={(key, cell) => {
+            holdStill(cell);
+            setOpenNote(key);
+          }}
           table={t}
           order={order}
           highlight={highlight}

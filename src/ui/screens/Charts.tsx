@@ -2,6 +2,7 @@ import { IndexByCountList } from '../components/IndexByCount';
 import { askedIndexSet } from '../../drills/deviationQuiz';
 import { Fragment, Suspense, startTransition, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { useKeepStill } from '../keepStill';
 import { TabSettingsButton } from '../components/TabSettingsButton';
 import { ChartTest } from './ChartTest';
 import { useEyesFreeToggle } from '../eyesFreeSession';
@@ -291,6 +292,7 @@ export function Charts({
    * highlight never dims its neighbours. One open at a time.
    */
   const [openIndexCell, setOpenIndexCell] = useState<string | null>(null);
+  const holdStill = useKeepStill(openIndexCell);
   const indexNoteId = useId();
 
   useEffect(() => {
@@ -601,7 +603,10 @@ export function Charts({
                                         aria-expanded={open}
                                         aria-controls={open ? indexNoteId : undefined}
                                         aria-label={`${description}. Show its count index`}
-                                        onClick={() => setOpenIndexCell(open ? null : cellKey)}
+                                        onClick={(e) => {
+                                          holdStill(e.currentTarget);
+                                          setOpenIndexCell(open ? null : cellKey);
+                                        }}
                                       >
                                         {action}
                                       </button>

@@ -567,7 +567,7 @@ export function MixedSessionView({
         }
       />
 
-      <DealtHand cards={handCards} up={dealerUp} />
+      <DealtHand beside cards={handCards} up={dealerUp} />
 
       <div className="message-strip">
         {session.selfCheckOpen && !feedback && <SelfCheckBanner testId="mixed-selfcheck" label={answerLabel()} />}

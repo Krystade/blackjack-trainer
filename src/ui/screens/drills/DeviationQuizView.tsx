@@ -652,7 +652,7 @@ export function DeviationQuizView({
       <SrBadge card={item.deviationId ? srDeckRef.current[item.deviationId] : undefined} now={Date.now()} caughtUp={caughtUpRef.current} />
       <RulesChip labels={quizRulesChip(item, strategyRulesFor(activeProfile))} />
 
-      <DealtHand cards={item.cards} up={item.up} />
+      <DealtHand beside cards={item.cards} up={item.up} />
 
       {/* Below the hand (or the insurance prompt) and above the answer, the
           same place FlashcardsView puts it. */}

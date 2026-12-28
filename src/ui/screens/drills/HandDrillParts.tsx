@@ -126,10 +126,10 @@ export function InsuranceBar({ onAnswer }: { onAnswer: (taken: string) => void }
 }
 
 /** The dealer's up card over the player's hand, or the insurance question. */
-export function DealtHand({ cards, up }: { cards: Card[] | null; up: Rank }) {
+export function DealtHand({ cards, up, beside = false }: { cards: Card[] | null; up: Rank; /** Dealer beside the hand: leaves a miss room to show without scrolling. */ beside?: boolean }) {
   if (cards === null) return <div className="quiz-insurance-prompt">Dealer shows an Ace. Insurance?</div>;
   return (
-    <>
+    <div className={beside ? 'dealt-beside' : 'dealt-stacked'}>
       <div className="dealer-area">
         <PlayingCard card={{ rank: up, suit: 's' }} />
       </div>
@@ -142,7 +142,7 @@ export function DealtHand({ cards, up }: { cards: Card[] | null; up: Rank }) {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
