@@ -128,6 +128,7 @@ async function playUntilTables(
       await expect(page.locator('.message-strip')).toContainText('Count ✓');
     }
     await playRoundByAdvice(page);
+    await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
     rc += (await mainFeltCards(page)).reduce((n, c) => n + hiLo(c), 0);
   }
   return { seen, checks };

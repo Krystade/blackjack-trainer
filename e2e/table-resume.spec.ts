@@ -47,7 +47,7 @@ async function playRounds(page: Page, n: number): Promise<void> {
     await page.getByRole('button', { name: 'Deal', exact: true }).click();
     await resolveInsurance(page, false);
     await playRoundByAdvice(page);
-    await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
   }
 }
 

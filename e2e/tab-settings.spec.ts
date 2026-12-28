@@ -28,6 +28,7 @@ async function openTable(page: Page): Promise<void> {
 async function playOneRound(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
   await playRoundByAdvice(page);
+  await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
   await expect(roundStat(page)).toHaveText('Round 1');
 }
 

@@ -49,7 +49,7 @@ async function playUntilBankrollMoves(page: Page, start: number): Promise<number
     await page.getByRole('button', { name: 'Deal', exact: true }).click();
     await resolveInsurance(page, false);
     await playRoundByAdvice(page);
-    await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
     const now = await readBankroll(page);
     if (now !== start) return now;
   }
@@ -77,7 +77,7 @@ test('the bankroll carries across leaving Play and a reload, without resetting t
   expect(await readRound(page)).toBe(round + 1);
   await resolveInsurance(page, false);
   await playRoundByAdvice(page);
-  await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
   const carried = await readBankroll(page);
   await expect.poll(() => storedBankrollNow(page)).toBe(carried);
 
