@@ -125,7 +125,7 @@ async function play(b, cfg) {
   const table = () => b.ev(() => window.__soak.table());
   const rules = { decks: 6, s17: false, das: true, ls: true, rsa: false, bj65: false, ...cfg.rules };
   let rc = 0; let seen = 0; let bank = null; let round = 0; let known = true; let cutLast = false; let wasOut = false; let afterDeal = null;
-  const bankOf = (t) => num(t.top[0].match(/Bankroll:\s*([−\-\d.,]+)/)?.[1] ?? NaN);
+  const bankOf = (t) => num(t.top[0].match(/Bankroll:\s*([−\d.,-]+)/)?.[1] ?? NaN);
   const heldCheck = async () => {
     for (let i = 0; i < 6; i++) {
       const t = await table();
@@ -170,7 +170,7 @@ async function play(b, cfg) {
       if (h.cut && h.deal && num(h.top[1].replace(/\D/g, '')) === round) continue;
     }
     round++;
-    let t = await table(); afterDeal = t; let ins = null; let shuffleMs = 0; let guard = 0; const doneBy = { n: 0 };
+    let t = await table(); afterDeal = t; let ins = null; let guard = 0;
     if (t.shuffle) { rc = 0; seen = 0; known = true; }
     const cueHeld = b.log.at(-1)?.startsWith('count check'); // by design: no cue over a count check
     await b.check(!cutLast || t.shuffle, 'cut card shown but no shuffle announced', JSON.stringify(t.strip));
@@ -236,7 +236,7 @@ async function play(b, cfg) {
         if (ds) await b.check(Number(ds) === total(d).t, 'dealer total wrong', `${words} for ${t.dealer}`);
       }
     }
-    const insNet = t.strip.map((s) => s.match(/^Insurance ([+−\-\d.]+)/)?.[1]).filter(Boolean).map(num)[0] ?? 0;
+    const insNet = t.strip.map((s) => s.match(/^Insurance ([+−\d.]+)/)?.[1]).filter(Boolean).map(num)[0] ?? 0;
     if (ins) { const base = 0.5; await b.check(insNet === (natural(t.dealer.map(toCard)) ? 1 : -1) * Math.abs(insNet) && Math.abs(insNet) >= base, 'insurance paid wrongly', `${insNet} v ${t.dealer}`); }
     const net = t.banners.reduce((s, x) => s + x.net, 0) + insNet;
     const now = bankOf(t);
@@ -350,17 +350,17 @@ async function paircancel(b) {
     const said = b.wrong() ? b.pick([-2, -1, 0, 1, 2].filter((x) => x !== v)) : v; b.log.push(`${cs}: ${said}`);
     if (!(await b.tap('.action-btn', said === 0 ? '0' : said > 0 ? `+${said}` : `−${-said}`))) return;
     await b.wait(500);
-    const r = (await b.text('[data-testid=pair-result]'))[0] ?? ''; const no = r.match(/✗ was ([+−\-\d]+)/);
+    const r = (await b.text('[data-testid=pair-result]'))[0] ?? ''; const no = r.match(/✗ was ([+−\d]+)/);
     await b.check(said === v ? !no && !!r : no && num(no[1]) === v, 'graded wrongly', `${cs} said ${said}, mine ${v}: ${r}`);
     if (b.n % 4 === 0) await b.layout();
     await b.wait(400);
   }
 }
-const parseTc = (x) => { const m = x.match(/([+−\-]?\d+) ÷ ([\d.]+)/); return m && { rc: num(m[1]), d: Number(m[2]) }; };
+const parseTc = (x) => { const m = x.match(/([+−-]?\d+) ÷ ([\d.]+)/); return m && { rc: num(m[1]), d: Number(m[2]) }; };
 async function truecount(b, { rounding }) {
   await b.tap('button.drill-primary-btn', 'Start'); await b.wait(600);
   for (; b.n < N; b.n++) {
-    const x = await b.text(); const m = x.match(/Running count ([+−\-]?\d+) \/ Decks remaining ([\d.]+)/);
+    const x = await b.text(); const m = x.match(/Running count ([+−-]?\d+) \/ Decks remaining ([\d.]+)/);
     if (!m) return b.find('stuck', x.slice(0, 500));
     const rc = num(m[1]); const d = Number(m[2]); const v = oracleTc(rc, d, rounding); const w = b.wrong(); const said = w ? v + b.pick([-3, -2, 2, 3]) : v;
     b.log.push(`${rc} / ${d}: ${said}`); await b.pad(said); await b.wait(700);
@@ -393,13 +393,17 @@ async function producetc(b, { rounding }) {
 async function deckest(b) {
   await b.tap('button.drill-primary-btn', 'Start'); await b.wait(500);
   for (; b.n < N; b.n++) {
-    const s = await b.ev(() => ({ h: parseFloat(document.querySelector('.deck-tray-fill')?.style.height), o: window.__soak.q('.deck-guess-btn').map((x) => x.textContent.trim()), t: window.__soak.text() }));
-    const decks = Number(s.t.match(/(\d+)-deck shoe/)?.[1]); const left = decks * (1 - s.h / 100);
+    // The answers wait for the photo, which loads in real time.
+    if (!(await b.p.waitForFunction(() => document.querySelector('.deck-guess-btn:not([disabled])'), null, { timeout: 8000, polling: 20 }).catch(() => null))) return b.find('stuck', (await b.text()).slice(0, 300));
+    const s = await b.ev(() => ({ dealt: Number([...document.querySelectorAll('.drill-screen img')].map((i) => i.src.match(/tray\/(\d+)/)?.[1]).find(Boolean)), h: parseFloat(document.querySelector('.deck-tray-fill')?.style.height), o: window.__soak.q('.deck-guess-btn').map((x) => x.textContent.trim()), t: window.__soak.text() }));
+    const decks = Number(s.t.match(/(\d+)-deck shoe/)?.[1]); const left = s.dealt >= 0 ? decks - s.dealt / 52 : decks * (1 - s.h / 100);
     const near = [...s.o].sort((x, y) => Math.abs(x - left) - Math.abs(y - left)); const w = b.wrong(); const said = w ? near.at(-1) : near[0];
     b.log.push(`${left.toFixed(2)} left: ${said}`); if (!(await b.tap('.deck-guess-btn', said))) return; await b.wait(900);
-    const r = await b.text(); const m = r.match(/You guessed ([\d.]+) decks; ([\d.]+) were left \(off by ([\d.]+)\)/); const c = r.match(/(\d+) of (\d+) cards dealt/);
+    const r = await b.text(); const m = r.match(/You guessed ([\d.]+) decks; ([\d.]+) were left \((?:([\d.]+) too (many|few)|exact)\)/); const c = r.match(/(\d+) of (\d+) cards dealt/);
     await b.check(/Correct!/.test(r) === !w, 'graded wrongly', `${left.toFixed(2)} said ${said}: ${r.slice(0, 260)}`);
-    await b.check(m && c && Number(m[1]) === Number(said) && Math.abs(Number(m[2]) - (c[2] - c[1]) / 52) < 0.006 && Math.abs(Math.abs(m[1] - m[2]) - m[3]) < 0.011, 'result figures disagree', r.slice(0, 300));
+    const off = m ? Math.round((m[1] - m[2]) * 100) / 100 : NaN; // + is too many
+    const says = !m ? NaN : m[4] === 'many' ? Number(m[3]) : m[4] === 'few' ? -m[3] : 0;
+    await b.check(m && c && Number(m[1]) === Number(said) && Math.abs(m[2] - (c[2] - c[1]) / 52) < 0.006 && Math.abs(off - says) < 0.011 && (!(s.dealt >= 0) || Number(c[1]) === s.dealt), 'result figures disagree', r.slice(0, 300));
     await b.layout(); await b.tap('button.drill-primary-btn', 'Next'); await b.wait(500);
   }
 }
@@ -413,7 +417,7 @@ async function betsizing(b, { rounding }) {
     if (!(await b.tap('.bet-sizing-btn', said))) return; await b.wait(700); all++;
     const work = (await b.text('.bet-working'))[0] ?? ''; const v = (await b.text('.bet-verdict'))[0] ?? ''; const good = /Correct/.test(v); if (good) ok++;
     await b.check(good === !w, 'graded wrongly', `${s.rc}/${d} → ${tc}, said ${said}, mine ${label}: ${v} ${work}`);
-    const q = parseTc(work.replace('RC ', '')); await b.check(q?.rc === s.rc && num(work.match(/TC ([+−\-]?\d+)/)?.[1]) === tc, 'working disagrees', `${JSON.stringify(s).slice(0, 80)} ${work}, mine ${tc}`);
+    const q = parseTc(work.replace('RC ', '')); await b.check(q?.rc === s.rc && num(work.match(/TC ([+−-]?\d+)/)?.[1]) === tc, 'working disagrees', `${JSON.stringify(s).slice(0, 80)} ${work}, mine ${tc}`);
     if (b.n % 4 === 0) await b.layout(); await b.tap('button.drill-primary-btn', 'Next'); await b.wait(500);
   }
 }
@@ -458,7 +462,7 @@ async function count(b, { manual, tableDeal }) {
     }
     if (guard >= 3000) return b.find('stuck', (await b.text()).slice(0, 400));
     await b.layout(); const w = b.wrong(); const said = w ? rc + b.pick([-1, 1, 4]) : rc; b.log.push(`rc ${rc} over ${shown}: ${said}`); await b.pad(said); await b.wait(900);
-    const r = await b.text(); const m = r.match(/running count was ([+−\-]?\d+)/);
+    const r = await b.text(); const m = r.match(/running count was ([+−-]?\d+)/);
     await b.check(/Correct!/.test(r) === !w && (!m || num(m[1]) === rc), 'graded wrongly', `said ${said}, mine ${rc} over ${shown}: ${r.slice(0, 260)}`);
     await b.layout(); await b.tap('button.drill-primary-btn', 'New run');
   }
