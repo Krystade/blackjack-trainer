@@ -1,9 +1,10 @@
+import { useEffect, useRef } from 'react';
 import type { Screen } from '../App';
 import type { Settings } from '../../store/types';
 import { loadStats } from '../../store/persist';
 import { loadProgress, contextFor, habitNow } from '../../habits/progressStore';
 import { effectiveToday, goalFor, heatmap } from '../../habits/progress';
-import { evaluateAchievements, type AchievementStatus, type Ladder, type Tier } from '../../habits/achievements';
+import { ACHIEVEMENTS, evaluateAchievements, type AchievementStatus, type Ladder, type Tier } from '../../habits/achievements';
 import { YouHeader } from '../components/YouHeader';
 import './progress.css';
 import './progressLadder.css';
@@ -22,14 +23,14 @@ const TIER_NAME: Record<Tier, string> = { bronze: 'Bronze', silver: 'Silver', go
  * Wave T: one mastery achievement and its three tiers. Earned tiers keep
  * their date; the bar and its note are for the next tier up.
  */
-function LadderTile({ ladder, tiers }: { ladder: Ladder; tiers: AchievementStatus[] }) {
+function LadderTile({ ladder, tiers, lit }: { ladder: Ladder; tiers: AchievementStatus[]; lit: boolean }) {
   const earned = tiers.filter((t) => t.earned);
   const top = earned[earned.length - 1];
   const next = tiers.find((t) => !t.earned);
   const pct = next ? Math.round(next.fraction * 100) : 100;
   return (
     <li
-      className={`ach is-ladder tier-${top?.def.tier ?? 'bronze'}${top ? ' is-earned' : ''}`}
+      className={`ach is-ladder tier-${top?.def.tier ?? 'bronze'}${top ? ' is-earned' : ''}${lit ? ' is-lit' : ''}`}
       data-testid={`ach-${ladder.id}`}
       data-tier={top?.def.tier ?? 'none'}
     >
@@ -76,8 +77,24 @@ function fmtMinutes(ms: number): string {
   return min >= 120 ? `${Math.floor(min / 60)} h ${min % 60} m` : `${min} min`;
 }
 
-/** Wave N: streaks, the last 12 weeks and the achievements. Wave W: one half of the You tab. */
-export function Progress({ settings, onNavigate }: { settings: Settings; onNavigate: (s: Screen) => void }) {
+/** The tile an achievement is drawn on: its ladder's for a mastery tier, else its own. */
+const tileOf = (id: string): string => ACHIEVEMENTS.find((a) => a.id === id)?.ladder?.id ?? id;
+
+/**
+ * Wave N: streaks, the last 12 weeks and the achievements. Wave W: one half of the You tab.
+ * `focus`: opened from an unlock banner, at these achievements (ringed until
+ * the screen is left); empty, at the top of the achievements.
+ */
+export function Progress({ settings, onNavigate, focus = null }: { settings: Settings; onNavigate: (s: Screen) => void; focus?: readonly string[] | null }) {
+  const achRef = useRef<HTMLElement>(null);
+  const lit = new Set(focus?.map(tileOf));
+  // A passive effect, so it runs after App's scroll-to-top for a new screen.
+  useEffect(() => {
+    if (!focus) return;
+    const tile = achRef.current?.querySelector('.is-lit');
+    if (tile) tile.scrollIntoView({ block: 'center' });
+    else achRef.current?.scrollIntoView({ block: 'start' });
+  }, [focus]);
   const now = habitNow();
   const progress = loadProgress();
   // B34: the same today the streak was walked to, after a flight west.
@@ -143,7 +160,7 @@ export function Progress({ settings, onNavigate }: { settings: Settings; onNavig
           </dl>
         </section>
 
-        <section className="progress-card" aria-label="Achievements">
+        <section className="progress-card progress-ach" aria-label="Achievements" ref={achRef}>
           <h2 className="progress-h2">
             Achievements <span className="progress-h2-count" data-testid="achievements-count">{earnedCount}/{statuses.length}</span>
           </h2>
@@ -158,13 +175,13 @@ export function Progress({ settings, onNavigate }: { settings: Settings; onNavig
                     if (s.def.ladder) {
                       const ladder = s.def.ladder;
                       if (items.find((x) => x.def.ladder?.id === ladder.id) !== s) return null;
-                      return <LadderTile key={ladder.id} ladder={ladder} tiers={items.filter((x) => x.def.ladder?.id === ladder.id)} />;
+                      return <LadderTile key={ladder.id} ladder={ladder} lit={lit.has(ladder.id)} tiers={items.filter((x) => x.def.ladder?.id === ladder.id)} />;
                     }
                     const hidden = s.def.secret && !s.earned;
                     return (
                       <li
                         key={s.def.id}
-                        className={`ach tier-${s.def.tier}${s.earned ? ' is-earned' : ''}`}
+                        className={`ach tier-${s.def.tier}${s.earned ? ' is-earned' : ''}${lit.has(s.def.id) ? ' is-lit' : ''}`}
                         data-testid={`ach-${s.def.id}`}
                         data-earned={s.earned ? '1' : '0'}
                       >

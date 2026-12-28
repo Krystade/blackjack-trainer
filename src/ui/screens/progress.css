@@ -81,6 +81,10 @@
      & Ink). The dashed medal and the missing date already say "not yet". */
 }
 .ach.is-earned { opacity: 1; background: var(--raised); }
+/* Opened from an unlock banner: the ones it named. */
+.ach.is-lit { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Clear of the sticky Progress | Stats bar when scrolled to. */
+.progress-ach { scroll-margin-top: calc(var(--safe-top, 0px) + var(--topbar-h) + var(--space-2, 0.5rem)); }
 .ach-medal {
   flex: none;
   width: 22px;

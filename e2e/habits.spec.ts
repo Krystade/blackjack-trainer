@@ -155,6 +155,81 @@ test('crossing an achievement shows the unlock toast', async ({ page }) => {
   await shot(page, 'toast-unlock');
 });
 
+/** One answer short of "Hundred answers", then a round of Play that crosses it. */
+async function unlockHundred(page: Page): Promise<void> {
+  await page.clock.setFixedTime(at(10));
+  await withSettings(page, { feedbackMode: 'test', dealSpeedMs: 0 });
+  await withProfile(page);
+  await withProgress(page, { answersTotal: 99 });
+  await page.goto('/?seed=4&e2e=1');
+  await playOneRound(page);
+  await expect(page.getByTestId('habit-toast-unlock')).toContainText('Hundred answers');
+}
+
+// Owner 2026-12-28: tapping the unlock banner goes to that achievement.
+test('tapping the unlock banner opens Progress at that achievement, ringed', async ({ page }) => {
+  await unlockHundred(page);
+  await page.getByTestId('habit-toast-unlock').tap();
+  await expect(page.getByTestId('progress-screen')).toBeVisible();
+  await expect(page.getByTestId('habit-toast-unlock')).toHaveCount(0);
+  const lit = page.locator('.ach.is-lit');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toContainText('Hundred answers');
+  await expect(lit).toBeInViewport({ ratio: 1 });
+  await shot(page, 'toast-tapped');
+  // Leaving and coming back opens Progress as usual: at its top, nothing ringed.
+  await page.getByTestId('you-seg-stats').click();
+  await page.getByTestId('you-seg-progress').click();
+  await expect(page.getByTestId('progress-screen')).toBeVisible();
+  await expect(lit).toHaveCount(0);
+  await expect(page.getByTestId('progress-current')).toBeInViewport({ ratio: 1 });
+});
+
+test('tapping a mastery tier in the banner opens its ladder tile', async ({ page }) => {
+  await page.clock.setFixedTime(at(10));
+  const today = day(0);
+  await withStats(page, {
+    // An answer on record, so Home shows the streak card, which is what awards.
+    latencyHistory: [{ category: 'pairs', elapsedMs: 900, correct: true, date: at(9).toISOString() }],
+    indexRecent: Object.fromEntries(I18_IDS.map((id) => [id, { recent: '00' + '1'.repeat(18), days: Array(20).fill(today) }])),
+  });
+  await withProgress(page, {});
+  await page.goto('/?e2e=1');
+  await page.getByTestId('habit-toast-unlock').tap();
+  const lit = page.locator('.ach.is-lit');
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveAttribute('data-testid', 'ach-index-i18');
+  await expect(lit).toBeInViewport({ ratio: 1 });
+});
+
+test('tapping the history summary opens the achievements, none ringed', async ({ page }) => {
+  await page.clock.setFixedTime(at(10));
+  await withStats(page, {
+    mistakes: { correct: 150, 'basic-error': 0, 'missed-deviation': 0, 'phantom-deviation': 0, 'wrong-anyway': 0, timeout: 0, 'self-report': 0 },
+  });
+  await page.goto('/?e2e=1');
+  await page.getByTestId('habit-toast-backfill').tap();
+  await expect(page.getByTestId('achievements-count')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.ach.is-lit')).toHaveCount(0);
+});
+
+for (const [what, arrange] of [
+  ['eyes-free is on', () => document.documentElement.setAttribute('data-eyes-free', '')],
+  ['a blind-tap pad is up', () => document.body.insertAdjacentHTML('beforeend', '<div class="zone-pad" hidden></div>')],
+  ['a field test runs', () => document.body.insertAdjacentHTML('beforeend', '<div class="fieldtest-running" hidden></div>')],
+] as const) {
+  test(`while ${what}, a tap goes through the unlock banner`, async ({ page }) => {
+    await unlockHundred(page);
+    const hit = () => page.getByTestId('habit-toast-unlock').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    expect(await hit(), 'the banner takes a tap otherwise').toBe(true);
+    await page.evaluate(arrange);
+    expect(await hit()).toBe(false);
+  });
+}
+
 test('first run earns from history, with one summary toast', async ({ page }) => {
   await page.clock.setFixedTime(at(10));
   await withStats(page, {

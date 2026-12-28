@@ -1,4 +1,4 @@
-/* Wave N: habit banners (HabitToasts.tsx). Never takes a tap. */
+/* Wave N: habit banners (HabitToasts.tsx). Only an achievement's takes a tap. */
 .habit-toasts {
   position: fixed;
   top: calc(var(--safe-top, 0px) + 6px);
@@ -30,6 +30,12 @@
 }
 .habit-toast.is-goal { border-left-color: var(--good); }
 .habit-toast-icon { flex: none; }
+button.habit-toast { min-height: 44px; text-align: left; cursor: pointer; pointer-events: auto; }
+.habit-toast-go { flex: none; margin-left: auto; color: var(--ink-soft); font-size: var(--fs-md); line-height: 1; }
+/* Tapped blind: the banner stays out of the way of what is under it. */
+html[data-eyes-free] .habit-toast,
+body:has(.zone-pad) .habit-toast,
+body:has(.fieldtest-running) .habit-toast { pointer-events: none; }
 
 @keyframes habit-toast-in {
   /* Transform only: an opaque banner at every frame, never a see-through one. */

@@ -174,6 +174,8 @@ function App() {
   /** Where a Settings visit came from, as `chartsReturn` (D3): All settings
    * in a gear sheet, then "Back to Home", lost the table it came from. */
   const [settingsReturn, setSettingsReturn] = useState<Screen>('home');
+  /** The achievements Progress opens at (an unlock banner tapped; [] = the section's top), until it is left. */
+  const [achFocus, setAchFocus] = useState<readonly string[] | null>(null);
   /** Where the profile list was opened from: Settings' Profile row, or Home's chip. */
   const [profilesReturn, setProfilesReturn] = useState<Screen>('home');
   const [settings, setSettings] = useState<SettingsData>(() => {
@@ -344,9 +346,10 @@ function App() {
     });
   }, []);
 
-  const navigate = (next: Screen) => {
+  const navigate = (next: Screen, focus: readonly string[] | null = null) => {
     // A screen with unsaved work (the Profile editor) may ask first (F13).
     if (next !== screen && !mayLeave()) return;
+    setAchFocus(focus);
     if (screen === 'profiles' && next !== 'profiles') {
       setActiveProfileState(getActiveProfile());
     }
@@ -498,7 +501,7 @@ function App() {
       case 'sidebets':
         return <SideBets activeProfile={activeProfile} onNavigate={navigate} />;
       case 'progress':
-        return <Progress settings={settings} onNavigate={navigate} />;
+        return <Progress settings={settings} onNavigate={navigate} focus={achFocus} />;
       case 'pretrip':
         return <PreTripCheck activeProfile={activeProfile} onBack={() => navigate('home')} />;
       case 'charts':
@@ -557,7 +560,7 @@ function App() {
       <MuteButton settings={settings} onSettingsChange={setSettings} />
       {/* A save that did not land (F24): one toast for every caller. */}
       <StorageToast />
-      <HabitToasts />
+      <HabitToasts onOpenAchievements={(ids) => navigate('progress', ids)} />
       <TabBar current={screen} onNavigate={navigate} />
     </>
   );
