@@ -146,7 +146,7 @@ export function DeckEstimationView({
   const handleGuess = (value: number) => {
     if (!question) return;
     const tolerance = depthTolerance(question.decksRemaining, resolution);
-    // C15: right is the nearest button (or either at an exact midpoint).
+    // C15: right is the nearest button (or either when it is about in the middle).
     const correct = nearestDepths(question.decksRemaining, depthOptions(question.totalDecks, resolution)).includes(value);
     const err = Math.abs(value - question.decksRemaining);
     setGuessValue(value);
@@ -228,6 +228,9 @@ export function DeckEstimationView({
   }, [phase, question, typed, resolution]);
 
   const typedValue = typedToValue(typed);
+  const accepted = question
+    ? nearestDepths(question.decksRemaining, depthOptions(question.totalDecks, resolution))
+    : [];
 
   const fraction = question ? question.cardsDealt / (question.totalDecks * 52) : 0;
   // Keep a small sliver visible even at the low end so the tray never reads
@@ -336,11 +339,9 @@ export function DeckEstimationView({
               without the player having touched anything since the question
               appeared. */}
           <div className="result-detail">
-            The nearest answer counts:{' '}
-            {nearestDepths(question.decksRemaining, depthOptions(question.totalDecks, resolution))
-              .map(formatGuess)
-              .join(' or ')}
-            .
+            {accepted.length > 1
+              ? `About halfway, so either counts: ${accepted.map(formatGuess).join(' or ')}.`
+              : `The nearest answer counts: ${accepted.map(formatGuess).join('')}.`}
             {isLastDeckTightened(question.decksRemaining, resolution) && (
               <> Tighter than usual: you were inside the last deck.</>
             )}

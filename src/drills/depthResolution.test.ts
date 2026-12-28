@@ -197,6 +197,21 @@ describe('nearestDepths', () => {
     expect(nearestDepths(2.75, depthOptions(8, 'half'))).toEqual([2.5, 3]);
     expect(nearestDepths(2.5, depthOptions(8, 'half'))).toEqual([2.5]);
   });
+  it('takes both buttons within 3 cards of the middle on the half grid, not 4', () => {
+    const half = depthOptions(6, 'half');
+    // The reported miss: 223 of 312 dealt, 89 left (1.71), guessed 2.0.
+    expect(nearestDepths(89 / 52, half)).toEqual([1.5, 2]);
+    expect(nearestDepths(88 / 52, half)).toEqual([1.5, 2]);
+    expect(nearestDepths(94 / 52, half)).toEqual([1.5, 2]);
+    expect(nearestDepths(87 / 52, half)).toEqual([1.5]);
+    expect(nearestDepths(95 / 52, half)).toEqual([2]);
+  });
+  it('scales the middle down on the quarter grid', () => {
+    const quarter = depthOptions(6, 'quarter');
+    // Midpoint of 1.5 and 1.75 is 84.5 cards.
+    expect(nearestDepths(83 / 52, quarter)).toEqual([1.5, 1.75]);
+    expect(nearestDepths(82 / 52, quarter)).toEqual([1.5]);
+  });
   it('is answerable below the first button of a 1-deck half grid', () => {
     expect(nearestDepths(0.1, depthOptions(1, 'half'))).toEqual([0.5]);
   });

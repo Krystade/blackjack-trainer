@@ -228,3 +228,17 @@ test('a quarter-deck answer can be typed, not just tapped', async ({ page }) => 
   await expect(page.locator('.drill-result')).toBeVisible();
   await expect(page.locator('.drill-result')).toContainText('You guessed 0.75 decks');
 });
+
+test('a depth in the middle of two buttons takes either', async ({ page }) => {
+  // Seed 538 deals 223 of 312: 1.71 left, two cards off the 1.75 midpoint. The
+  // nearest-only grade called 2.0 wrong here.
+  await pinRandom(page, 538.5 / 1_000_000_000);
+  await withProfile(page, { rules: { decks: 6 } });
+  await openDrill(page, 'Deck estimation');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('.deck-guess-btn', { hasText: /^2\.0$/ }).click();
+  await expect(page.locator('.result-correct')).toBeVisible();
+  await expect(page.locator('.drill-result')).toContainText('223 of 312 cards dealt');
+  await expect(page.locator('.drill-result')).toContainText('About halfway, so either counts: 1.5 or 2.0.');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});

@@ -67,16 +67,29 @@ export function depthTolerance(decksRemaining: number, resolution: DepthResoluti
 }
 
 /**
+ * How close to the midpoint of two buttons still counts as "in the middle",
+ * per deck of gap between them: 3 cards either side on the half-deck grid,
+ * 1.5 on the quarter grid.
+ */
+const MIDDLE_DECKS_PER_GAP = 6 / 52;
+
+/**
  * C15 (audit 2026-10-29): the grid answers nearest the real depth -- one,
- * or two at an exact midpoint. A depth answer is right when it is one of
+ * or two when it sits in the middle of them. The middle is a few cards wide
+ * (2026-12-28): 1.71 left was graded wrong for 2.0, two cards off the 1.75
+ * midpoint, which nobody can see in a tray. A depth answer is right when it is one of
  * these. A distance threshold of a full step passed both bracketing buttons
  * (and three on the grid), so "always round up" scored 100%. Nearest is
  * answerable at every depth, the 1-deck edge below the first button too.
  */
 export function nearestDepths(actual: number, options: readonly number[]): number[] {
   if (options.length === 0) return [];
-  const best = Math.min(...options.map((o) => Math.abs(o - actual)));
-  return options.filter((o) => Math.abs(o - actual) <= best + 1e-9);
+  const nearest = options.reduce((a, b) => (Math.abs(b - actual) < Math.abs(a - actual) ? b : a));
+  const best = Math.abs(nearest - actual);
+  // Being x off the midpoint makes one button 2x further away than the other.
+  return options.filter(
+    (o) => Math.abs(o - actual) - best <= 2 * MIDDLE_DECKS_PER_GAP * Math.abs(o - nearest) + 1e-9,
+  );
 }
 
 /** C15: whether `guess` is a nearest grid answer to `actual` (see nearestDepths). */
