@@ -249,7 +249,7 @@ test('count drill: adaptive difficulty picks a faster start after a history of a
   // Adaptive difficulty defaults to true -- left unchecked/untouched here to
   // exercise the shipped default rather than forcing it.
   await expect(page.getByLabel('Adaptive difficulty')).toBeChecked();
-  await expect(page.locator('.settings-note-row', { hasText: 'Paces this run' })).toContainText('Pro');
+  await expect(page.locator('.count-toggle', { hasText: 'Adaptive difficulty' })).toContainText('(Pro, ');
 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('.count-flash-area')).toBeVisible();
@@ -299,7 +299,7 @@ test('count drill: an adaptive run at table-ready is recorded as table-ready', a
   await page.getByRole('button', { name: 'Count drill', exact: true }).click();
   await openCountOptions(page);
   await page.getByLabel('Timed challenge (gets faster every card)').check();
-  await expect(page.locator('.settings-note-row', { hasText: 'Paces this run' })).toContainText('Table-ready');
+  await expect(page.locator('.count-toggle', { hasText: 'Adaptive difficulty' })).toContainText('(Table-ready, ');
 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('.numpad')).toBeVisible({ timeout: 10_000 });
@@ -1023,8 +1023,9 @@ test('count drill: Countdown mode reaches the tag-guess result and records a 52-
     .locator('.count-toggle', { hasText: 'Countdown' })
     .locator('input[type="checkbox"]')
     .check();
-  // Countdown mode hides the ordinary-drill-only Length/Group-size rows.
-  await expect(page.getByText('Group size')).toHaveCount(0);
+  // Countdown mode disables the ordinary-drill-only Length/Group-size rows (2026-12-28: never removes them).
+  const groupSize = page.locator('.settings-row', { hasText: 'Group size' });
+  await expect(groupSize.getByRole('button', { name: '2', exact: true })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
 
@@ -1119,7 +1120,6 @@ test('count drill: occasional distractions interrupt mid-stream (jittered, spars
 
   const freqRow = page.locator('.settings-row', { hasText: 'Distractions' });
   await expect(freqRow.getByRole('button', { name: 'Occasional', exact: true })).toHaveClass(/segmented-btn-active/);
-  await expect(page.locator('.settings-note-row', { hasText: 'unpredictable' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('.count-flash-area')).toBeVisible();

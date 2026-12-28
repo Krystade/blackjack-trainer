@@ -125,5 +125,5 @@ test('practice is not offered alongside strict mode', async ({ page }) => {
   await expect(page.locator('label', { hasText: 'Practice only' })).toBeVisible();
 
   await page.locator('label', { hasText: 'Strict mode' }).locator('input').check();
-  await expect(page.locator('label', { hasText: 'Practice only' })).toHaveCount(0);
+  await expect(page.locator('label', { hasText: 'Practice only' }).locator('input')).toBeDisabled();
 });

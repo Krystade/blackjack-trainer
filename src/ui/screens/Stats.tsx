@@ -2,6 +2,7 @@ import { leanText, missText, trayLean } from '../../drills/trayLean';
 import { HardestCombos } from './HardestCombos';
 import { useRef, useState } from 'react';
 import { playLabel } from '../playLabel';
+import { Term } from '../glossary';
 import { CollapsibleSection } from '../components/CollapsibleSection';
 import { YouHeader } from '../components/YouHeader';
 import { SideBetStatsSection } from '../components/SideBetStatsSection';
@@ -1009,9 +1010,13 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
           </label>
         )}
         <p className="u-note">
-          {range.id === 'all'
-            ? 'Showing all time.'
-            : 'The range applies to dated results. Basic strategy goal adds an in-range line for timed drill answers. Its goal figures are always your latest answers (the last 30 per hand type), and Accuracy by category, Flashcards, Shot clock on vs off, Indexes, Mistake types, the Bet or sit table rows and the spaced-repetition boxes are undated tallies, so they show all time.'}
+          {range.id === 'all' ? (
+            'Showing all time.'
+          ) : (
+            <>
+              <Term id="stats-range" note="The range applies to dated results. Basic strategy goal adds an in-range line for timed drill answers. Its goal figures are always your latest answers (the last 30 per hand type), and Accuracy by category, Flashcards, Shot clock on vs off, Indexes, Mistake types, the Bet or sit table rows and the spaced-repetition boxes are undated tallies, so they show all time.">Undated figures</Term> still show all time.
+            </>
+          )}
         </p>
       </div>
 

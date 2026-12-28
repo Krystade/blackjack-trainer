@@ -551,6 +551,9 @@ export function ProduceTcDrillView({
     setPhase('setup');
   };
 
+  // In setup it sits under the switches, so turning voice on never moves them.
+  const statusBar = (voiceOn || pushToTalkOpen) && <VoiceStatusBar status={voice.status} />;
+
   return (
     <div className="drill-screen">
       <div className="drill-topbar">
@@ -560,7 +563,7 @@ export function ProduceTcDrillView({
         <div className="drill-heading">Produce the <Term id="tc">true count</Term></div>
       </div>
 
-      {(voiceOn || pushToTalkOpen) && <VoiceStatusBar status={voice.status} />}
+      {phase !== 'setup' && statusBar}
 
       {phase === 'setup' && (
         <div className="count-setup">
@@ -616,6 +619,7 @@ export function ProduceTcDrillView({
               Voice answers
             </label>
           )}
+          {statusBar}
           <DrillPrimaryBar
             label="Start"
             variant="start"

@@ -143,6 +143,7 @@ export function Stepper({
   term,
   note,
   aside,
+  wideValue,
 }: {
   label: string;
   value: number;
@@ -156,6 +157,8 @@ export function Stepper({
   note?: ReactNode;
   /** What the value works out to, small and dim under it. */
   aside?: string;
+  /** Room for the longest value, so the buttons stay put as it changes. */
+  wideValue?: boolean;
 }) {
   const dec = () => onChange(clamp(round2(value - step), min, max));
   const inc = () => onChange(clamp(round2(value + step), min, max));
@@ -169,7 +172,7 @@ export function Stepper({
           &minus;
         </button>
         <span className="stepper-readout">
-          <span className="stepper-value">{format ? format(value) : value}</span>
+          <span className={`stepper-value${wideValue ? ' stepper-value-wide' : ''}`}>{format ? format(value) : value}</span>
           {aside && <span className="stepper-aside">{aside}</span>}
         </span>
         <button type="button" className="stepper-btn" onClick={inc} disabled={disabled || value >= max}>

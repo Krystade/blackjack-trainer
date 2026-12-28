@@ -1073,6 +1073,17 @@ button {
   text-align: left;
 }
 
+.count-toggle:has(input:disabled) {
+  opacity: 0.45;
+}
+
+/* As tall as the stepper it stands in for. */
+.pace-ramp-note {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+}
+
 .count-toggle input {
   width: 22px;
   height: 22px;
@@ -1961,6 +1972,10 @@ button {
   text-align: center;
   font-weight: 600;
   font-size: var(--fs-sm);
+}
+
+.stepper-value-wide {
+  min-width: 7rem;
 }
 
 .stepper-readout {

@@ -179,7 +179,7 @@ function PlayDistractionOptions({ settings, update }: { settings: Settings; upda
       <p className="settings-note profile-play-note" data-testid="play-distraction-freq-note">
         About one every {PLAY_DISTRACTION_INTERVAL[freq]} rounds.
       </p>
-      <div className="settings-row">
+      <div className="settings-row count-ask-row">
         <span className="settings-label">{'Difficulty'}</span>
         <Segmented<DistractionDifficulty>
           options={[
@@ -263,6 +263,7 @@ export function CutCardControl({ profile, onChange }: ControlProps) {
         max={max}
         step={CUT_STEP}
         format={(v) => `${decksLabel(v)} behind`}
+        wideValue
         onChange={(v) => onChange({ cutDecks: v })}
       />
       <Toggle
@@ -272,8 +273,7 @@ export function CutCardControl({ profile, onChange }: ControlProps) {
         onChange={(v) => onChange({ cutVary: v })}
       />
       <p className="settings-note profile-play-note">
-        Decks left behind the cut card of a {profile.rules.decks}-deck shoe
-        {profile.cutVary ? ', moved by up to half a deck either way each shoe.' : '.'}
+        Decks left behind the cut card of a {profile.rules.decks}-deck shoe.
       </p>
     </>
   );

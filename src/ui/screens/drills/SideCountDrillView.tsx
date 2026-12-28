@@ -395,6 +395,9 @@ export function SideCountDrillView({
     go('setup');
   };
 
+  // In setup it sits under the switches, so turning voice on never moves them.
+  const statusBar = voiceOn && <VoiceStatusBar status={voice.status} hint={<>Say: the count, &ldquo;yes&rdquo; to confirm &middot; &ldquo;yes&rdquo; / &ldquo;no&rdquo; to bet</>} />;
+
   return (
     <div className="drill-screen side-count-drill" data-testid="side-count-drill" data-phase={phase}>
       <div className="drill-topbar">
@@ -404,7 +407,7 @@ export function SideCountDrillView({
         <div className="drill-heading"><Term id="side-count">Side count</Term></div>
       </div>
 
-      {voiceOn && <VoiceStatusBar status={voice.status} hint={<>Say: the count, &ldquo;yes&rdquo; to confirm &middot; &ldquo;yes&rdquo; / &ldquo;no&rdquo; to bet</>} />}
+      {phase !== 'setup' && statusBar}
 
       {phase === 'setup' && (
         <div className="count-setup">
@@ -472,6 +475,7 @@ export function SideCountDrillView({
               <button type="button" className="drill-primary-btn drill-start-btn" data-testid="side-drill-start" onClick={start}>
                 Start
               </button>
+              {statusBar}
             </>
           )}
         </div>

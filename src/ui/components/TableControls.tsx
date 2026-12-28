@@ -118,7 +118,7 @@ export function DealerControls({ settings, update }: SettingsProps) {
           onChange={(v) => update(dealerMistakesPatch(v))}
         />
       </div>
-      {!tableChecksOf(settings).dealerMistakes && (
+      {dealerMistakesSetting(settings) !== 'off' && !tableChecksOf(settings).dealerMistakes && (
         <p className="settings-note" data-testid="gate-off-dealerMistakes">
           {gateOffNote('Dealer mistakes')}
         </p>

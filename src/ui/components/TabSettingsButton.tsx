@@ -137,11 +137,10 @@ function PlaySheet({ title, ctx, onClosed }: SheetProps) {
       <p className="settings-note" data-testid="what-to-check-note">
         <TermText text="Play grades your basic strategy. Each switch adds one more thing to check." />
       </p>
-      {changedProfile && (
-        <p className="tab-sheet-when tab-sheet-when-pending" data-testid="what-to-check-when">
-          A new shoe is dealt when you close this.
-        </p>
-      )}
+      {/* Always said, so switching one never moves the switches. */}
+      <p className="settings-note" data-testid="what-to-check-when">
+        The first three deal a new shoe when you close this.
+      </p>
       <WhatToCheckControls profile={view} onChange={edit} settings={settings} update={update} />
       <h3 className="tab-sheet-group">New shoe</h3>
       <p

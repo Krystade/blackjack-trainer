@@ -561,6 +561,8 @@ export function CountDrillView({
   // G1: Hi-Lo values under the flashed cards -- screen only, never eyes-free.
   const showHiLo = hiLoShown(settings.drill, eyesFree);
   const tableOn = tableChoosable && settings.drill.countTableMode === true;
+  // Count bias, distractions and checkpoints: the ordinary count drill only.
+  const interruptible = !countdownMode && !timedChallenge;
   // T2-2A: the pace ramp sets a visual auto run's pace; eyes-free (the gap),
   // manual and Timed Challenge runs keep their own. countIntervalMs is never
   // written by it -- it is also the eyes-free gap and Produce TC's pace.
@@ -569,6 +571,12 @@ export function CountDrillView({
   // Read again whenever the phase moves, so the setup line follows each run.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rampStatus = useMemo(() => paceRampStatus(loadStats().countDrill.history), [phase]);
+  /** The pace an adaptive timed run is given: the tier earned so far. */
+  const unlockedTier = useMemo(
+    () => computeUnlockedTier(mapTimedHistory(loadStats().timedCount.history)).unlockedTier,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [phase],
+  );
   /** The flash timer's interval for the run in progress. */
   const dealMs = runPace.ramped ? runPace.ms : settings.drill.countIntervalMs;
 
@@ -2381,9 +2389,12 @@ export function CountDrillView({
       />
     </div>
   );
-  const lengthRow = !countdownMode && !tableOn && (
+  // 2026-12-28: a mode that does not use a row disables it rather than
+  // removing it, so the switch just tapped never moves.
+  const lengthRow = !tableOn && (
     <Stepper
       label="Length"
+      disabled={countdownMode}
       value={settings.drill.countLengthCards}
       min={13}
       max={312}
@@ -2399,8 +2410,8 @@ export function CountDrillView({
   const cardsPerInterval = tableOn || countdownMode || rampOn ? 1 : settings.drill.countGroup;
   const deckTime = (ms: number) => `${((Math.ceil(52 / cardsPerInterval) * ms) / 1000).toFixed(1)}s a deck`;
   const paceRow = rampOn ? (
-    <div className="settings-row settings-note-row" data-testid="pace-ramp-note">
-      The pace ramp sets the time per card: {rampStatus.ms}ms now ({deckTime(rampStatus.ms)}). Turn it off to set your own.
+    <div className="settings-row settings-note-row pace-ramp-note" data-testid="pace-ramp-note">
+      The pace ramp sets the time per card: {rampStatus.ms}ms now ({deckTime(rampStatus.ms)}).
     </div>
   ) : (
     <Stepper
@@ -2410,7 +2421,7 @@ export function CountDrillView({
       max={3000}
       step={50}
       format={(v) => `${v}ms`}
-      aside={rampApplies ? deckTime(settings.drill.countIntervalMs) : undefined}
+      aside={rampApplies ? deckTime(settings.drill.countIntervalMs) : '\u00a0'}
       onChange={(v) => updateDrill({ countIntervalMs: v })}
     />
   );
@@ -2438,19 +2449,10 @@ export function CountDrillView({
     />
   );
 
-  return (
-    <div className="drill-screen">
-      <div className="drill-topbar">
-        <button type="button" className="drill-back-btn" onClick={handleBack}>
-          Back
-        </button>
-        <div className="drill-heading">Count drill</div>
-      </div>
-
-      {/* Deliberately NOT the full command vocabulary. The play words --
-          hit, stand, double -- do nothing in a count drill, and listing
-          them would invite a driver to say something the screen has just
-          promised will work. */}
+  // 2026-12-28: in setup it sits under the switches that turn it on, so
+  // turning one on never moves it; in a run it is at the top.
+  const statusBar = (
+    <>
       {eyesFree && !voiceOn && (
         <div className="car-status-gutter">
           <CarStatusLine {...carStatus} />
@@ -2468,6 +2470,23 @@ export function CountDrillView({
           }
         />
       )}
+    </>
+  );
+
+  return (
+    <div className="drill-screen">
+      <div className="drill-topbar">
+        <button type="button" className="drill-back-btn" onClick={handleBack}>
+          Back
+        </button>
+        <div className="drill-heading">Count drill</div>
+      </div>
+
+      {/* Deliberately NOT the full command vocabulary. The play words --
+          hit, stand, double -- do nothing in a count drill, and listing
+          them would invite a driver to say something the screen has just
+          promised will work. */}
+      {!(phase === 'setup' && !hiLoIntro) && statusBar}
 
       {phase === 'setup' && hiLoIntro && (
         <HiLoIntro
@@ -2480,10 +2499,10 @@ export function CountDrillView({
       )}
       {phase === 'setup' && !hiLoIntro && (
         <div className="count-setup">
-          {tableChoosable && (
-            <div className="settings-row">
+          <div className="settings-row">
               <span className="settings-label">Deal</span>
               <Segmented
+                disabled={!tableChoosable}
                 options={[
                   { value: 'cards', label: 'Cards' },
                   { value: 'table', label: 'Table' },
@@ -2491,14 +2510,15 @@ export function CountDrillView({
                 value={tableOn ? 'table' : 'cards'}
                 onChange={(v) => updateDrill({ countTableMode: v === 'table' })}
               />
-            </div>
-          )}
+          </div>
           {roundsRow}
-          {tableOn && (
+          {lengthRow}
+          {settings.drill.countTableMode === true && (
             <div className="settings-row">
               {/* Wave X (item 8): dealt at the time per card, or all at once. */}
               <span className="settings-label">Dealing</span>
               <Segmented<TableDeal>
+                disabled={!tableOn}
                 options={[
                   { value: 'dealt', label: 'Card by card' },
                   { value: 'instant', label: 'Instant' },
@@ -2508,7 +2528,6 @@ export function CountDrillView({
               />
             </div>
           )}
-          {lengthRow}
 
           <div className="drill-mode-row">
           {/* D2: offered in Countdown as well now. That mode is fifty-one
@@ -2568,10 +2587,10 @@ export function CountDrillView({
 
           {/* Owner 2026-11-06: Options in four groups. */}
           <h3 className="drill-options-group" data-testid="count-options-pace">Pace</h3>
-          {!countdownMode && !tableOn && (
               <div className="settings-row">
                 <span className="settings-label">Group size</span>
                 <Segmented
+                  disabled={countdownMode || tableOn}
                   options={[
                     { value: '1', label: '1' },
                     { value: '2', label: '2' },
@@ -2581,35 +2600,32 @@ export function CountDrillView({
                   onChange={(v) => updateDrill({ countGroup: Number(v) as 1 | 2 | 3 })}
                 />
               </div>
-          )}
 
           {/* T2-2A: the pace ramp. Eyes-free the stepper is the gap after each
               spoken card, so the ramp never takes it over there. */}
-          {rampApplies && (
-            <label className="count-toggle">
-              <input
-                type="checkbox"
-                checked={settings.drill.countPaceRamp === true}
-                onChange={(e) => updateDrill({ countPaceRamp: e.target.checked })}
-              />
-              Step the pace up as I get it right
-            </label>
-          )}
+          <label className="count-toggle">
+            <input
+              type="checkbox"
+              disabled={!rampApplies}
+              checked={rampOn}
+              onChange={(e) => updateDrill({ countPaceRamp: e.target.checked })}
+            />
+            Step the pace up as I get it right
+          </label>
           {paceRow}
 
           {nextCardRow}
 
-          {!countdownMode && !tableOn && (
-            <>
               <label className="count-toggle">
                 <input
                   type="checkbox"
-                  checked={timedChallenge}
+                  disabled={countdownMode || tableOn}
+                  checked={timedChallenge && !countdownMode && !tableOn}
                   onChange={(e) => setTimedChallenge(e.target.checked)}
                 />
                 Timed challenge (gets faster every card)
               </label>
-              {timedChallenge && (
+              {timedChallenge && !countdownMode && !tableOn && (
                 <>
                   <div className="settings-row settings-note-row">
                     Cards advance on their own and speed up, whatever Next card is set to.
@@ -2629,23 +2645,11 @@ export function CountDrillView({
                       checked={settings.drill.timedAdaptive}
                       onChange={(e) => updateDrill({ timedAdaptive: e.target.checked })}
                     />
-                    Adaptive difficulty
+                    <Term id="adaptive-difficulty">Adaptive difficulty</Term> ({TIER_LABEL[unlockedTier]},{' '}
+                    {tierStartIntervalMs(unlockedTier)}ms a card)
                   </label>
-                  {settings.drill.timedAdaptive &&
-                    (() => {
-                      const gate = computeUnlockedTier(mapTimedHistory(loadStats().timedCount.history));
-                      return (
-                        <div className="settings-row settings-note-row">
-                          Paces this run at your unlocked tier ({TIER_LABEL[gate.unlockedTier]},{' '}
-                          {tierStartIntervalMs(gate.unlockedTier)}ms a card) instead of the pace you set
-                          above, and moves up a tier only once your accuracy holds there.
-                        </div>
-                      );
-                    })()}
                 </>
               )}
-            </>
-          )}
 
           {/* ET7: adversarial dealer-pace pressure. Only meaningful for the
               ordinary auto-flash count drill (Timed Challenge owns its own
@@ -2653,61 +2657,39 @@ export function CountDrillView({
           <label className="count-toggle">
             <input
               type="checkbox"
-              checked={settings.drill.pacePressure}
+              disabled={settings.drill.countManual || timedChallenge}
+              checked={settings.drill.pacePressure && !settings.drill.countManual && !timedChallenge}
               onChange={(e) => updateDrill({ pacePressure: e.target.checked })}
             />
-            Pace pressure (sudden fast bursts, like a rushing dealer)
+            <Term id="pace-pressure">Pace pressure</Term> (sudden fast bursts, like a rushing dealer)
           </label>
-          {!countFluent && settings.drill.pacePressure && (
-            <div className="settings-row settings-note-row">
-              Advanced — get fluent at the plain count drill first. It still works.
-            </div>
-          )}
-          {settings.drill.pacePressure && (settings.drill.countManual || timedChallenge) && (
-            <div className="settings-row settings-note-row">
-              Pace pressure only works with Next card on Auto, and is off in a timed challenge.
-            </div>
-          )}
 
           <h3 className="drill-options-group" data-testid="count-options-shoe">Shoe</h3>
           {/* R8/CM#1 (docs/BACKLOG.md): adversarial same-sign shoe bias. Same
               scope as distractions -- the ordinary count drill only; Countdown
               builds its own shoe and Timed Challenge forces 'none' so a harder
               shoe never contaminates the speed-tier grading. */}
-          {!countdownMode && !timedChallenge && (
-            <>
               <div className="settings-row">
-                <span className="settings-label">Count bias</span>
+                <span className="settings-label">
+                  <Term
+                    id="weighting"
+                    note="Neg-first puts the high cards early, so the count tends to run down; Pos-first puts the low cards early, so it tends to run up. It can end up, down or level, a third each."
+                  >
+                    Count bias
+                  </Term>
+                </span>
                 <Segmented
+                  disabled={!interruptible}
                   options={[
                     { value: 'none', label: 'None' },
                     { value: 'negative', label: 'Neg-first' },
                     { value: 'positive', label: 'Pos-first' },
                     { value: 'big', label: 'Big' },
                   ]}
-                  value={settings.drill.countBias}
+                  value={interruptible ? settings.drill.countBias : 'none'}
                   onChange={(v) => updateDrill({ countBias: v })}
                 />
               </div>
-              {settings.drill.countBias === 'big' && (
-                <div className="settings-row settings-note-row">
-                  Each run leans one way or the other, so the count runs big early, up or down.
-                </div>
-              )}
-              {(settings.drill.countBias === 'negative' || settings.drill.countBias === 'positive') && (
-                <div className="settings-row settings-note-row">
-                  Leans the {settings.drill.countBias === 'negative' ? 'high' : 'low'} cards toward the start, so the
-                  count tends to run {settings.drill.countBias === 'negative' ? 'down' : 'up'} early. It can end up,
-                  down or level, a third each.
-                </div>
-              )}
-            </>
-          )}
-          {!countdownMode && timedChallenge && settings.drill.countBias !== 'none' && (
-            <div className="settings-row settings-note-row">
-              Count bias is off in a timed challenge.
-            </div>
-          )}
 
           {/* R9 / red-team #7: "messy" card presentation trains the visual-
               recognition half of counting. Applies to every count-drill mode's
@@ -2742,35 +2724,31 @@ export function CountDrillView({
               deliberately untangled concern; see the module header comment).
               Follows the same persisted-only-here-in-CountDrillView pattern
               as timedAdaptive above (not duplicated into Settings.tsx). */}
-          {!countdownMode && !timedChallenge && (
-            <>
               <div className="settings-row">
-                <span className="settings-label">Distractions</span>
+                <span className="settings-label">
+                  <Term id="count-distractions">Distractions</Term>
+                </span>
                 <Segmented
+                  disabled={!interruptible}
                   options={[
                     { value: 'off', label: 'Off' },
                     { value: 'occasional', label: 'Occasional' },
                     { value: 'relentless', label: 'Relentless' },
                   ]}
-                  value={settings.drill.distractionFreq}
+                  value={interruptible ? settings.drill.distractionFreq : 'off'}
                   onChange={(v) => updateDrill({ distractionFreq: v })}
                 />
               </div>
               {/* R2: an interruption you cannot yet absorb does not train
                   robustness, it just makes the count wrong. Soft, matching
                   pace pressure below and the picker's pressure drills. */}
-              {!countFluent && settings.drill.distractionFreq !== 'off' && (
+              {interruptible && !countFluent && settings.drill.distractionFreq !== 'off' && (
                 <div className="settings-row settings-note-row">
                   Advanced — get fluent at the plain count drill first. It still works.
                 </div>
               )}
-              {settings.drill.distractionFreq !== 'off' && (
+              {interruptible && settings.drill.distractionFreq !== 'off' && (
                 <>
-                  <div className="settings-row settings-note-row">
-                    Stops the cards at unpredictable moments
-                    {settings.drill.distractionFreq === 'relentless' ? '' : ' (now and then)'} for a quick
-                    question, then carries on, like table talk you can&apos;t time.
-                  </div>
                   <div className="settings-row">
                     <span className="settings-label">Distraction type</span>
                     <Segmented
@@ -2800,44 +2778,24 @@ export function CountDrillView({
                   </div>
                 </>
               )}
-            </>
-          )}
-          {!countdownMode && timedChallenge && settings.drill.distractionFreq !== 'off' && (
-            <div className="settings-row settings-note-row">
-              Distractions are off in a timed challenge.
-            </div>
-          )}
 
           {/* RT#12 (docs/BACKLOG.md): mid-run count checkpoints. Same scope as
               distractions above -- the ordinary count drill only. */}
-          {!countdownMode && !timedChallenge && (
-            <>
               <div className="settings-row">
-                <span className="settings-label">Checkpoints</span>
+                <span className="settings-label">
+                  <Term id="checkpoints">Checkpoints</Term>
+                </span>
                 <Segmented
+                  disabled={!interruptible}
                   options={[
                     { value: 'off', label: 'Off' },
                     { value: 'one', label: '1' },
                     { value: 'few', label: '1\u00a0or\u00a02' },
                   ]}
-                  value={settings.drill.countCheckpoints}
+                  value={interruptible ? settings.drill.countCheckpoints : 'off'}
                   onChange={(v) => updateDrill({ countCheckpoints: v })}
                 />
               </div>
-              {settings.drill.countCheckpoints !== 'off' && (
-                <div className="settings-row settings-note-row">
-                  Stops mid-run to ask the count so far, and says nothing about it until
-                  the end &mdash; so a right final count can&apos;t hide two errors that
-                  cancelled, and a wrong one tells you where it went.
-                </div>
-              )}
-            </>
-          )}
-          {!countdownMode && timedChallenge && settings.drill.countCheckpoints !== 'off' && (
-            <div className="settings-row settings-note-row">
-              Checkpoints are off in a timed challenge.
-            </div>
-          )}
 
           {!countdownMode && eyesFree && settings.audio.enabled && <h3 className="drill-options-group" data-testid="count-options-audio">Audio</h3>}
           {!countdownMode && eyesFree && settings.audio.enabled && (
@@ -2850,11 +2808,12 @@ export function CountDrillView({
               Strict mode (enter the answer; graded)
             </label>
           )}
-          {!countdownMode && !timedChallenge && eyesFree && settings.audio.enabled && !strictMode && (
+          {!countdownMode && !timedChallenge && eyesFree && settings.audio.enabled && (
             <label className="count-toggle">
               <input
                 type="checkbox"
-                checked={practice}
+                disabled={strictMode}
+                checked={practice && !strictMode}
                 onChange={(e) => setPractice(e.target.checked)}
               />
               Practice only (no answer needed, nothing recorded)
@@ -2876,6 +2835,7 @@ export function CountDrillView({
               New to counting? Easy first run deals one deck, slowly, with each card&apos;s Hi-Lo value shown.
             </div>
           )}
+          {statusBar}
           <DrillPrimaryBar
             label="Start"
             variant="start"

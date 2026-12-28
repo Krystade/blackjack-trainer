@@ -73,6 +73,10 @@
 }
 .index-test-screen .message-strip {
   padding-top: 0;
+  /* Takes the spare height, so the keypad sits at the foot of the screen and
+     a result appearing here never moves it. */
+  flex: 1 0 auto;
+  justify-content: flex-start;
 }
 .index-test-screen .numpad {
   gap: 0.4rem;

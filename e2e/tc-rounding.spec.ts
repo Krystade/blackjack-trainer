@@ -27,10 +27,12 @@ test('the rounding control is in the profile\'s Counting, defaults to truncate, 
   // Owner 2026-12-11: a profile that never set it truncates.
   await expect(row.locator('.segmented-btn-active')).toHaveText('Truncate');
 
-  // R2: truncate says Play reads the zero-count cells by the running count; floor says nothing more.
-  await expect(page.getByTestId('rc-sign-note')).toContainText('stand on 16 v 10 and 12 v 4 when the running count is 0 or more');
+  // R2: truncate says Play reads the zero-count cells by the running count.
+  // 2026-12-28: in the setting's sheet, so choosing Floor no longer moves the page.
+  await row.getByRole('button', { name: 'True count rounding' }).click();
+  await expect(page.getByTestId('glossary-sheet')).toContainText('stand on 16 v 10 and 12 v 4 when the running count is 0 or more');
+  await page.getByTestId('glossary-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await row.getByRole('button', { name: 'Floor', exact: true }).click();
-  await expect(page.getByTestId('rc-sign-note')).toHaveCount(0);
 
   // Read the persisted blob directly rather than reloading -- the change saves
   // as it is made, and a reload would re-run any addInitScript seeding.

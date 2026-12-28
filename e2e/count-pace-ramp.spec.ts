@@ -172,7 +172,7 @@ test('the toggle swaps the stepper for the ramp; eyes-free keeps the stepper and
 
   await page.locator('label', { hasText: 'Eyes-free audio' }).locator('input').check();
   await expect(page.getByTestId('pace-ramp-status')).toHaveCount(0);
-  await expect(page.locator('label', { hasText: 'Step the pace up as I get it right' })).toHaveCount(0);
+  await expect(toggle).toBeDisabled();
   await expect(timePerCard(page)).toHaveCount(1);
 });
 

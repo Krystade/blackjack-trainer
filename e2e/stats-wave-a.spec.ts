@@ -86,7 +86,8 @@ test('s10: table-only categories get no in-range line; the note says what the go
   await expect(row('Soft totals').locator('.category-in-range')).toHaveCount(0);
   await expect(row('Bet size when playing').locator('.category-in-range')).toHaveCount(0); // Wave B2 #14 label
   await expect(row('Count checks').locator('.category-in-range')).toHaveCount(0);
-  await expect(page.locator('.stats-range > .u-note')).toContainText(
+  await page.locator('.stats-range > .u-note').getByRole('button', { name: 'Undated figures' }).click();
+  await expect(page.getByTestId('glossary-sheet')).toContainText(
     'the last 30 per hand type',
   );
   await expect(page.getByText('the Bet or sit table rows')).toBeVisible();

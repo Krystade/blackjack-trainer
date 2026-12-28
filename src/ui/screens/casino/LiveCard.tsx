@@ -77,6 +77,19 @@ export function LiveCard({
         <span className="cas-live-heat"> · {HEAT_LABEL[session.heat]}</span>
       </p>
 
+      {/* Above its panels, so opening one never moves the button tapped. */}
+      <div className="cas-live-actions">
+        <button type="button" className="u-btn" aria-expanded={panel === 'buyin'} onClick={() => setPanel(panel === 'buyin' ? 'none' : 'buyin')}>
+          Add buy-in
+        </button>
+        <button type="button" className="u-btn" aria-expanded={panel === 'heat'} onClick={() => setPanel(panel === 'heat' ? 'none' : 'heat')}>
+          Heat
+        </button>
+        <button type="button" className="u-btn u-btn-primary" onClick={() => go({ kind: 'end', sessionId: session.id })}>
+          End session
+        </button>
+      </div>
+
       {panel === 'buyin' && (
         <div className="cas-live-panel">
           <label className="cas-field">
@@ -117,18 +130,6 @@ export function LiveCard({
           />
         </div>
       )}
-
-      <div className="cas-live-actions">
-        <button type="button" className="u-btn" aria-expanded={panel === 'buyin'} onClick={() => setPanel(panel === 'buyin' ? 'none' : 'buyin')}>
-          Add buy-in
-        </button>
-        <button type="button" className="u-btn" aria-expanded={panel === 'heat'} onClick={() => setPanel(panel === 'heat' ? 'none' : 'heat')}>
-          Heat
-        </button>
-        <button type="button" className="u-btn u-btn-primary" onClick={() => go({ kind: 'end', sessionId: session.id })}>
-          End session
-        </button>
-      </div>
     </section>
   );
 }

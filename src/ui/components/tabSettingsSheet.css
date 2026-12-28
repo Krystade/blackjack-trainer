@@ -77,6 +77,8 @@
 
 /* The note under a group that says when its changes take effect. */
 .tab-sheet-when {
+  /* Two lines whichever text it holds, so the rows below never move. */
+  min-height: 2.9em;
   margin: var(--space-1) 0 var(--space-2);
   font-size: var(--fs-sm);
   color: var(--ink-dim);

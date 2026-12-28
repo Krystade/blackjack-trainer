@@ -184,7 +184,9 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
               <>
                 Floor and truncate agree on positive counts but not on negative ones, which matters for index plays
                 like 12 against a 4 and 13 against a 2. Match your book, or the trainer will mark those deviations
-                wrong.
+                wrong. With Truncate or Round, the zero-count indices go by the running count at the table: stand on 16 v 10
+                and 12 v 4 when the running count is 0 or more, hit at any negative running count (the BJA chart&rsquo;s
+                &ldquo;0&minus;&rdquo;; 15 v 10 surrender and A,8 v 6 too, where on).
               </>
             }
           >
@@ -201,16 +203,6 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
           onChange={(v) => update({ tcRounding: v as TcRounding })}
         />
       </div>
-      {/* R2 (review of C11): Play reads the zero-count cells by the running
-          count's sign; under floor that is the same rule, so it is said only here. */}
-      {(draft.tcRounding ?? DEFAULT_TC_ROUNDING) !== 'floor' && (
-        <p className="stats-detail" data-testid="rc-sign-note">
-          At the table, the zero-count indices go by the running count, not the rounded true count: stand on 16 v 10 and
-          12 v 4 when the running count is 0 or more, hit at any negative running count (the BJA chart&rsquo;s
-          &ldquo;0&minus;&rdquo;; 15 v 10 surrender and A,8 v 6 too, where on).
-        </p>
-      )}
-
       {/* RV3 (docs/BACKLOG.md). Gated on late surrender — with `ls` off the
           dealer never offers the play, so every index in the set is
           unreachable and a live control would be a lie. */}

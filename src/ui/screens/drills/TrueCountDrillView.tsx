@@ -716,6 +716,19 @@ export function TrueCountDrillView({
     setPhase('setup');
   };
 
+  // In setup it sits under the switches, so turning voice on never moves them.
+  const statusBar = voiceOn && (
+        <VoiceStatusBar
+          status={voice.status}
+          hint={
+            <>
+              Say: yes &middot; no &middot; repeat &mdash; and the true count itself,
+              &ldquo;minus two&rdquo;
+            </>
+          }
+        />
+      );
+
   return (
     <div className="drill-screen">
       <div className="drill-topbar">
@@ -728,17 +741,7 @@ export function TrueCountDrillView({
       {/* Deliberately NOT the full command vocabulary: the play words do
           nothing here, and listing them would invite a driver to say
           something the screen has just promised will work. */}
-      {voiceOn && (
-        <VoiceStatusBar
-          status={voice.status}
-          hint={
-            <>
-              Say: yes &middot; no &middot; repeat &mdash; and the true count itself,
-              &ldquo;minus two&rdquo;
-            </>
-          }
-        />
-      )}
+      {phase !== 'setup' && statusBar}
 
       {phase === 'setup' && (
         <div className="count-setup">
@@ -774,20 +777,22 @@ export function TrueCountDrillView({
               Strict mode (enter the answer; graded)
             </label>
           )}
-          {eyesFree && settings.audio.enabled && !strictMode && (
+          {eyesFree && settings.audio.enabled && (
             <label className="count-toggle">
               <input
                 type="checkbox"
-                checked={practice}
+                disabled={strictMode}
+                checked={practice && !strictMode}
                 onChange={(e) => setPractice(e.target.checked)}
               />
               Practice only (no answer needed, nothing recorded)
             </label>
           )}
-          {eyesFree && settings.audio.enabled && !practice && (
+          {eyesFree && settings.audio.enabled && (
             <label className="count-toggle">
               <input
                 type="checkbox"
+                disabled={practice && !strictMode}
                 checked={keepGoing}
                 onChange={(e) => setKeepGoing(e.target.checked)}
               />
@@ -814,6 +819,7 @@ export function TrueCountDrillView({
             </label>
           )}
 
+          {statusBar}
           <DrillPrimaryBar
             label="Start"
             variant="start"

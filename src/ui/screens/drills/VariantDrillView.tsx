@@ -36,7 +36,8 @@ import { ZonePad } from '../../components/ZonePad';
 import { FloatingBackPill } from '../../components/FloatingBackPill';
 import { NextBar } from './HandDrillParts';
 import { DrillModeControls } from './DrillModeControls';
-import { zoneLabel } from './handDrillShared';
+import { drillScreenStyle, zoneLabel } from './handDrillShared';
+import { useControlStripBottom } from './useAnswerSession';
 import { VariantCharts } from '../variantChartsLazy';
 import { preloadWhenIdle } from '../../lazyScreen';
 import type { VariantHighlight } from '../variantChartView';
@@ -125,6 +126,7 @@ export function VariantDrillView({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [tally, setTally] = useState<VariantTally>(loadVariantTally);
   const [showChart, setShowChart] = useState(false);
+  const [controlsRef, padTop] = useControlStripBottom();
   // Wave O: the variant charts' chunk, fetched once this screen is idle.
   useEffect(() => preloadWhenIdle([VariantCharts]), []);
   const [eyesFree, setEyesFree] = useEyesFreeToggle('variant');
@@ -333,7 +335,13 @@ export function VariantDrillView({
   }
 
   return (
-    <div className="drill-screen variant-drill big-answers" data-testid="variant-drill" data-preset={preset}>
+    <div
+      className="drill-screen variant-drill big-answers"
+      // The eyes-free pad starts under the controls, so Back and its own switch stay reachable.
+      style={drillScreenStyle(padTop)}
+      data-testid="variant-drill"
+      data-preset={preset}
+    >
       <div className="drill-topbar">
         <button type="button" className="drill-back-btn" onClick={leave}>
           Back
@@ -344,7 +352,7 @@ export function VariantDrillView({
         </div>
       </div>
 
-      <div className="drill-inline-controls">
+      <div className="drill-inline-controls" ref={controlsRef}>
         <div className="speed-modes variant-drill-games" role="group" aria-label="Game">
           {(['freebet', 'spanish21', 'switch'] as const).map((v) => (
             <button

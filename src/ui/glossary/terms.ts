@@ -50,6 +50,11 @@ export type TermId =
   | 'hot-shoe'
   | 'side-count'
   | 'countdown'
+  | 'checkpoints'
+  | 'pace-pressure'
+  | 'count-distractions'
+  | 'adaptive-difficulty'
+  | 'stats-range'
   | 'ev'
   | 'risk-of-ruin'
   | 'score'
@@ -284,6 +289,26 @@ export const TERMS: Record<TermId, TermEntry> = {
   countdown: {
     label: 'Countdown',
     def: "A deck is dealt with one card held back. A full deck counts to 0, so the count you end on tells you the held-back card's Hi-Lo value.",
+  },
+  checkpoints: {
+    label: 'Checkpoints',
+    def: 'Stops mid-run to ask the count so far. You see how you did at the end, so two errors that cancelled still show. Off in a timed challenge.',
+  },
+  'pace-pressure': {
+    label: 'Pace pressure',
+    def: 'Sudden fast bursts of cards, like a rushing dealer. Get fluent at the plain count drill first. Needs Next card on Auto, and is off in a timed challenge.',
+  },
+  'count-distractions': {
+    label: 'Count drill distractions',
+    def: "Stops the cards at unpredictable moments for a quick question, then carries on, like table talk you can't time. Off in a timed challenge.",
+  },
+  'adaptive-difficulty': {
+    label: 'Adaptive difficulty',
+    def: 'Paces the run at the tier you have unlocked instead of your starting pace. It moves up a tier only once your accuracy holds there.',
+  },
+  'stats-range': {
+    label: 'Time range',
+    def: 'The range applies to results that have a date.',
   },
   ev: {
     label: 'EV (expected value)',

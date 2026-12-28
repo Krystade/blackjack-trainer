@@ -36,7 +36,7 @@ test('count drill: the result changes the pace for the next run, and All setting
   await expect(pace.locator('.stepper-value')).toHaveText('550ms');
   await expect(pace.locator('.stepper-aside')).toHaveText('28.6s a deck');
   await panel.getByRole('button', { name: 'On tap', exact: true }).click();
-  await expect(pace.locator('.stepper-aside')).toHaveCount(0);
+  await expect(pace.locator('.stepper-aside')).toHaveText('');
   await panel.getByRole('button', { name: 'Auto', exact: true }).click();
   expect((await stored(page)).drill.countIntervalMs).toBe(550);
   const length = panel.locator('.settings-row', { hasText: 'Length' });

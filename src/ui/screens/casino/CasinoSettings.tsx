@@ -299,36 +299,27 @@ export function CasinoSettings({ log, commit }: { log: CasinoLog; commit: (next:
               />
             </FieldGroup>
           </div>
-          {(form.entryOn || form.exitOn) && (
-            <div className="cas-pair">
-              {form.entryOn ? (
-                <Field label="Enter at TC ≥">
-                  <select className="cas-input" name="entryTc" value={form.entry} onChange={(e) => patch({ entry: Number(e.target.value) })}>
-                    {range(ENTRY_RANGE).map((n) => (
-                      <option key={n} value={n}>
-                        {tcLabel(n)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ) : (
-                <span />
-              )}
-              {form.exitOn ? (
-                <Field label="Leave at TC ≤">
-                  <select className="cas-input" name="exitTc" value={form.exit} onChange={(e) => patch({ exit: Number(e.target.value) })}>
-                    {range(EXIT_RANGE).map((n) => (
-                      <option key={n} value={n}>
-                        {tcLabel(n)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
+          {/* Always drawn, disabled when unused, so a choice above never moves the page. */}
+          <div className="cas-pair">
+              <Field label="Enter at TC ≥">
+                <select className="cas-input" name="entryTc" disabled={!form.entryOn} value={form.entry} onChange={(e) => patch({ entry: Number(e.target.value) })}>
+                  {range(ENTRY_RANGE).map((n) => (
+                    <option key={n} value={n}>
+                      {tcLabel(n)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Leave at TC ≤">
+                <select className="cas-input" name="exitTc" disabled={!form.exitOn} value={form.exit} onChange={(e) => patch({ exit: Number(e.target.value) })}>
+                  {range(EXIT_RANGE).map((n) => (
+                    <option key={n} value={n}>
+                      {tcLabel(n)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+          </div>
           <Field label="Name (optional)">
             <input
               className="cas-input"

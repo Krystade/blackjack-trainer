@@ -63,11 +63,11 @@ test('an auto table round stays up for its cards, not one card', async ({ page }
   await expect(page.locator('.count-flash-progress')).toContainText('Round 1 / 5');
 });
 
-test('eyes-free hides Table mode and deals ordinary cards', async ({ page }) => {
+test('eyes-free disables Table mode and deals ordinary cards', async ({ page }) => {
   await withSettings(page, { drill: { countTableMode: true } });
   await openCountDrill(page);
   await expect(page.getByRole('button', { name: 'Table', exact: true })).toBeVisible();
   await page.getByLabel('Eyes-free audio').check();
-  await expect(page.getByRole('button', { name: 'Table', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Table', exact: true })).toBeDisabled();
   await expect(page.getByText('Length (rounds)', { exact: true })).toHaveCount(0);
 });
