@@ -98,6 +98,7 @@ import { useEyesFreeToggle } from '../eyesFreeSession';
 import { loadStats } from '../../store/persist';
 import { trayMarksShown } from '../trayFade';
 import { useSitOutPacing } from '../useSitOutPacing';
+import { useShuffleNotice } from '../useShuffleNotice';
 import { useTabSettings } from '../tabSettingsContext';
 import { ResumedShoeNote } from '../components/ResumedShoeNote';
 import { resumeSpoken } from '../resumeCopy';
@@ -525,6 +526,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     distractionVerdict,
     submitDistraction,
   } = useGame(settings, activeProfile, audio, keepKey, distractionsOn(settings, eyesFree));
+  const shuffleNotice = useShuffleNotice(game.roundNo, game.shuffledLastRound);
   // Wave X: a round Out is dealt onto the felt card by card, as one in is.
   const sitOutPace = useSitOutPacing(game, settings.dealSpeedMs);
   // Cycle-2 Task 8: one selected bet per player hand. `playerHandsCount`
@@ -1723,7 +1725,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
             <div className="side-result" data-testid="side-result">{text}</div>
           ) : null;
         })()}
-        {game.shuffledLastRound && (
+        {shuffleNotice && (
           <div className="message-shuffle">Shuffling…</div>
         )}
         {/* s06: the cut card is out, so the next deal shuffles. Said before the

@@ -637,14 +637,44 @@ test('the shuffle message appears on the round after the cut card is reached', a
   let announced = false;
   for (let round = 0; round < 6 && !announced; round += 1) {
     await page.getByRole('button', { name: 'Deal', exact: true }).click();
+    // Read as the round is dealt: the message is brief (useShuffleNotice).
+    announced = await shuffle.isVisible().catch(() => false);
+    if (announced) break;
     await resolveInsurance(page, false);
     if (await page.locator('.action-bar[data-advice]').isVisible().catch(() => false)) {
       await playRoundByAdvice(page);
     }
-    announced = await shuffle.isVisible().catch(() => false);
   }
   expect(announced, 'expected a shuffle to be announced within six single-deck rounds').toBe(true);
   await expect(shuffle).toHaveText('Shuffling…');
+});
+
+/**
+ * Owner 2026-12-28: "Shuffling…" stuck around. It was drawn for as long as the
+ * engine's shuffledLastRound was true, which is until the NEXT deal -- so it
+ * sat on the felt through the whole first hand of the new shoe.
+ */
+test('the shuffle message goes away by itself, in the round that shuffled', async ({ page }) => {
+  await withSettings(page, { dealSpeedMs: 0 });
+  await withProfile(page, { name: 'Shuffle E2E Profile', rules: { decks: 1 }, penetration: 0.1, countCheckEvery: 0 });
+  await page.goto('/?seed=3&e2e=1');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+
+  const shuffle = page.locator('.message-shuffle');
+  const round = page.locator('.topbar-stat', { hasText: /^Round / });
+  await page.getByRole('button', { name: 'Deal', exact: true }).click();
+  await resolveInsurance(page, false);
+  if (await page.locator('.action-bar[data-advice]').isVisible().catch(() => false)) {
+    await playRoundByAdvice(page);
+  }
+  await expect(page.getByTestId('cut-card-cue')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Deal', exact: true }).click();
+  await expect(round).toHaveText('Round 2');
+  await expect(shuffle).toHaveText('Shuffling…');
+  // Nothing is pressed from here: same round, message gone.
+  await expect(shuffle).toHaveCount(0, { timeout: 4000 });
+  await expect(round).toHaveText('Round 2');
 });
 
 /**
