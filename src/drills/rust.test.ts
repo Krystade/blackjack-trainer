@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Stats } from '../store/types';
 import { DAY, NOW, iso, stateAt } from '../ui/screens/ladderFixtures';
+import type { CheckResult } from './preTrip';
 import { dueAfterDays } from './spacedRepetition';
 import {
   EMPTY_RUST,
@@ -181,6 +182,52 @@ describe('advanceRust: judging the re-test', () => {
     expect(advanceRust(st, live, s, inputs, NOW)).toBe(st);
     s.perIndex = { '16v10': { right: 20, wrong: 0 }, '15v10': { right: 12, wrong: 0 } } as Stats['perIndex'];
     expect(advanceRust(st, live, s, inputs, NOW).rungs.deviations).toMatchObject({ step: 1, provenAt: NOW });
+  });
+});
+
+describe('the pre-trip check passes re-tests (Jack 2026-12-28)', () => {
+  const from = NOW - 6 * DAY;
+  const open = { step: 0, provenAt: NOW - 60 * DAY, retest: { from, baseline: { n: 0, right: 0 } } };
+  const sec = (n: number, right: number, passed: boolean) => ({ n, right, passed, misses: [] });
+  /** Everything passed but the indexes, as on his phone. */
+  const check = (at: number, index = sec(17, 12, false)): CheckResult => ({
+    at,
+    profile: 'p',
+    passed: false,
+    ms: 1,
+    sections: { basic: sec(40, 40, true), count: sec(1, 1, true), tc: sec(10, 9, true), index, bet: sec(10, 10, true) },
+  });
+  const all: RustStore = { version: 1, rungs: { count: open, tc: open, deviations: open, betramp: open, play: open } };
+  const live = ['count', 'tc', 'deviations', 'betramp', 'play'].map((id) => ({ id, passed: true }));
+  const inputs = (c: CheckResult): RustInputs => ({ activeIds: ['16v10', '15v10'], checks: [c] });
+
+  it('each passed section keeps its rung; a missed section and the shoe stay due', () => {
+    const s = stateAt(0);
+    const out = advanceRust(all, live, s, inputs(check(NOW - 1000)), NOW);
+    for (const id of ['count', 'tc', 'betramp'] as const) {
+      expect(out.rungs[id]).toMatchObject({ step: 1, provenAt: NOW, last: { passed: true } });
+      expect(out.rungs[id]!.retest).toBeUndefined();
+    }
+    expect(out.rungs.deviations).toBe(open);
+    expect(out.rungs.play).toBe(open);
+    expect(advanceRust(out, live, s, inputs(check(NOW - 1000)), NOW)).toBe(out);
+  });
+
+  it('a check from before the re-test opened does not count', () => {
+    expect(advanceRust(all, live, stateAt(0), inputs(check(from - 1)), NOW)).toBe(all);
+  });
+
+  it('a missed re-test is passed again by a later check, back at the first interval', () => {
+    const st = store({ ...open, step: 0, needsWork: true });
+    const out = advanceRust(st, countLive, stateAt(0), inputs(check(NOW - 1000)), NOW).rungs.count!;
+    expect(out).toMatchObject({ step: 0, provenAt: NOW });
+    expect(out.needsWork).toBeUndefined();
+  });
+
+  it('the index section passes deviations only when it asked every active index', () => {
+    const passed = (n: number) => advanceRust(all, live, stateAt(0), inputs(check(NOW - 1000, sec(n, n, true))), NOW).rungs.deviations!;
+    expect(passed(2).retest).toBeUndefined();
+    expect(passed(1).retest).toBeDefined();
   });
 });
 

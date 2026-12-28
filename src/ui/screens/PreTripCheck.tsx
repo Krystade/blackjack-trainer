@@ -102,7 +102,7 @@ export function PreTripCheck({ activeProfile, onBack }: { activeProfile: Profile
               <li key={id}>{id === 'index' ? `${SECTION_LABEL[id]} (${check.index.length})` : SECTION_LABEL[id]}</li>
             ))}
           </ol>
-          <p className="pretrip-note">Every section has to pass, by the same marks as the ladder. You see the results at the end.</p>
+          <p className="pretrip-note">Every section has to pass, by the same marks as the ladder. A section you pass also counts as that step&rsquo;s re-test. You see the results at the end.</p>
           <button type="button" className="u-btn u-btn-primary pretrip-start" onClick={start}>
             Start
           </button>

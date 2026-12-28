@@ -5,6 +5,7 @@ import { loadFlashSr, loadQuizSr } from '../../drills/gradeAnswer';
 import { ladder, masterySweepDone, type Ladder, type LadderContext } from './nextStep';
 import { loadOnboarding, skippedRungs } from '../../store/onboarding';
 import { advanceRust, loadRust } from '../../drills/rust';
+import { loadPreTrip } from '../../drills/preTrip';
 import { activeIndices } from './readiness';
 
 /**
@@ -30,7 +31,7 @@ export function homeLadderContext(stats: Stats, profile?: Profile, now: number =
   // gives (Home saves what it shows; every other reader computes the same).
   const live = ladder(stats, base);
   const activeIds = activeIndices(base.rules).map((d) => d.id);
-  return { ...base, rust: advanceRust(loadRust(), live.rungs, stats, { activeIds, quizSr: base.quizSr }, now) };
+  return { ...base, rust: advanceRust(loadRust(), live.rungs, stats, { activeIds, quizSr: base.quizSr, checks: loadPreTrip() }, now) };
 }
 
 /** The ladder exactly as Home shows it. */

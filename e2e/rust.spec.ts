@@ -106,3 +106,34 @@ test('2 of 5 misses the re-test: the rung is back to work', async ({ page }) => 
     }
   }
 });
+
+/**
+ * Jack 2026-12-28: "I passed everything except deviations but it's still
+ * saying I need to retest". His ladder as it stood, the check already on
+ * record: the sections it passed keep their steps, the shoe (which the check
+ * has none of) and the deviations stay.
+ */
+test('a pre-trip check already passed clears the re-tests it covers', async ({ page }) => {
+  const s = stats(many(5, countRun(1, true)));
+  const perIndex = Object.fromEntries(IDS.slice(0, 5).map((id) => [id, { right: 10, wrong: 0 }]));
+  const open = { step: 0, provenAt: Date.now() - 60 * DAY, retest: { from: Date.now() - 46 * DAY, baseline: { n: 0, right: 0 } } };
+  // Rows from before the re-tests opened, so only the check can pass them.
+  const old = ago(60);
+  const dated = (h: { history: object[] }) => ({ history: h.history.map((r) => ({ ...r, date: old })) });
+  await seed(
+    page,
+    { ...s, perIndex, deckEstimation: dated(s.deckEstimation), trueCount: dated(s.trueCount), betSizing: dated(s.betSizing), sessions: s.sessions.map((x) => ({ ...x, date: old })) },
+    { version: 1, rungs: { tc: open, betramp: open, play: open } },
+  );
+  const sec = (n: number, right: number, passed: boolean) => ({ n, right, passed, misses: [] });
+  const check = { at: Date.now() - 60_000, profile: 'p', passed: false, ms: 600_000, sections: { basic: sec(40, 40, true), count: sec(1, 1, true), tc: sec(10, 9, true), index: sec(17, 12, false), bet: sec(10, 10, true) } };
+  await page.goto('/?e2e=1');
+  const row = (id: string) => page.locator(`.ladder-row[data-rung="${id}"]`);
+  for (const id of ['tc', 'betramp', 'play']) await expect(row(id)).toHaveAttribute('data-state', 'rusty');
+  await page.evaluate((c) => localStorage.setItem('bjtrainer.pretrip.v1', JSON.stringify([c])), check);
+  await page.reload();
+  for (const id of ['tc', 'betramp']) await expect(row(id)).toHaveAttribute('data-state', 'done');
+  await expect(row('play')).toHaveAttribute('data-state', 'rusty');
+  await expect(page.getByText('Not casino-ready: 5 of 7')).toBeVisible();
+  if (process.env.RUST_SHOTS) await page.screenshot({ path: `${process.env.RUST_SHOTS}/rust-pretrip.png`, fullPage: true });
+});

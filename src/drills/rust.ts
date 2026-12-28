@@ -1,5 +1,6 @@
 import type { Stats } from '../store/types';
 import { getStorage } from '../store/persist';
+import type { CheckResult, SectionId, SectionResult } from './preTrip';
 import type { SrDeck } from './spacedRepetition';
 import { dueAfterDays } from './spacedRepetition';
 import { COUNT_RUNS_JUDGED, COUNT_RUNS_NEEDED, isQualifyingRun } from './fluencyGate';
@@ -20,6 +21,9 @@ import { agoText, daysBetween, localDateKey } from '../ui/casinoFigures';
  * - Only a rung the live ladder passes is tracked. A rung the welcome skipped
  *   is never passed, so it never goes rusty; 'repair' follows 'basic' and has
  *   no re-test of its own.
+ *
+ * - Jack 2026-12-28: a section passed in the pre-trip check passes that rung's
+ *   re-test too (CHECK_SECTION). A section missed there leaves it open.
  *
  * Re-test evidence is only what was answered after the re-test opened: dated
  * rows from `retest.from`, or for the two lifetime counters (basic strategy's
@@ -66,6 +70,26 @@ export interface RustInputs {
   activeIds: readonly string[];
   /** The quiz deck: deviations' practice clock is its latest lastSeenAt. */
   quizSr?: SrDeck;
+  /** The pre-trip checks on record: a passed section is a passed re-test. */
+  checks?: readonly CheckResult[];
+}
+
+/** The pre-trip section that re-tests each rung. The check has no shoe, so 'play' keeps its own. */
+const CHECK_SECTION: Partial<Record<RustRung, SectionId>> = { basic: 'basic', count: 'count', tc: 'tc', deviations: 'index', betramp: 'bet' };
+
+/** The latest check that passed the rung's section, if any. */
+function lastCheckPass(rung: RustRung, inputs: RustInputs): { at: number; section: SectionResult } | null {
+  const id = CHECK_SECTION[rung];
+  if (!id) return null;
+  let best: { at: number; section: SectionResult } | null = null;
+  for (const c of inputs.checks ?? []) {
+    const section = c.sections?.[id];
+    if (section?.passed !== true || !(section.n > 0)) continue;
+    // A check on a profile with fewer indexes has not asked them all.
+    if (rung === 'deviations' && section.n < inputs.activeIds.length) continue;
+    if (!best || c.at > best.at) best = { at: c.at, section };
+  }
+  return best;
 }
 
 const isRustRung = (id: string): id is RustRung => (RUST_RUNGS as readonly string[]).includes(id);
@@ -85,6 +109,10 @@ const lastRowAt = (rows: readonly { date?: unknown }[] | undefined): number =>
  * included, though only qualifying runs pass a re-test.
  */
 export function practiceClock(rung: RustRung, stats: Stats, inputs: RustInputs): number {
+  return Math.max(drillClock(rung, stats, inputs), lastCheckPass(rung, inputs)?.at ?? 0);
+}
+
+function drillClock(rung: RustRung, stats: Stats, inputs: RustInputs): number {
   switch (rung) {
     case 'basic':
       return Math.max(0, ...Object.values(stats.cellStats ?? {}).map((t) => parseTime(t?.lastAt)));
@@ -294,7 +322,11 @@ export function advanceRust(
       put(id, cur);
     }
     if (!cur.retest) continue;
-    const j = judgeRetest(id, cur.retest, stats, inputs);
+    const check = lastCheckPass(id, inputs);
+    const j =
+      check && check.at >= cur.retest.from
+        ? { status: 'pass' as const, n: check.section.n, right: check.section.right }
+        : judgeRetest(id, cur.retest, stats, inputs);
     if (j.status === 'pending') continue;
     const last = { at: now, passed: j.status === 'pass', step: cur.step, n: j.n, right: j.right };
     if (j.status === 'pass') {
