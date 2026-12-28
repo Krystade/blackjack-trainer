@@ -142,6 +142,7 @@ export function Stepper({
   disabled,
   term,
   note,
+  aside,
 }: {
   label: string;
   value: number;
@@ -153,6 +154,8 @@ export function Stepper({
   disabled?: boolean;
   term?: TermId;
   note?: ReactNode;
+  /** What the value works out to, small and dim under it. */
+  aside?: string;
 }) {
   const dec = () => onChange(clamp(round2(value - step), min, max));
   const inc = () => onChange(clamp(round2(value + step), min, max));
@@ -165,7 +168,10 @@ export function Stepper({
         <button type="button" className="stepper-btn" onClick={dec} disabled={disabled || value <= min}>
           &minus;
         </button>
-        <span className="stepper-value">{format ? format(value) : value}</span>
+        <span className="stepper-readout">
+          <span className="stepper-value">{format ? format(value) : value}</span>
+          {aside && <span className="stepper-aside">{aside}</span>}
+        </span>
         <button type="button" className="stepper-btn" onClick={inc} disabled={disabled || value >= max}>
           +
         </button>

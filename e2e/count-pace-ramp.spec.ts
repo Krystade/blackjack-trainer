@@ -88,7 +88,7 @@ test('the ramp deals at its step, not the stepper, and steps up once accuracy ho
   );
   await openCountOptions(page);
   // The ramp owns the visual pace: no Time per card stepper while it is on.
-  await expect(page.getByTestId('pace-ramp-note')).toContainText('2000ms now');
+  await expect(page.getByTestId('pace-ramp-note')).toContainText('2000ms now (104.0s a deck)');
   await expect(timePerCard(page)).toHaveCount(0);
 
   const rc = await dealRun(page, 2000);

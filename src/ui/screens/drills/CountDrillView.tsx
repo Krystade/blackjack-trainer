@@ -2392,9 +2392,15 @@ export function CountDrillView({
       onChange={(v) => updateDrill({ countLengthCards: v })}
     />
   );
+  // 2026-12-28: what the pace makes a 52-card deck take. Only where the pace
+  // drives the cards: not On tap, Timed challenge, or eyes-free (a gap there).
+  // A flash of 2 or 3 cards shares one interval, except in table, countdown
+  // and pace-ramp runs, which deal their pace per card.
+  const cardsPerInterval = tableOn || countdownMode || rampOn ? 1 : settings.drill.countGroup;
+  const deckTime = (ms: number) => `${((Math.ceil(52 / cardsPerInterval) * ms) / 1000).toFixed(1)}s a deck`;
   const paceRow = rampOn ? (
     <div className="settings-row settings-note-row" data-testid="pace-ramp-note">
-      The pace ramp sets the time per card: {rampStatus.ms}ms now. Turn it off to set your own.
+      The pace ramp sets the time per card: {rampStatus.ms}ms now ({deckTime(rampStatus.ms)}). Turn it off to set your own.
     </div>
   ) : (
     <Stepper
@@ -2404,6 +2410,7 @@ export function CountDrillView({
       max={3000}
       step={50}
       format={(v) => `${v}ms`}
+      aside={rampApplies ? deckTime(settings.drill.countIntervalMs) : undefined}
       onChange={(v) => updateDrill({ countIntervalMs: v })}
     />
   );

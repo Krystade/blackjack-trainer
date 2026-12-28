@@ -17,6 +17,7 @@ const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.settings.v1') ?? '{}'));
 
 test('count drill: the result changes the pace for the next run, and All settings opens setup', async ({ page }) => {
+  test.setTimeout(60_000); // two runs dealt in real time are ~21s on their own
   await withSettings(page, {
     audio: { enabled: false },
     drill: { countManual: false, countLengthCards: 13, countGroup: 1, countIntervalMs: 500 },
@@ -33,6 +34,10 @@ test('count drill: the result changes the pace for the next run, and All setting
   await expect(pace.locator('.stepper-value')).toHaveText('500ms');
   await pace.locator('.stepper-btn').last().click();
   await expect(pace.locator('.stepper-value')).toHaveText('550ms');
+  await expect(pace.locator('.stepper-aside')).toHaveText('28.6s a deck');
+  await panel.getByRole('button', { name: 'On tap', exact: true }).click();
+  await expect(pace.locator('.stepper-aside')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Auto', exact: true }).click();
   expect((await stored(page)).drill.countIntervalMs).toBe(550);
   const length = panel.locator('.settings-row', { hasText: 'Length' });
   await length.locator('.stepper-btn').last().click();

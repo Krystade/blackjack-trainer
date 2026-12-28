@@ -1886,6 +1886,19 @@ button {
   font-size: var(--fs-sm);
 }
 
+.stepper-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stepper-aside {
+  color: var(--ink-dim);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .segmented-btn:disabled,
 .settings-toggle:disabled {
   opacity: 0.35;
