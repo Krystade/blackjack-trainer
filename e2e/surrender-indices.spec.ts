@@ -257,7 +257,20 @@ function speech(page: Page): Promise<string[]> {
  * an expectation computed with surrender unavailable, said "Wrong", and
  * demoted the card in the review deck.
  */
+// About one 16 in four is dealt as three or more cards, and nobody can surrender
+// those: then "isn't available on this hand" is the true reason, and this test
+// failed on it. So the hand is pinned, and the other hand has its own test.
+const TWO_CARD_16 = 0.42;
+const MULTI_CARD_16 = 0.49;
+
+async function pinHand(page: Page, value: number) {
+  await page.addInitScript((v) => {
+    Math.random = () => v;
+  }, value);
+}
+
 test('the blind pad refuses what the screen disables, out loud', async ({ page }) => {
+  await pinHand(page, TWO_CARD_16);
   await withProfile(page, { surrenderIndices: true });
   const pad = await openEyesFreeQuiz(page, '16v9');
 
@@ -291,6 +304,17 @@ test('the blind pad refuses what the screen disables, out loud', async ({ page }
   expect(graded.perIndex['16v9'], 'no Stats row for the refused tap').toBeUndefined();
   // Spec 2026-12-12 §5: an index card is stored as `<id>#<index>`.
   expect(Object.keys(graded.deck).filter((k) => k.startsWith('16v9#')), 'no review-deck entry for the refused tap').toEqual([]);
+});
+
+test('a 16 of three or more cards is refused for the hand, not the question', async ({ page }) => {
+  await pinHand(page, MULTI_CARD_16);
+  await withProfile(page, { surrenderIndices: true });
+  const pad = await openEyesFreeQuiz(page, '16v9');
+  await tapSurrender(page, pad);
+  await expect.poll(async () => (await speech(page)).join(' | ')).toContain("Surrender isn't available on this hand");
+  const joined = (await speech(page)).join(' | ');
+  expect(joined).not.toContain("isn't part of this question");
+  expect(joined).not.toMatch(/Correct\.|Wrong\./);
 });
 
 /**
