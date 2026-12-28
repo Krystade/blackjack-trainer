@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { shot, withSettings, withProfile, resolveInsurance, playRoundByAdvice, dealPastHeldCount } from './helpers';
+import { shot, withSettings, withProfile, resolveInsurance, skipToDecision, playRoundByAdvice, dealPastHeldCount } from './helpers';
 
 
 /**
@@ -52,6 +52,8 @@ test('dealer showing an ace triggers the insurance modal', async ({ page }) => {
     await page.goto(`/?seed=${seed}&e2e=1`);
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.getByRole('button', { name: 'Deal', exact: true }).click();
+    // The offer waits for the ace to land.
+    await skipToDecision(page);
     const modal = page.locator('.bottom-sheet', { hasText: 'Insurance?' });
     if (await modal.isVisible().catch(() => false)) {
       found = true;
@@ -186,7 +188,7 @@ test('#36: the count check is posed when Deal is pressed, over the settled hand,
   // Settled: the result is the screen. Nothing is asked yet.
   const prompt = page.locator('.bottom-sheet', { hasText: 'Running count?' });
   const round = page.locator('.topbar-stat', { hasText: /^Round / });
-  await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deal', exact: true })).toBeEnabled();
   await expect(prompt).toHaveCount(0);
   await expect(round).toHaveText('Round 1');
   const settled = await feltCards(page);
@@ -347,6 +349,8 @@ test('dealer showing an ace: taking insurance settles and shows an insurance-net
     await page.goto(`/?seed=${seed}&e2e=1`);
     await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.getByRole('button', { name: 'Deal', exact: true }).click();
+    // The offer waits for the ace to land.
+    await skipToDecision(page);
     const modal = page.locator('.bottom-sheet', { hasText: 'Insurance?' });
     if (await modal.isVisible().catch(() => false)) {
       found = true;
@@ -571,6 +575,9 @@ test('player surrender: takes a -0.5 net when the LS rule is on', async ({ page 
   }
   expect(found, 'expected at least one of seeds 1..30 to offer Surrender at the first decision').toBe(true);
 
+  // A wrong surrender's correction holds the dealer's turn until it is closed.
+  const cont = page.getByRole('button', { name: 'Continue', exact: true });
+  if (await cont.isVisible()) await cont.click();
   await expect(page.locator('.message-strip .message-result')).toContainText('Surrender −0.5');
   await shot(page, '15-surrender-result');
 });

@@ -17,6 +17,10 @@ interface PlayingCardProps {
    * `card-deal-in` keyframe via
    * `animation-delay: calc(var(--deal-i, 0) * var(--deal-speed, 0ms))`. */
   dealIndex?: number;
+  /** Play's felt: this card's id (ui/useCardFlights.ts), which flies it in from the shoe. */
+  cid?: number;
+  /** The hole card: turned, it flips where it lies instead of flying in again. */
+  flipped?: boolean;
 }
 
 export const SUIT_GLYPH: Record<Suit, string> = {
@@ -53,7 +57,7 @@ export function formatCard(card: Card): string {
   return `${card.rank}${SUIT_GLYPH[card.suit]}`;
 }
 
-export function PlayingCard({ card, faceDown, size = 'normal', dealIndex }: PlayingCardProps) {
+export function PlayingCard({ card, faceDown, size = 'normal', dealIndex, cid, flipped }: PlayingCardProps) {
   const sizeClass = size === 'compact' ? ' card-compact' : '';
   // `undefined` (no --deal-i set at all) falls back to app.css's own
   // `var(--deal-i, 0)` default -- identical to explicitly passing 0 -- so
@@ -61,13 +65,14 @@ export function PlayingCard({ card, faceDown, size = 'normal', dealIndex }: Play
   const style = dealIndex === undefined ? undefined : ({ ['--deal-i']: dealIndex } as CSSProperties);
 
   if (!card || faceDown) {
-    return <div className={`card card-back${sizeClass}`} aria-label="Face-down card" style={style} />;
+    return <div className={`card card-back${sizeClass}`} aria-label="Face-down card" style={style} data-cid={cid} />;
   }
 
   const red = isRed(card.suit);
   return (
     <div
-      className={`card ${red ? 'card-red' : 'card-black'}${sizeClass}`}
+      className={`card ${red ? 'card-red' : 'card-black'}${sizeClass}${flipped ? ' card-flipped' : ''}`}
+      data-cid={cid}
       data-card={`${card.rank}${card.suit}`}
       aria-label={`${RANK_NAME[card.rank] ?? card.rank} of ${SUIT_NAME[card.suit]}`}
       style={style}

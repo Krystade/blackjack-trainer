@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { withSettings, withProfile, resolveInsurance, shot } from './helpers';
+import { withSettings, withProfile, shot } from './helpers';
 
 /**
  * Table Realism, Request B: "a card coming from a deck and landing on the
@@ -9,9 +9,8 @@ import { withSettings, withProfile, resolveInsurance, shot } from './helpers';
  * browser CAN prove: that the opening deal's cards carry the right
  * `--deal-i` stagger index (Design Decision 2.1/2.3), that the skip control
  * appears/disappears correctly on its own (a solo table with no bots at
- * all -- Design Decision 2.4), and that prefers-reduced-motion suppresses
- * the whole mechanism rather than merely speeding it up (Design Decision
- * 2.5). It deliberately does NOT re-prove that card DOM presence is
+ * all -- Design Decision 2.4), and that prefers-reduced-motion drops the
+ * movement but keeps the one-at-a-time pace (owner 2026-12-28). It deliberately does NOT re-prove that card DOM presence is
  * immediate under the default deal speed -- e2e/profiles.spec.ts's S17 seed
  * hunt and e2e/table-seats.spec.ts's fast-forward-adjacent specs already
  * pin that invariant, and this plan's whole design exists to not disturb it.
@@ -28,7 +27,6 @@ test('opening deal stamps --deal-i on each card in true casino deal order (solo,
   await page.goto('/?seed=1&e2e=1');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
-  await resolveInsurance(page, false);
 
   // Solo, no bots: game.dealOrder is exactly
   // [player c0, dealer up, player c1, dealer hole] -- see game.test.ts's
@@ -65,7 +63,6 @@ test('a solo table with no bots still offers a skip control for the opening deal
   await page.goto('/?seed=1&e2e=1');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
-  await resolveInsurance(page, false);
 
   const ffBtn = page.locator('.fast-forward-btn');
   await expect(ffBtn).toBeVisible();
@@ -100,7 +97,6 @@ test('no peek while the opening deal is still going onto the felt; it is back on
   // Between rounds the peek is there (nothing is in flight).
   await expect(peekBtn).toHaveCount(1);
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
-  await resolveInsurance(page, false);
 
   const ffBtn = page.locator('.fast-forward-btn');
   await expect(ffBtn).toBeVisible();
@@ -111,38 +107,17 @@ test('no peek while the opening deal is still going onto the felt; it is back on
   await expect(peekBtn).toHaveCount(1);
 });
 
-test('prefers-reduced-motion: reduce suppresses the skip control entirely (nothing is playing to skip)', async ({
-  page,
-}) => {
-  // A slow deal speed that would otherwise keep the skip control up for a
-  // long time -- if reduced-motion accidentally only shortened the delay
-  // instead of removing it (the rejected design in 2.5), this would still
-  // catch a button that flickered on before disappearing, since the
-  // assertion below never waits for it at all.
+test('prefers-reduced-motion: the cards still come one at a time, faded in, with nothing travelling', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await withSettings(page, { dealSpeedMs: 5000 });
   await withProfile(page, { name: 'Deal Animation Reduced Motion Profile' });
-  // "Never waits for it" needs a watcher, not a retrying count: toHaveCount(0)
-  // DOES wait, and passes the moment a flicker has ended. This records whether
-  // the control was ever in the document at all, from the first paint on.
-  await page.addInitScript(() => {
-    const w = window as unknown as { __ffSeen: boolean };
-    w.__ffSeen = false;
-    const look = () => {
-      if (document.querySelector('.fast-forward-btn')) w.__ffSeen = true;
-    };
-    new MutationObserver(look).observe(document, { childList: true, subtree: true });
-  });
 
   await page.goto('/?seed=1&e2e=1');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Deal', exact: true }).click();
-  await resolveInsurance(page, false);
 
-  await expect(page.locator('.player-hand .hand-cards .card')).toHaveCount(2);
-  expect(await page.locator('.fast-forward-btn').count()).toBe(0);
-  expect(
-    await page.evaluate(() => (window as unknown as { __ffSeen: boolean }).__ffSeen),
-    'the skip control flickered on under reduced motion',
-  ).toBe(false);
+  await expect(page.locator('.fast-forward-btn')).toBeVisible();
+  const anim = await page.locator('.table-screen [data-cid]').evaluateAll((els) =>
+    els.map((e) => `${getComputedStyle(e).animationName} ${getComputedStyle(e).animationDelay}`));
+  expect(anim.sort()).toEqual(['card-fade 0s', 'card-fade 10s', 'card-fade 15s', 'card-fade 5s']);
 });

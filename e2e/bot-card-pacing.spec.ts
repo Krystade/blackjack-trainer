@@ -119,7 +119,8 @@ test('a peek while bot turns are still being paced counts only the cards on the 
   await withSettings(page, { dealSpeedMs: 1200, countCheckEvery: 0 });
   await withProfile(page, { name: 'Paced Peek', seats: { playerHands: 1, bots: BOTS, botMistakePct: 0, playerPosition: 0 } });
   const tag = (card: string) => (/^[2-6]/.test(card) ? 1 : /^(10|[JQKA])/.test(card) ? -1 : 0);
-  const botCards = () => page.locator('.bot-seat .bot-hand-cards [data-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')!));
+  // The dealer's too: the hole card and the draws wait their turn as the bots' cards do.
+  const botCards = () => page.locator(':is(.bot-hand-cards, .dealer-area) [data-card]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card')!));
   const rcHeld = async () => {
     const box = await page.locator('.tc-peek-btn').boundingBox();
     if (!box) throw new Error('peek button not laid out');

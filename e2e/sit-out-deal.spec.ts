@@ -132,9 +132,11 @@ test('Out: Skip puts the rest of the round on the felt at once', async ({ page }
   await expect(page.locator('.fast-forward-btn')).toHaveCount(0);
 });
 
-test('Out, reduced motion: the whole round is on the felt at once', async ({ page }) => {
+test('Out, reduced motion: still dealt one beat at a time (only the flight is dropped)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await dealOut(page);
+  await expect.poll(() => felt(page)).toEqual(OPENING_FELT);
+  await page.clock.runFor((OPENING + 5) * BEAT);
   await expect.poll(() => felt(page)).toEqual(SETTLED);
 });
 

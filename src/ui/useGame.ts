@@ -11,6 +11,7 @@ import { notePracticeDay } from '../store/practiceDays';
 import { resumeBankroll, storeBankrollNow } from './playBankroll';
 import { hotShoeActive } from '../engine/shoeBias';
 import { playConfigFor } from './playConfig';
+import { useRoundPacing } from './useRoundPacing';
 import { datedSessionEvents } from './sessionEvents';
 import { makePlayGame, realignLosingShoe, type PlayGame } from './losingShoe';
 import { dropKeptTable, offerKeptTable, peekKeptTable, type KeptSession } from './tableKeep';
@@ -175,19 +176,10 @@ export interface DecisionTiming {
  * identical moment, either way -- this is why gating the skip control on it
  * cannot desync grading, the running count, or e2e/table-seats.spec.ts's
  * fast-forward path.
- *
- * Suppressed entirely under prefers-reduced-motion: reduce -- under that
- * preference app.css's card-deal-in keyframe is never applied at all (see
- * app.css), so there is nothing playing to offer a skip control for.
  */
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-// Must match app.css's `card-deal-in` keyframe duration -- a comment there
+// Must match the duration of app.css's `card-fly` -- a comment there
 // points back here.
-const DEAL_ENTRANCE_MS = 220;
+const DEAL_ENTRANCE_MS = 320;
 
 function readSeed(): number | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -394,6 +386,10 @@ export function useGame(
   keepKey?: string,
   /** T1-1B: Play's Distractions switch, already off eyes-free (whatToCheck.distractionsOn). */
   distractionsOn?: boolean,
+  /** The felt is dealt card by card (useRoundPacing): results wait for it. */
+  paced = false,
+  /** Something covers the felt, so the deal waits under it. */
+  covered = false,
 ) {
   // D3: a shoe set aside on the way to Settings, taken back on the
   // way home (ui/tableKeep.ts). Read on every render but used only by the
@@ -651,9 +647,20 @@ export function useGame(
    * shuffles does not say it a second time. Cleared by every deal.
    */
   const shuffleSaidRef = useRef(false);
-  const settleAndNote = useCallback(() => {
+  /** A settlement whose cards are still going onto the felt: said once they are down. */
+  const settleOwedRef = useRef(false);
+  const saySettlement = useCallback(() => {
+    settleOwedRef.current = false;
     if (narrateSettlement(game, audio)) shuffleSaidRef.current = true;
   }, [game, audio]);
+  const settleAndNote = useCallback(() => {
+    if (paced && game.phase === 'settled') settleOwedRef.current = true;
+    else saySettlement();
+  }, [game, paced, saySettlement]);
+  const pace = useRoundPacing(game, settings.dealSpeedMs, paced, covered || overlay !== null);
+  useEffect(() => {
+    if (settleOwedRef.current && !pace.pending) saySettlement();
+  });
 
   /**
    * B2 #13 (R2): the round's wrong bet or play-or-sit decision, shown in the
@@ -972,7 +979,7 @@ export function useGame(
    * chain) since the opening deal's stagger itself lives entirely in CSS
    * (`--deal-i` * `--deal-speed`, see PlayingCard.tsx/app.css) -- this state
    * exists ONLY to know how long to keep offering a skip control, never to
-   * gate what's rendered. See the `prefersReducedMotion`/`dealAnimating`
+   * gate what's rendered. See the `dealAnimating`
    * doc comment above for why this can never desync grading or the count.
    */
   const [dealAnimating, setDealAnimating] = useState(false);
@@ -995,7 +1002,7 @@ export function useGame(
     dealOrderRef.current = game.dealOrder;
     clearDealAnimTimer();
 
-    if (game.dealOrder.length === 0 || prefersReducedMotion()) {
+    if (game.dealOrder.length === 0) {
       setDealAnimating(false);
       return;
     }
@@ -1224,6 +1231,7 @@ export function useGame(
     betMiss,
     sideMiss,
     setSideOn,
+    pace,
     botNarrationRevealed,
     fastForwardNarration,
     dealAnimating,

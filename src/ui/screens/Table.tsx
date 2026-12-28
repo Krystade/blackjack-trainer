@@ -97,8 +97,9 @@ import './tableCountHeld.css';
 import { useEyesFreeToggle } from '../eyesFreeSession';
 import { loadStats } from '../../store/persist';
 import { trayMarksShown } from '../trayFade';
-import { useSitOutPacing } from '../useSitOutPacing';
 import { useShuffleNotice } from '../useShuffleNotice';
+import { cardId, useCardFlights } from '../useCardFlights';
+import { botHandsAt } from '../dealSequence';
 import { useTabSettings } from '../tabSettingsContext';
 import { ResumedShoeNote } from '../components/ResumedShoeNote';
 import { resumeSpoken } from '../resumeCopy';
@@ -495,6 +496,11 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   // are safe to say out loud: a misheard digit costs one "no", not a
   // corrupted session.
   const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const paced = settings.dealSpeedMs > 0 && !eyesFree;
+  // #7: the strategy chart opened over a wrong play, ringed on its cell.
+  const [showChart, setShowChart] = useState(false);
+  // Wave X (item 2): the recount after a wrong count (see startRewind).
+  const [rewind, setRewind] = useState<RewindRun | null>(null);
   const {
     game,
     losingShoe,
@@ -516,6 +522,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     betMiss,
     sideMiss,
     setSideOn,
+    pace,
     botNarrationRevealed,
     fastForwardNarration,
     sitOut,
@@ -525,10 +532,19 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     distraction,
     distractionVerdict,
     submitDistraction,
-  } = useGame(settings, activeProfile, audio, keepKey, distractionsOn(settings, eyesFree));
+  } = useGame(settings, activeProfile, audio, keepKey, distractionsOn(settings, eyesFree), paced, showChart || rewind !== null);
   const shuffleNotice = useShuffleNotice(game.roundNo, game.shuffledLastRound);
-  // Wave X: a round Out is dealt onto the felt card by card, as one in is.
-  const sitOutPace = useSitOutPacing(game, settings.dealSpeedMs);
+  /**
+   * The round is still being dealt onto the felt (owner 2026-12-28): the
+   * engine is ahead of the picture, so the buttons, the insurance offer, the
+   * decision clock, the result and the bankroll all wait for the cards.
+   * Never eyes-free, where the voice leads and nobody is watching.
+   */
+  const dealing = paced && (pace.pending || dealAnimating);
+  const settledOnFelt = game.phase === 'settled' && !dealing;
+  // The bankroll before a payout that is not on the felt yet.
+  const bankrollRef = useRef(game.bankroll);
+  if (!dealing || game.phase !== 'settled') bankrollRef.current = game.bankroll;
   // Cycle-2 Task 8: one selected bet per player hand. `playerHandsCount`
   // comes from the PROFILE's seat config, not `game.hands.length` — the
   // latter still reflects the *previous* round's (possibly split-grown)
@@ -546,6 +562,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
    * changes with its mode, so it is measured after every render.
    */
   const screenRef = useRef<HTMLDivElement>(null);
+  useCardFlights(screenRef, game.roundNo);
   // Wave O (review B1/S1): the round whose miss lines were found covered by
   // the dock, and the check that finds it (set each render, below).
   const [dockedMissKey, setDockedMissKey] = useState<string | null>(null);
@@ -567,7 +584,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
    * keeps its TOP (the dealer) on screen rather than its bottom.
    */
   // Wave O: and again when a covered miss line moves into the dock (its height changes the band).
-  const handScrollKey = `${game.roundNo}:${game.phase}:${game.hands.length}:${game.active}:${game.watching}:${dockedMissKey ?? ""}`;
+  const handScrollKey = `${game.roundNo}:${game.phase}:${game.hands.length}:${game.active}:${game.watching}:${dealing}:${dockedMissKey ?? ""}`;
   useLayoutEffect(() => {
     const el = screenRef.current;
     const scroller = document.scrollingElement;
@@ -634,8 +651,6 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   const [pendingRc, setPendingRc] = useState(0);
   const [peeking, setPeeking] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  // #7: the strategy chart opened over a wrong play, ringed on its cell.
-  const [showChart, setShowChart] = useState(false);
 
   // R7 (docs/BACKLOG.md, count-peek accountability): one per reveal, so the
   // session report / Stats can flag a peek-assisted accuracy. Counted in
@@ -667,6 +682,13 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   const handleVoiceCommand = (command: VoiceAction) => {
     if (command === 'repeat') {
       audio.replay();
+      return;
+    }
+
+    // Mid-deal, the wheel's forward finishes the deal: what it would answer is
+    // not on the felt yet.
+    if (dealing) {
+      skipDealing();
       return;
     }
 
@@ -918,6 +940,12 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     context: 'table',
   });
 
+  const skipDealing = () => {
+    fastForwardNarration();
+    skipDeal();
+    pace.finish();
+  };
+
   const handleDeal = () => {
     // T1-1B: nothing is dealt behind an open distraction.
     if (distraction !== null) return;
@@ -973,7 +1001,6 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
    * offers Rewind and Show count; its Deal shows the count and deals. Eyes-free
    * is as before: the answer said, play on, Rewind offered in the dock.
    */
-  const [rewind, setRewind] = useState<RewindRun | null>(null);
   const [countVerdict, setCountVerdict] = useState<CountCheckVerdict | null>(null);
   const rewindMs = settings.dealSpeedMs > 0 ? settings.dealSpeedMs : REWIND_FALLBACK_MS;
   const countAsking = game.countCheckOpen || rewind?.stage === 'ask';
@@ -1035,7 +1062,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   // dealer's draws before they are shown. Skip has the dock meanwhile.
   // Fix round 1: nor while a wrong count's answer is kept back -- the peek is the answer.
   const peekBlocked =
-    distraction !== null || game.countCheckDue || game.countCheckOpen || rewind !== null || sitOutPace.pending || countVerdict?.withheld === true;
+    distraction !== null || game.countCheckDue || game.countCheckOpen || rewind !== null || (pace.pending && game.hands.length === 0) || countVerdict?.withheld === true;
   useEffect(() => {
     if (peekBlocked) setPeeking(false);
   }, [peekBlocked]);
@@ -1194,7 +1221,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   }, [game, mistakesMode]);
   const timerRef = useRef<DecisionTimer | null>(null);
   timerRef.current ??= createDecisionTimer();
-  const decidingHand = game.phase === 'player' ? game.hands[game.active] : undefined;
+  const decidingHand = game.phase === 'player' && !dealing ? game.hands[game.active] : undefined;
   const decisionKey = decidingHand
     ? `${game.roundNo}|${game.active}|${game.hands.length}|${decidingHand.cards.length}`
     : null;
@@ -1284,7 +1311,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   const chips = chipMoney(settings, activeProfile);
   const chipsLine = (): { unit: number; pullBack: string | null } | undefined => {
     if (!chips) return undefined;
-    if (game.phase !== 'settled') return { unit: chips.unit, pullBack: null };
+    if (!settledOnFelt) return { unit: chips.unit, pullBack: null };
     // The next round's stake, as handleDeal will deal it (game.cfg: what the table was dealt with).
     const nextUnits = !game.isIn
       ? 0
@@ -1296,14 +1323,19 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
     return { unit: chips.unit, pullBack: pullBackLine(onFeltAfter(game.hands, chips.unit), nextUnits * chips.unit) };
   };
 
+  // While the opening goes down, and again while the round is played out, the
+  // bet bar holds its place with its buttons off: the action bar appearing
+  // (or not) would tell a natural before its cards are down. A round Out can
+  // still be dealt past.
+  const betBarWaits = dealing && game.hands.length > 0 && (game.phase !== 'player' || pace.opening || dealAnimating);
   let barMode: ActionBarMode;
   if (rewind !== null || countVerdict?.held) {
     // Wave X (item 2): the Rewind sheet -- or, fix round 1, the held deal's
     // sheet -- is in the action bar's place until it closes.
     barMode = { kind: 'hidden' };
-  } else if (game.phase === 'player') {
-    barMode = { kind: 'actions', legal, onAction: timedAct, advice, hand: settings.handedness };
-  } else if ((game.phase === 'idle' || game.phase === 'settled') && !game.countCheckOpen && distraction === null) {
+  } else if (game.phase === 'player' && !betBarWaits) {
+    barMode = { kind: 'actions', legal: dealing ? [] : legal, onAction: timedAct, advice, hand: settings.handedness };
+  } else if (betBarWaits || ((game.phase === 'idle' || game.phase === 'settled') && !game.countCheckOpen && distraction === null)) {
     barMode = {
       kind: 'bet',
       betSpreadOn: game.cfg.betSpreadOn,
@@ -1318,6 +1350,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
         }))
         .reverse(),
       onDeal: handleDeal,
+      disabled: betBarWaits,
       ...(chips ? { money: chipsLine() } : {}),
       // Wong-out only makes sense against a spread (the same gate the engine
       // uses to grade it); a flat-bet table hides the Sit Out button entirely.
@@ -1415,13 +1448,13 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
   const hasBots = botSeats.length > 0;
   const botLabels = botSeatLabels(game.seats);
   // Wave X: a round Out puts each bot's turn on the felt in the order it was
-  // played, one deal beat after the opening (useSitOutPacing). The voice is
+  // played, one deal beat after the opening (useRoundPacing). The voice is
   // not held to it -- eyes-free hears each line at its own pace, as before --
   // so the felt and its lines take whichever is behind.
-  const botTurnsOnFelt = Math.min(botNarrationRevealed, sitOutPace.botTurnsShown);
+  const botTurnsOnFelt = Math.min(botNarrationRevealed, pace.botTurnsShown);
   const botNarrationLines = buildBotNarration(game, botTurnsOnFelt);
-  const pacingPending = botTurnsOnFelt < game.botActionLog.length || sitOutPace.pending;
-  const skipShown = (hasBots && pacingPending) || sitOutPace.pending || dealAnimating;
+  const pacingPending = botTurnsOnFelt < game.botActionLog.length || pace.pending;
+  const skipShown = (hasBots && pacingPending) || pace.pending || dealAnimating;
   // Wave O (review B1): with the misses in the dock, Skip takes the peek's
   // slot while it shows (dealing, bots' turns) rather than a row of its own,
   // so the dock never grows over the band. The peek is back when Skip goes.
@@ -1444,66 +1477,43 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
    * round ahead of the commentary describing it, which is the one thing pacing
    * exists to prevent.
    *
-   * A hand is keyed by seat AND hand index because a bot can split, and the two
-   * halves draw independently. Only entries that actually took a card count: a
-   * stand or a surrender narrates without changing what is on the felt.
+   * A seat's hands are its finished ones with the turns still to come undone
+   * (dealSequence.botHandsAt), so a split seat shows one hand until its split.
    */
-  const revealedBotDraws = new Map<string, number>();
-  for (const entry of game.botActionLog.slice(0, botTurnsOnFelt)) {
-    if (!entry.card) continue;
-    const key = `${entry.seat}:${entry.handIndex}`;
-    revealedBotDraws.set(key, (revealedBotDraws.get(key) ?? 0) + 1);
-  }
-  /**
-   * The cards to draw for one bot hand right now.
-   *
-   * The bypass is pacing being finished -- including a fast-forward, which
-   * jumps `botNarrationRevealed` to the end. NOT settlement: with the player at
-   * first base every bot acts in `resolveBotsAfter`, so the round is already
-   * settled by the time their narration starts, and exempting a settled round
-   * would switch this off in exactly the common case.
-   *
-   * So the only thing this can do is delay a card, never lose one, and the
-   * final frame never depends on the arithmetic above being exactly right
-   * about a split.
-   */
-  const visibleBotCards = (hand: { cards: Card[] }, seatIndex: number, handIndex: number): Card[] => {
-    if (!pacingPending) return hand.cards;
-    const shown = 2 + (revealedBotDraws.get(`${seatIndex}:${handIndex}`) ?? 0);
-    return hand.cards.slice(0, Math.min(hand.cards.length, shown));
-  };
+  const botHands = (seatIndex: number): Card[][] =>
+    botHandsAt(game.seats[seatIndex]!.hands, seatIndex, game.botActionLog, pacingPending ? botTurnsOnFelt : Infinity);
   // #41: built every render, but only drawn while the peek is held.
   // C-extra follow-up: counted from the felt -- a bot card still waiting for
   // its turn to be shown is neither in the count nor out of the shoe yet.
-  const unseenBotCards: Card[] = [];
+  // A hole card or dealer draw waiting its turn is not on the felt either.
+  const unseenCards: Card[] = game.dealerCards.slice(2 + pace.dealerDrawsShown);
   if (pacingPending) {
     game.seats.forEach((seat, seatIndex) => {
       if (seat.kind !== 'bot') return;
-      seat.hands.forEach((hand, handIndex) => unseenBotCards.push(...hand.cards.slice(visibleBotCards(hand, seatIndex, handIndex).length)));
+      const shown = new Set(botHands(seatIndex).flat());
+      unseenCards.push(...seat.hands.flatMap((h) => h.cards).filter((c) => !shown.has(c)));
     });
   }
-  const onFelt = peekOnFelt(game.runningCount, game.exactDecksRemaining, unseenBotCards);
+  const unturned = game.holeRevealed && !pace.holeShown ? game.dealerCards.slice(1, 2) : [];
+  const onFelt = peekOnFelt(game.runningCount, game.exactDecksRemaining, [...unseenCards, ...unturned]);
   const peek = peekReadout(onFelt.runningCount, onFelt.decksLeft);
   // Skips BOTH pacing mechanisms together: a tap/click must never leave one
   // mechanism caught up while the other is still pending, which would keep
   // the fast-forward button rendered after being clicked (see
   // e2e/table-seats.spec.ts's "fast-forward" spec, which asserts the button
   // disappears immediately on click).
-  const skipEverything = () => {
-    fastForwardNarration();
-    skipDeal();
-    sitOutPace.finish();
-  };
+  const skipEverything = skipDealing;
 
   return (
     <div
       ref={screenRef}
       className={`table-screen${hasBots || game.spreadsHands ? ' table-crowded' : ''}`}
+      data-phase={game.phase}
       style={{ ['--deal-speed']: `${settings.dealSpeedMs}ms` } as CSSProperties}
     >
       <div className="topbar">
         <div className="topbar-stat">
-          Bankroll: {chips ? chipDollars(game.bankroll * chips.unit) : game.bankroll}
+          Bankroll: {chips ? chipDollars(bankrollRef.current * chips.unit) : bankrollRef.current}
           <span className="topbar-profile-name" style={{ marginLeft: 6, fontSize: '0.7em', opacity: 0.65 }}>
             {activeProfile.name}
           </span>
@@ -1583,15 +1593,17 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
           exact number) so the count-check still requires a real by-eye
           estimate — connecting that drill to its point of use. #38 adds a mark
           per whole deck, labelled decks dealt, so depth reads like a real tray. */}
-      <DiscardTray cardsDealt={game.shoe.cardsDealt} decks={activeProfile.rules.decks} marks={trayMarks} />
+      <DiscardTray cardsDealt={game.shoe.cardsDealt - unseenCards.length} decks={activeProfile.rules.decks} marks={trayMarks} />
 
       <div className="dealer-area" style={feltStyle(dealerFeltRow(game.dealerCards.length))}>
-        {/* Wave X: Out, the hole card stays down and the draws wait for their turn. */}
-        {game.dealerCards.slice(0, 2 + sitOutPace.dealerDrawsShown).map((c, i) => (
+        {/* The hole card stays down and the draws wait for their turn. */}
+        {game.dealerCards.slice(0, 2 + pace.dealerDrawsShown).map((c, i) => (
           <PlayingCard
-            key={i}
+            key={`${game.roundNo}-${cardId(c)}`}
+            cid={cardId(c)}
             card={c}
-            faceDown={i === 1 && (!game.holeRevealed || !sitOutPace.holeShown)}
+            faceDown={i === 1 && (!game.holeRevealed || !pace.holeShown)}
+            flipped={i === 1}
             dealIndex={
               i < 2 && dealAnimating
                 ? dealIndexOf(game.dealOrder, { kind: 'dealer', cardIndex: i as 0 | 1 })
@@ -1609,12 +1621,13 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
             return (
               <div key={seatIndex} className="bot-seat">
                 <div className="bot-seat-label">{label}</div>
-                {seat.hands.map((hand, handIndex) => (
+                {botHands(seatIndex).map((cards, handIndex) => (
                   <div key={handIndex} className="bot-hand">
                     <div className="bot-hand-cards">
-                      {visibleBotCards(hand, seatIndex, handIndex).map((c, j) => (
+                      {cards.map((c, j) => (
                         <PlayingCard
-                          key={j}
+                          key={`${game.roundNo}-${cardId(c)}`}
+                          cid={cardId(c)}
                           card={c}
                           size="compact"
                           dealIndex={
@@ -1630,9 +1643,9 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
                         />
                       ))}
                     </div>
-                    {game.phase === 'settled' && !pacingPending && resultLetter(hand.result) && (
-                      <div className={`bot-result-marker bot-result-${resultLetter(hand.result)}`}>
-                        {resultLetter(hand.result)}
+                    {game.phase === 'settled' && !pacingPending && resultLetter(seat.hands[handIndex]?.result) && (
+                      <div className={`bot-result-marker bot-result-${resultLetter(seat.hands[handIndex]?.result)}`}>
+                        {resultLetter(seat.hands[handIndex]?.result)}
                       </div>
                     )}
                   </div>
@@ -1658,7 +1671,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
         {game.hands.map((hand, i) => (
           <div
             key={i}
-            className={`player-hand${i === game.active && game.phase === 'player' ? ' hand-active' : ''}`}
+            className={`player-hand${i === game.active && game.phase === 'player' && !betBarWaits ? ' hand-active' : ''}`}
             style={feltLayout.wrap ? feltStyle(feltLayout.hands[i]!) : undefined}
           >
             {/* s06: a split is labelled too, so "Hand 1" in the results names
@@ -1667,9 +1680,10 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
               <div className="hand-label">Hand {handPlayNumber(i, game.hands.length)}</div>
             )}
             <div className="hand-cards">
-              {hand.cards.map((c, j) => (
+              {hand.cards.filter((c) => !pace.unseenPlayer.has(c)).map((c, j) => (
                 <PlayingCard
-                  key={j}
+                  key={`${game.roundNo}-${cardId(c)}`}
+                  cid={cardId(c)}
                   card={c}
                   dealIndex={
                     j < 2 && dealAnimating
@@ -1681,7 +1695,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
             </div>
             {/* s06: a doubled hand has twice its bet riding on it. Track 3: in chips, the circle. */}
             {chips ? (
-              <BetCircle hand={hand} unit={chips.unit} />
+              <BetCircle hand={dealing ? { ...hand, result: undefined, net: undefined } : hand} unit={chips.unit} />
             ) : (
               <div className="hand-bet">Bet: {hand.doubled ? hand.bet * 2 : hand.bet}</div>
             )}
@@ -1691,7 +1705,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
 
       <div
         className="message-strip"
-        onClick={hasBots || dealAnimating || sitOutPace.pending ? skipEverything : undefined}
+        onClick={hasBots || dealAnimating || pace.pending ? skipEverything : undefined}
       >
         {countVerdict && !countVerdict.held && game.roundNo <= countVerdict.round && (
           <ResultStrip
@@ -1720,7 +1734,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
         {!missInDock && missStrips}
         {(() => {
           const d = game.sideDecisionThisRound;
-          const text = game.cfg.sideBet && d && game.phase === 'settled' ? sideResultText(game.cfg.sideBet, d) : null;
+          const text = game.cfg.sideBet && d && settledOnFelt ? sideResultText(game.cfg.sideBet, d) : null;
           return text ? (
             <div className="side-result" data-testid="side-result">{text}</div>
           ) : null;
@@ -1734,7 +1748,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
             shuffle, so "count 0" above the keypad gave the wrong answer.
             Shown once it is answered, and the deal then waits for the bet. */}
         {game.roundNo > 0 &&
-          (game.phase === 'idle' || game.phase === 'settled') &&
+          (game.phase === 'idle' || settledOnFelt) &&
           game.shuffleDue &&
           !game.countCheckDue && (
           <div className="message-cut-card" data-testid="cut-card-cue">
@@ -1762,7 +1776,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
               </div>
             )}
             {/* In order of play (#1): rightmost hand first, as "Hand 1". */}
-            {game.hands
+            {!dealing && game.hands
               .map((h, i) => ({ h, i }))
               .reverse()
               .map(({ h, i }) => {
@@ -1772,7 +1786,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
                 const b = roundBanner(h, handPlayNumber(i, game.hands.length), multiHand, game.dealerCards, game.holeRevealed, chips?.unit);
                 return <RoundBannerLine key={i} banner={b} />;
               })}
-            {game.insuranceNet !== null && (
+            {!dealing && game.insuranceNet !== null && (
               <div className="message-result">
                 Insurance {chips ? signedMoney(game.insuranceNet * chips.unit) : formatSigned(game.insuranceNet)}
               </div>
@@ -1780,7 +1794,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
           </>
         )}
         {/* G2: Foul from settlement until the next deal; a miss is said on the next round. */}
-        <FoulCall game={game} onFoul={callFoul} unit={chips?.unit} />
+        {!(dealing && game.phase === 'settled') && <FoulCall game={game} onFoul={callFoul} unit={chips?.unit} />}
       </div>
 
       {/* #40: the peek just above the bar, under the holding thumb (Wave X:
@@ -1843,7 +1857,7 @@ export function Table({ settings, activeProfile, onNavigate, onSettingsChange, k
 
       <ActionBar mode={barMode} />
 
-      {game.phase === 'insurance' && (
+      {game.phase === 'insurance' && !dealing && (
         <BottomSheet title="Insurance?">
           <p>The dealer shows an ace. Take insurance?</p>
           <div className="bottom-sheet-actions">

@@ -201,12 +201,25 @@ export async function goHomeAndNavigate(page: Page, url: string, button: 'Play' 
 
 /** If the insurance modal is currently showing, resolve it (Take/Decline) and return true. */
 export async function resolveInsurance(page: Page, take: boolean): Promise<boolean> {
+  // The offer and the action buttons wait for the cards to reach the felt.
+  await skipToDecision(page);
   const modal = page.locator('.bottom-sheet', { hasText: 'Insurance?' });
   if (await modal.isVisible().catch(() => false)) {
     await modal.getByRole('button', { name: take ? 'Take' : 'Decline', exact: true }).click();
     return true;
   }
   return false;
+}
+
+/** Tap Skip if a decision is due but its cards are still going onto the felt.
+ * Never once the round has settled: specs look at that part being dealt. */
+export async function skipToDecision(page: Page): Promise<void> {
+  // Dispatched, not clicked: the deal may finish by itself mid-click.
+  await page.evaluate(() => {
+    if (document.querySelector('.table-screen:is([data-phase="player"], [data-phase="insurance"])')) {
+      document.querySelector<HTMLElement>('.fast-forward-btn')?.click();
+    }
+  });
 }
 
 /**

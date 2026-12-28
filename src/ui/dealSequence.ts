@@ -1,4 +1,5 @@
-import type { DealSlot } from '../engine/game';
+import type { Card } from '../engine/cards';
+import type { DealSlot, Game } from '../engine/game';
 
 /**
  * Wave X (items 1 and 8): the order a casino puts cards on the felt, and takes
@@ -143,4 +144,73 @@ export function roundMs(steps: readonly DealStep[], pace: StepPace): number {
 export function stepHoldMs(steps: readonly DealStep[], i: number, pace: StepPace): number {
   const s = steps[i];
   return s ? holdOf(s, pace) : 0;
+}
+
+/** Play's steps: a round's, plus the player's own cards as they are taken. */
+export type PlayStep = DealStep | { kind: 'mine'; draw: number };
+
+/**
+ * A round of Play as the engine has it right now, the player In or Out: the
+ * opening, the bots ahead of the player, the player's `draws` cards, the bots
+ * behind, the hole card and the dealer's draws, then -- settled, with the
+ * player In -- one beat before the result. It only ever grows at its end as
+ * the round goes on, which is what lets a screen keep its place in it.
+ *
+ * `after` false stops at the player's cards: everything that had been played
+ * before the action that ended the player's turn.
+ */
+export function playSteps(
+  game: Pick<Game, 'dealOrder' | 'botActionLog' | 'seats' | 'hands' | 'dealerCards' | 'holeRevealed' | 'phase'>,
+  draws: number,
+  after = true,
+): PlayStep[] {
+  const order = game.dealOrder;
+  if (order.length === 0) return [];
+  const mySeat = game.seats.findIndex((s) => s.kind === 'player');
+  const log = game.botActionLog;
+  // Bots act in seat order, so the player's turn falls at one place in the log.
+  const ahead = game.hands.length === 0 ? log.length : log.filter((e) => e.seat < mySeat).length;
+  // sitOutSteps leaves the player's opening cards out; the rest of the round is the same.
+  const rest = sitOutSteps(order, log, game.dealerCards.length, game.holeRevealed).slice(
+    order.filter((s) => s.kind !== 'player').length,
+  );
+  const steps: PlayStep[] = order.map((slot) =>
+    slot.kind === 'dealer'
+      ? { kind: 'card', seat: DEALER_SEAT, hand: 0, card: slot.cardIndex }
+      : { kind: 'card', seat: slot.kind === 'player' ? mySeat : slot.seatIndex, hand: slot.handIndex, card: slot.cardIndex },
+  );
+  steps.push(...rest.slice(0, ahead));
+  for (let draw = 0; draw < draws; draw++) steps.push({ kind: 'mine', draw });
+  if (!after) return steps;
+  steps.push(...rest.slice(ahead));
+  if (game.phase === 'settled' && game.hands.length > 0) steps.push({ kind: 'payout' });
+  return steps;
+}
+
+/**
+ * A bot seat's hands as they stood after the first `turns` entries of the bot
+ * log: the finished hands with the later turns undone, newest first. A split
+ * undone puts the pair back in one hand, so a seat shows one hand until the
+ * felt reaches its split. (Log indices are in the finished hands' numbering:
+ * the engine moves them up when a later split adds a hand.)
+ */
+export function botHandsAt(
+  finished: readonly { cards: readonly Card[] }[],
+  seat: number,
+  log: Game['botActionLog'],
+  turns: number,
+): Card[][] {
+  const hands = finished.map((h, id) => ({ id, cards: [...h.cards] }));
+  for (let i = log.length - 1; i >= turns; i--) {
+    const e = log[i]!;
+    if (e.seat !== seat) continue;
+    const at = hands.findIndex((h) => h.id === e.handIndex);
+    if (at === -1) continue;
+    if (e.card !== undefined) hands[at]!.cards.pop();
+    else if (e.action === 'split') {
+      const [right] = hands.splice(at + 1, 1);
+      hands[at]!.cards = [hands[at]!.cards[0]!, right!.cards[0]!];
+    }
+  }
+  return hands.map((h) => h.cards);
 }

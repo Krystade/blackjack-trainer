@@ -87,7 +87,7 @@ test('S17 profile: the dealer stands on a two-card soft 17 (seed-hunt for an A,6
   // feedbackMode 'test' (not the default 'training') so a deliberately
   // sub-optimal Stand doesn't pop the training wrong-play overlay — this
   // test only cares about the dealer's own hit/stand behavior.
-  await withSettings(page, { feedbackMode: 'test' });
+  await withSettings(page, { feedbackMode: 'test', dealSpeedMs: 0 });
   await withProfile(page, { name: 'S17 Test Profile', rules: { s17: true } });
 
   let foundSeed: number | null = null;

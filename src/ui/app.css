@@ -360,6 +360,80 @@ button {
   }
 }
 
+/* Play's felt (owner 2026-12-28): every card flies in from the shoe
+   (ui/useCardFlights.ts measures `--from-x/y`), a split card slides over from
+   its old hand, and the hole card flips where it lies. One card per deal beat:
+   the opening by `--deal-i` here, everything after it by useRoundPacing.
+   320ms is DEAL_ENTRANCE_MS in useGame.ts.
+   Under reduced motion nothing travels, but the cards still come one at a
+   time, each with a short fade: the pace is information (it is what a counter
+   counts along with), only the movement is the vestibular problem. */
+.table-screen [data-cid] {
+  animation: card-fly 320ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  animation-delay: calc(var(--deal-i, 0) * var(--deal-speed, 0ms));
+}
+
+.table-screen [data-cid][data-slid] {
+  animation-name: card-slide;
+}
+
+.table-screen [data-cid].card-flipped {
+  animation: card-flip 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-screen [data-cid],
+  .table-screen [data-cid].card-flipped {
+    animation-name: card-fade;
+    animation-duration: 120ms;
+  }
+
+  .table-screen [data-cid][data-slid] {
+    animation: none;
+  }
+}
+
+@keyframes card-fly {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, -18px)) rotate(14deg) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-slide {
+  from {
+    transform: translate(var(--from-x, 0), var(--from-y, 0));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes card-flip {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes card-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* ---------- Bot seats (Cycle-2 Task 6) ---------- */
 
 .bot-seats-row {
