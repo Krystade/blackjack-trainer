@@ -1,0 +1,66 @@
+/* Owner 2026-12-28: due-for-review counts on Home and in the Drills list. */
+.due-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0 var(--space-1);
+  /* Pulled into Home's block gap: a full-height row pushed Next step's gold
+     Start under the tab bar (e2e/ladder.spec.ts holds it above). */
+  margin-block: -15px;
+}
+
+.due-row-label {
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.due-row-none {
+  font-size: var(--fs-sm);
+  color: var(--ink-dim);
+}
+
+.due-row-btn {
+  position: relative;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 36px drawn, 44px to tap. */
+.due-row-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+.due-row-btn b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.drills-nav-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.drills-nav-due {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}

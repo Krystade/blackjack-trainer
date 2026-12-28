@@ -7,6 +7,7 @@ import { loadOnboarding, skippedRungs } from '../../store/onboarding';
 import { advanceRust, loadRust } from '../../drills/rust';
 import { loadPreTrip } from '../../drills/preTrip';
 import { activeIndices } from './readiness';
+import { dueForReview, type DueCount } from './ladderRules';
 
 /**
  * Track 1 (2026-11-07, D3): THE one place the ladder's context is gathered.
@@ -32,6 +33,12 @@ export function homeLadderContext(stats: Stats, profile?: Profile, now: number =
   const live = ladder(stats, base);
   const activeIds = activeIndices(base.rules).map((d) => d.id);
   return { ...base, rust: advanceRust(loadRust(), live.rungs, stats, { activeIds, quizSr: base.quizSr, checks: loadPreTrip() }, now) };
+}
+
+/** What is due now under `profile`: Home's due row and the Drills list, the counts Next step reviews. */
+export function dueNow(profile: Profile, now: number = Date.now()): DueCount {
+  const activeIds = activeIndices(strategyRulesFor(profile)).map((d) => d.id);
+  return dueForReview(loadFlashSr(profile.rules), loadQuizSr(profile.rules), activeIds, now);
 }
 
 /** The ladder exactly as Home shows it. */

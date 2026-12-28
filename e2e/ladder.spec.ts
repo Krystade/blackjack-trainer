@@ -155,3 +155,13 @@ test('note 5: all seven passed reads Casino-ready', async ({ page }) => {
   await v.screenshot({ path: process.env.TEMP + '/verdict-ready.png' }).catch(() => {});
   await card(page).screenshot({ path: process.env.TEMP + '/verdict-card.png' }).catch(() => {});
 });
+
+test('the due row (2026-12-28) leaves Start above the tab bar', async ({ page }) => {
+  await withSettings(page, {});
+  await seed(page, RUNG_STATS[3]!, 7);
+  await page.goto('/?e2e=1');
+  await expect(page.getByTestId('due-cells')).toHaveText('7 flashcards');
+  const sb = await startBtn(page).boundingBox();
+  const tb = await page.locator('.tab-bar').boundingBox();
+  expect(sb!.y + sb!.height).toBeLessThanOrEqual(tb!.y);
+});

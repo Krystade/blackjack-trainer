@@ -9,7 +9,7 @@ import { buildLabel, formatBuiltAt, runningBuildId, runningBuiltAt } from '../..
 import { CATEGORY_LABELS } from './categoryLabels';
 import { pctOfPercent } from './statsFormat';
 import type { NextStep, StartTarget } from './nextStep';
-import { buildHomeLadder } from './ladderContext';
+import { buildHomeLadder, dueNow } from './ladderContext';
 import { launchSettings, reviewIndexesLaunch, reviewLaunch, setDrillLaunch, weakCellsLaunch } from '../drillLaunch';
 import { LadderCard } from './LadderCard';
 import { SwitchSuggestion } from './SwitchSuggestion';
@@ -31,6 +31,7 @@ import { speechOptsFrom } from '../../audio/speechOpts';
 import { withAudioEnabled } from '../audioGate';
 import { useDayTick } from '../useDayTick';
 import { StreakCard } from '../components/StreakCard';
+import { DueRow } from '../components/DueRow';
 import { GuidedCard } from './guided/GuidedCard';
 import { saveRust } from '../../drills/rust';
 
@@ -163,6 +164,16 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
         return (
           <StreakCard settings={settings} onOpen={() => onNavigate('progress')} />
         );
+      case 'due': {
+        const due = dueNow(activeProfile);
+        return (
+          <DueRow
+            due={due}
+            onCells={() => openStep({ kind: 'flash', reviewCells: due.cells })}
+            onIndexes={() => openStep({ kind: 'quiz', reviewIndexes: due.indexes })}
+          />
+        );
+      }
       case 'guided':
         return (
           <GuidedCard settings={settings} activeProfile={activeProfile} onSettingsChange={onSettingsChange} onNavigate={onNavigate} ladder={ladder} />

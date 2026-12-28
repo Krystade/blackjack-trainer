@@ -17,7 +17,8 @@ import '../components/handResultIndex.css';
 import '../components/rulesChip.css';
 import './drills/missHistory.css';
 import { saveSettings, loadStats } from '../../store/persist';
-import { buildHomeLadder } from './ladderContext';
+import '../components/dueCounts.css';
+import { buildHomeLadder, dueNow } from './ladderContext';
 import { drillTag, type PickerDrill } from './drillRungs';
 import './drillsLabels.css';
 import { IndexTestView } from './drills/IndexTestView';
@@ -384,6 +385,9 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
   // Labels, not locks: it replaces V3-4's soft "get fluent first" note on the
   // two advanced drills, saying the same thing for every drill, more exactly.
   const ladder = buildHomeLadder(loadStats(), activeProfile);
+  // Owner 2026-12-28: "N due" on the two drills with a review schedule.
+  const due = dueNow(activeProfile);
+  const dueFor: Partial<Record<PickerDrill, number>> = { flash: due.cells.length, quiz: due.indexes.length };
 
   // One line per drill: what you practise, and why it matters at the table.
   // The name stays the button's accessible name (aria-label) so a screen
@@ -393,13 +397,15 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
     const descId = `drill-desc-${target}`;
     const tag = drillTag(target, ladder);
     const tagId = `drill-tag-${target}`;
+    const dueN = dueFor[target] ?? 0;
+    const dueId = `drill-due-${target}`;
     return (
       <button
         key={target}
         type="button"
         className="drills-nav-btn"
         aria-label={name}
-        aria-describedby={tag ? `${tagId} ${descId}` : descId}
+        aria-describedby={[dueN > 0 && dueId, tag && tagId, descId].filter(Boolean).join(' ')}
         data-drill={target}
         // Wave O: a lazy drill opens in a transition, so the picker stays up
         // while its chunk loads instead of the screen going blank. The eager
@@ -407,7 +413,14 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         // test's first clicks land on the picker).
         onClick={() => (LAZY_DRILLS.has(target) ? startTransition(() => setMode(target)) : setMode(target))}
       >
-        <span className="drills-nav-name">{name}</span>
+        <span className="drills-nav-head">
+          <span className="drills-nav-name">{name}</span>
+          {dueN > 0 && (
+            <span className="drills-nav-due" id={dueId} data-testid={`drill-due-${target}`}>
+              {dueN} due
+            </span>
+          )}
+        </span>
         {tag && (
           <span className="drills-nav-tag" id={tagId} data-tag={tag.kind}>
             {tag.text}

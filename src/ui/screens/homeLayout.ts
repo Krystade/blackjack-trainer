@@ -12,7 +12,7 @@ import type { Onboarding } from '../../store/onboarding';
  * - With practice: today's Home. The guided card sits below the ladder until
  *   basic strategy is passed or skipped, above it after.
  */
-export type HomeBlock = 'welcome' | 'intro' | 'streak' | 'guided' | 'ladder' | 'suggest' | 'backup' | 'readiness' | 'play' | 'statsLink' | 'build';
+export type HomeBlock = 'welcome' | 'intro' | 'streak' | 'due' | 'guided' | 'ladder' | 'suggest' | 'backup' | 'readiness' | 'play' | 'statsLink' | 'build';
 
 export function homeLayout(hasData: boolean, ladder: Pick<Ladder, 'rungs'>, onboarding: Pick<Onboarding, 'welcome'>): HomeBlock[] {
   if (!hasData) {
@@ -22,6 +22,7 @@ export function homeLayout(hasData: boolean, ladder: Pick<Ladder, 'rungs'>, onbo
   const basicDone = basic !== undefined && rungDone(basic);
   return [
     'streak',
+    'due',
     ...(basicDone ? (['guided', 'ladder'] as const) : (['ladder', 'guided'] as const)),
     'suggest',
     'backup',

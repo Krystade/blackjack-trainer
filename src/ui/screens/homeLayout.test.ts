@@ -14,14 +14,14 @@ describe('homeLayout (1C)', () => {
   });
 
   it('with practice, basic not done: today\'s Home with the ladder above guided, and no welcome even if unanswered', () => {
-    expect(homeLayout(true, basic(false), {})).toEqual(['streak', 'ladder', 'guided', 'suggest', 'backup', 'readiness', 'play', 'build']);
+    expect(homeLayout(true, basic(false), {})).toEqual(['streak', 'due', 'ladder', 'guided', 'suggest', 'backup', 'readiness', 'play', 'build']);
   });
 
   it('with practice, basic passed: guided above the ladder', () => {
-    expect(homeLayout(true, basic(true), { welcome: 'new' })).toEqual(['streak', 'guided', 'ladder', 'suggest', 'backup', 'readiness', 'play', 'build']);
+    expect(homeLayout(true, basic(true), { welcome: 'new' })).toEqual(['streak', 'due', 'guided', 'ladder', 'suggest', 'backup', 'readiness', 'play', 'build']);
   });
 
   it('with practice, basic skipped at the welcome: guided above the ladder too', () => {
-    expect(homeLayout(true, basic(false, true), { welcome: 'basic' })).toEqual(['streak', 'guided', 'ladder', 'suggest', 'backup', 'readiness', 'play', 'build']);
+    expect(homeLayout(true, basic(false, true), { welcome: 'basic' })).toEqual(['streak', 'due', 'guided', 'ladder', 'suggest', 'backup', 'readiness', 'play', 'build']);
   });
 });
