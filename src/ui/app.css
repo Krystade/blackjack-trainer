@@ -147,6 +147,9 @@ button {
 /* ---------- Table screen ---------- */
 
 .table-screen {
+  /* A card in flight can pass the edge (the hands re-wrapped under it); it must
+     not widen the page. clip, not hidden: hidden would make this a scroller. */
+  overflow-x: clip;
   min-height: 100vh;
   /* iOS Safari sizes 100vh to the LARGE viewport (no address bar), so a
      100vh screen runs under the chrome and you cannot see its top and

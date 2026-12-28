@@ -64,6 +64,8 @@ test('a self-report is recorded, and states no produced value', async ({ page })
   await page.getByRole('button', { name: 'I missed it' }).click({ timeout: 10_000 });
   await expect(page.locator('.drill-result .result-wrong')).toBeVisible();
   await expect(page.locator('.result-detail')).toContainText('Self-reported');
+  // UI soak, 2026-12-28: the eyes-free result drew this panel twice.
+  await expect(page.getByTestId('next-run')).toHaveCount(1);
 
   const history = await page.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bjtrainer.stats.v1') ?? '{}');

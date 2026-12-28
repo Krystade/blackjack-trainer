@@ -775,12 +775,7 @@ export function ProduceTcDrillView({
               {weightingRow}
             </NextRunPanel>
           )}
-          {!autoStart && (
-          <NextRunPanel onAllSettings={backToSetup}>
-            {weightingRow}
-          </NextRunPanel>
-        )}
-        <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
+          <DrillPrimaryBar label="Next" onPrimary={nextFromResult} secondaryLabel="Back to Drills" onSecondary={handleBack} />
         </div>
       )}
     </div>
