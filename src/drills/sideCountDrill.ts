@@ -140,7 +140,7 @@ function attempt(spec: SideRunSpec, shoeSeed: number, endAt: number, n: number):
   const groups: Card[][] = [];
   for (let i = 0; i < all.length; i += spec.groupSize) groups.push(all.slice(i, i + spec.groupSize));
 
-  const at = new Set(checkpointIndices(groups.length, spec.checkpoints, spec.seed ^ 0x5eed));
+  const at = new Set(checkpointIndices(groups.map((g) => g.length), spec.checkpoints, spec.seed ^ 0x5eed));
   let shown = 0;
   let bet = false;
   let near = false;

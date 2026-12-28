@@ -1394,7 +1394,7 @@ export function CountDrillView({
       // have to answer would corrupt.
       if (!timedChallenge) {
         checkpointStopsRef.current = checkpointIndices(
-          round.groups.length,
+          round.groups.map((g) => g.length),
           settings.drill.countCheckpoints,
           seed,
         );
@@ -2810,8 +2810,8 @@ export function CountDrillView({
                 <Segmented
                   options={[
                     { value: 'off', label: 'Off' },
-                    { value: 'one', label: 'One' },
-                    { value: 'few', label: 'Two' },
+                    { value: 'one', label: '1' },
+                    { value: 'few', label: '1–2' },
                   ]}
                   value={settings.drill.countCheckpoints}
                   onChange={(v) => updateDrill({ countCheckpoints: v })}

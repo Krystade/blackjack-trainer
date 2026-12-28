@@ -20,58 +20,72 @@ import { mulberry32 } from '../engine/cards';
 export type CheckpointFreq = 'off' | 'one' | 'few';
 
 /**
- * How many checkpoints each setting asks for. 'few' is two, not a per-card
- * rate: three interruptions in a 52-card run is a different drill, and the
- * point is to localize an error, not to turn the count into a quiz.
+ * The most checkpoints each setting asks for. 'few' is one OR two, drawn per
+ * run (Jack, 2026-12-28): always two meant the second stop announced that only
+ * the final count was left. Never a per-card rate: the point is to localize an
+ * error, not to turn the count into a quiz.
  */
-const FREQ_COUNT: Record<Exclude<CheckpointFreq, 'off'>, number> = {
+const FREQ_MAX: Record<Exclude<CheckpointFreq, 'off'>, number> = {
   one: 1,
   few: 2,
 };
 
 /**
- * The groups a run should stop at, ascending.
+ * The fewest cards before any check, as a share of an even split. A 52-card
+ * run gets at least 10 cards before each of three checks, or 15 before each of
+ * two. Even slices used to allow a 9 / 39 / 4 split, where the last stretch
+ * tested nothing and the middle one localized nothing. Scaled rather than
+ * fixed, so short runs still stop and long ones still spread out.
+ */
+const MIN_SHARE = 0.6;
+
+/** Fewest cards before each check of a run with `stops` checkpoints and a final count. */
+export function minStretch(totalCards: number, stops: number): number {
+  return Math.max(1, Math.floor((MIN_SHARE * totalCards) / (stops + 1)));
+}
+
+/**
+ * The groups a run should stop at, ascending. `groupSizes` is the cards in
+ * each group (or table round), in order.
  *
- * Each checkpoint gets its own even slice of the run and lands on a seeded
- * pseudo-random group INSIDE that slice, so the stops are unpredictable from
- * run to run while still being spread out -- two checkpoints that both land in
- * the first third localize nothing. Deterministic in `seed`, so a replayed run
- * stops in the same places.
+ * Every stretch -- run start to first stop, stop to stop, last stop to the
+ * final count -- holds at least `minStretch` cards. The stops are drawn evenly
+ * from all the placements that allow, so they stay unpredictable.
+ * Deterministic in `seed`, so a replayed run stops in the same places.
  *
  * Never the first group (there is nothing to have lost yet) and never the last
- * (that is the final answer, which is already graded). A run too short to hold
- * its checkpoints away from both ends yields fewer, or none -- the caller must
- * not assume it got what it asked for.
+ * (that is the final answer, which is already graded). A run too short, or too
+ * lumpy, to hold its checkpoints yields fewer, or none -- the caller must not
+ * assume it got what it asked for.
  */
 export function checkpointIndices(
-  totalGroups: number,
+  groupSizes: readonly number[],
   freq: CheckpointFreq,
   seed: number,
 ): number[] {
   if (freq === 'off') return [];
-  const wanted = FREQ_COUNT[freq];
-  // Valid stops are [1, totalGroups - 2]: index 0 is too early to have drifted,
-  // and the last group is the final count.
-  const first = 1;
-  const last = totalGroups - 2;
-  if (last < first) return [];
-
-  const span = last - first + 1;
   const rng = mulberry32(seed >>> 0);
-  const picked: number[] = [];
-  for (let i = 0; i < wanted; i++) {
-    // Slice i of `wanted`, over the valid span.
-    const sliceStart = first + Math.floor((span * i) / wanted);
-    const sliceEnd = first + Math.floor((span * (i + 1)) / wanted) - 1;
-    if (sliceEnd < sliceStart) continue;
-    const at = sliceStart + Math.floor(rng() * (sliceEnd - sliceStart + 1));
-    // Slices are disjoint by construction, but a degenerate span can still
-    // collapse two of them onto the same group; a repeat is dropped rather
-    // than nudged, because nudging would bunch checkpoints at a slice edge.
-    if (picked.includes(at)) continue;
-    picked.push(at);
+  let shown = 0;
+  const cardsAt = groupSizes.map((n) => (shown += n));
+  const total = shown;
+  const last = groupSizes.length - 2;
+
+  for (let stops = 1 + Math.floor(rng() * FREQ_MAX[freq]); stops >= 1; stops--) {
+    const min = minStretch(total, stops);
+    const placements: number[][] = [];
+    for (let a = 1; a <= last; a++) {
+      if (cardsAt[a]! < min) continue;
+      if (stops === 1) {
+        if (total - cardsAt[a]! >= min) placements.push([a]);
+        continue;
+      }
+      for (let b = a + 1; b <= last; b++) {
+        if (cardsAt[b]! - cardsAt[a]! >= min && total - cardsAt[b]! >= min) placements.push([a, b]);
+      }
+    }
+    if (placements.length > 0) return placements[Math.floor(rng() * placements.length)]!;
   }
-  return picked;
+  return [];
 }
 
 /** One answered checkpoint: what was asked for, and what came back. */

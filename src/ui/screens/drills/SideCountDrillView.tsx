@@ -441,8 +441,8 @@ export function SideCountDrillView({
                 <Segmented
                   options={[
                     { value: 'off', label: 'Off' },
-                    { value: 'one', label: 'One' },
-                    { value: 'few', label: 'Two' },
+                    { value: 'one', label: '1' },
+                    { value: 'few', label: '1–2' },
                   ]}
                   value={checkpoints}
                   onChange={(v) => setCheckpoints(v as CheckpointFreq)}

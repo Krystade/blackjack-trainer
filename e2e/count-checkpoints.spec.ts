@@ -189,6 +189,7 @@ test('the read-back states both numbers, and its colour agrees with them', async
 });
 
 test('two checkpoints are asked separately and both are read back', async ({ page }) => {
+  await pinShoe(page); // 'few' is one or two; this seed draws two
   await withSettings(page, { drill: { ...SHORT_RUN, countCheckpoints: 'few' } });
   await openCountDrill(page);
 

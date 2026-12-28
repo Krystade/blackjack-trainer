@@ -42,7 +42,7 @@ describe('the side count drill run', () => {
       const run = makeSideCountRun(spec({ seed }));
       const flat = run.groups.flat();
       expect(flat).toHaveLength(40);
-      expect(run.stops.length).toBe(3); // two checkpoints and the end
+      expect([2, 3]).toContain(run.stops.length); // one or two checkpoints, and the end
       if (run.start.dealt > 0) midShoe++;
       for (const stop of run.stops) {
         const seen = flat.slice(0, stop.cardsShown);
