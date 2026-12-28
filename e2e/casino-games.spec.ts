@@ -533,6 +533,8 @@ test('a long run shows its progress live, stops while the page is hidden, and pi
   // The first estimate lands, then it keeps firming up.
   await expect(card.getByTestId('sim-running')).toContainText('Firming up', { timeout: 20_000 });
   expect((await stored(page, 'g-good'))!.status).toBe('partial');
+  // "Firming up… starting" shows at exactly 200,000 rounds: hide only once the refining has reported rounds of its own.
+  await expect(card.getByTestId('sim-running')).toContainText(/Firming up.*rounds/, { timeout: 10_000 });
 
   await setHidden(page, true);
   await expect(card).not.toHaveAttribute('data-state', 'running');
