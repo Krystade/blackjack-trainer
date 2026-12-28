@@ -220,6 +220,20 @@ describe('no rank twice in a row (owner 2026-11-06)', () => {
     }
   });
 
+  // Owner 2026-12-28: "+1 immediately following -1 or the inverse happens too
+  // often". Repeats were broken up with any card that fitted, which only ever
+  // removed same-tag neighbours: 32.0% of neighbours cancelled, against 29.9%
+  // off the shuffle. groupSize 2 is the same seed's shuffle, untouched.
+  it('breaking up repeats leaves the +1/0/-1 sequence as shuffled', () => {
+    const tags = (r: { groups: Card[][] }) => r.groups.flat().map((c) => hiLoTag(c.rank)).join();
+    let moved = 0;
+    for (let seed = 1; seed <= 2000; seed++) {
+      if (tags(makeCountDrill(52, 1, seed)) !== tags(makeCountDrill(52, 2, seed))) moved++;
+    }
+    // Only a run whose few 7s, 8s and 9s cannot be told apart in place may move a tag.
+    expect(moved).toBeLessThan(20);
+  });
+
   it('separateRepeats only reorders: same cards, same count', () => {
     const cards = ['5', '5', '5', 'K', 'K', '2', '9', '9'].map((rank, i) => ({ rank, suit: 'shdc'[i % 4] })) as Card[];
     const before = cards.map((c) => c.rank + c.suit).sort();

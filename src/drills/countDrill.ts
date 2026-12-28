@@ -194,6 +194,12 @@ export function makeCountdown(seed?: number): CountdownRound {
  * rank, by swapping each repeat with a card further on (or, failing that,
  * earlier) that fits both places. The multiset -- and so the count -- is
  * unchanged. A run that cannot be separated (all one rank) is left as is.
+ *
+ * Owner 2026-12-28: the swap is with a card of the same Hi-Lo tag, so the
+ * +1/0/-1 sequence stays exactly as shuffled. Swapping with any card removed
+ * only same-tag neighbours, and -1 straight after +1 (or the reverse) came up
+ * 32.0% of the time against the shuffle's 29.9%. Any card is still the
+ * fallback, for the odd run whose few 7s, 8s and 9s leave no such swap.
  */
 export function separateRepeats(cards: Card[], rng: () => number): void {
   const n = cards.length;
@@ -209,8 +215,11 @@ export function separateRepeats(cards: Card[], rng: () => number): void {
       if (fits(rankAt(j), i, j) && fits(rankAt(i), j, i)) candidates.push(j);
     }
     if (candidates.length === 0) continue;
-    const later = candidates.filter((j) => j > i);
-    const pool = later.length > 0 ? later : candidates;
+    const tag = hiLoTag(cards[i]!.rank);
+    const sameTag = candidates.filter((j) => hiLoTag(cards[j]!.rank) === tag);
+    const usable = sameTag.length > 0 ? sameTag : candidates;
+    const later = usable.filter((j) => j > i);
+    const pool = later.length > 0 ? later : usable;
     const j = pool[Math.floor(rng() * pool.length)]!;
     [cards[i], cards[j]] = [cards[j]!, cards[i]!];
   }
