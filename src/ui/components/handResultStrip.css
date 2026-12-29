@@ -104,11 +104,11 @@
   color: var(--ink-dim);
 }
 
-/* D6: "Last hand", muted and small, on the verdict's own line. */
+/* D6: "Last hand", muted and small, on the verdict's own line. No wrap: a long
+   verdict breaks inside its own space instead of dropping under the label. */
 .hand-result-row {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
   gap: 0 8px;
 }
 

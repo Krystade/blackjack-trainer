@@ -29,7 +29,7 @@ interface Place {
 }
 
 /** Layout position, blind to transforms: a card mid-flight is where it will land. */
-function restingAt(el: HTMLElement): Place {
+export function restingAt(el: HTMLElement): Place {
   let x = 0;
   let y = 0;
   for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {

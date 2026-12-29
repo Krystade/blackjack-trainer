@@ -669,6 +669,12 @@ test('D6: right or wrong, the result strip is labelled as the last hand, on the 
 
   await bar.getByRole('button', { name: await shownHandRightPlay(page), exact: true }).click();
   await sameLine('ok', '.result-correct');
+  // Soak, 2026-12-28: a hand of several cards (7,4,A v 4) was too long to fit
+  // beside the label and dropped under it. It must wrap in its own space.
+  await page.locator('[data-testid="result-strip"] .result-correct').evaluate((el) => {
+    el.textContent = 'Correct! 2,A,A,3,A v 10 — Surrender';
+  });
+  await sameLine('ok', '.result-correct');
 
   const right = await shownHandRightPlay(page);
   await bar.getByRole('button', { name: right === 'Hit' ? 'Stand' : 'Hit', exact: true }).click();

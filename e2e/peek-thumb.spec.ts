@@ -102,6 +102,41 @@ for (const [w, h] of [[375, 812], [320, 568], [480, 900]] as const) {
   }
 }
 
+/** Soak, 2026-12-28: the readout chose its place by where the cards were, and
+ * peeked after Skip they were still in the air: one then landed under it. */
+for (const side of ['right', 'left'] as const) {
+  test(`${side} hand at 320x568: peeked right after Skip, no card in the air lands under the readout`, async ({ page }) => {
+    await withSettings(page, { countCheckEvery: 0, ...(side === 'left' ? { handedness: 'left' } : {}) });
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const slow = document.createElement('style');
+        slow.textContent = '.table-screen [data-cid] { animation-duration: 2s !important; animation-delay: 0s !important; }';
+        document.head.append(slow);
+      });
+    });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await withProfile(page);
+    await page.goto('/?seed=102&e2e=1');
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.getByRole('button', { name: 'Deal', exact: true }).click();
+    // Skip brings the peek back while the cards it laid down are still flying.
+    await page.locator('.fast-forward-btn').click();
+    await hold(page);
+    const flying = () => page.evaluate(() => [...document.querySelectorAll('.table-screen .card')].filter((c) => c.getAnimations().some((a) => a.playState === 'running')).length);
+    expect(await flying(), 'the peek must open mid-flight').toBeGreaterThan(0);
+    await expect.poll(flying, { timeout: 10_000 }).toBe(0);
+    const covered = await page.evaluate(() => {
+      const r = document.querySelector('[data-testid="peek-readout"]')!.getBoundingClientRect();
+      return [...document.querySelectorAll('.table-screen .card')].filter((c) => {
+        const b = c.getBoundingClientRect();
+        return r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+      }).length;
+    });
+    expect(covered, 'a card landed under the readout').toBe(0);
+    await page.mouse.up();
+  });
+}
+
 test('Handedness is a setting, Right by default, and Left moves the peek to the left thumb', async ({ page }) => {
   await withProfile(page);
   await withSettings(page, { countCheckEvery: 0 });

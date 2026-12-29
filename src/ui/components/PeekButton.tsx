@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { restingAt } from '../useCardFlights';
 import './peekButton.css';
 import './peekReadout.css';
 
@@ -52,13 +53,19 @@ function keepOffTheCards(el: HTMLElement): void {
   el.style.bottom = '';
   el.style.left = '';
   el.style.right = '';
-  const screen = el.closest('.table-screen');
+  const screen = el.closest<HTMLElement>('.table-screen');
   const host = el.offsetParent as HTMLElement | null;
   if (!screen || !host) return;
   const r = el.getBoundingClientRect();
-  const onCard = [...screen.querySelectorAll('.card')].some((c) => {
-    const b = c.getBoundingClientRect();
-    return b.width > 0 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+  // Where each card will LIE, not where it is: peeked mid-deal, one still in
+  // the air would land under the readout.
+  const from = restingAt(screen);
+  const at = screen.getBoundingClientRect();
+  const onCard = [...screen.querySelectorAll<HTMLElement>('.card')].some((c) => {
+    const p = restingAt(c);
+    const x = p.x - from.x + at.left;
+    const y = p.y - from.y + at.top;
+    return c.offsetWidth > 0 && r.left < x + c.offsetWidth && x < r.right && r.top < y + c.offsetHeight && y < r.bottom;
   });
   if (!onCard) return;
   const row = screen.querySelector(':scope > .topbar .voice-btn') ?? screen.querySelector(':scope > .topbar .end-btn');
