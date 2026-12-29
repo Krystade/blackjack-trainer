@@ -187,6 +187,17 @@ export function SettingsHub({ settings, onNavigate, onSettingsChange, backTo }: 
                   onClick={() => openGroup(g.id)}
                 />
               ))}
+              {/* Owner 2026-12-28: one tap here, from Home's old link; Advanced keeps it behind a fold. */}
+              {section === 'advanced' && (
+                <HubRow
+                  id="testkit"
+                  icon={'✓'}
+                  tone="surrender"
+                  name="Test kit"
+                  sub="Speaker, mic and car checks"
+                  onClick={() => onNavigate('testkit')}
+                />
+              )}
             </HubList>
           ))}
           {/* Owner 2026-12-28: the build line, from the foot of Home. */}

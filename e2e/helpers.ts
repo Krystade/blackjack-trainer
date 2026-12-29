@@ -533,10 +533,10 @@ export async function openTestKit(page: Page): Promise<void> {
   await page.getByTestId('settings-testkit-open').click();
 }
 
-/** The Test kit from Home: Settings > Advanced (owner 2026-12-28: Home's own link is gone). */
+/** The Test kit from Home: its row in Settings (owner 2026-12-28: Home's own link is gone). */
 export async function openTestKitFromHome(page: Page): Promise<void> {
   await openSettingsScreen(page);
-  await openTestKit(page);
+  await page.getByTestId('hub-row-testkit').click();
 }
 
 /**

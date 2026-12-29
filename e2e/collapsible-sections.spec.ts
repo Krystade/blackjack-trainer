@@ -40,11 +40,11 @@ test('Settings opens as a short list of groups, not five screens', async ({ page
   // 812 * 2 is a generous ceiling: it was 4085.
   expect(await pageHeight(page)).toBeLessThan(MINI.height * 2);
   // Short because the content is a tap away, not because it is gone: the
-  // profile row and ten groups.
-  await expect(page.locator('.hub-home .hub-row')).toHaveCount(11);
+  // profile row, ten groups and the Test kit.
+  await expect(page.locator('.hub-home .hub-row')).toHaveCount(12);
 });
 
-test('the groups come in order: the profile, its five, the app four, then Advanced', async ({ page }) => {
+test('the groups come in order: the profile, its five, the app four, then Advanced and the Test kit', async ({ page }) => {
   await openSettings(page);
   await expect(page.locator('.hub-home .hub-row-name')).toHaveText([
     /./, // the active profile's name
@@ -58,6 +58,7 @@ test('the groups come in order: the profile, its five, the app four, then Advanc
     'Drills',
     'Look & feel',
     'Advanced',
+    'Test kit',
   ]);
 });
 
