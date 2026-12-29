@@ -102,6 +102,8 @@ export interface Settings {
   // "Drive" button. `mode` is the Drills mode id; `voice` whether the
   // microphone was on. Absent = no such drill yet (no Drive button).
   lastDrive?: { mode: string; voice: boolean };
+  /** Owner 2026-12-28: what Home's Drive row starts. Absent = the last drill. */
+  driveChoice?: 'drill' | 'guided';
   /**
    * Wave N: the daily goal (habits/progress.ts GOALS): easy 5 min / 30
    * answers, normal 10 / 60, hard 20 / 120. Absent = normal.

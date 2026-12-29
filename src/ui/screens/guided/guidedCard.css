@@ -5,7 +5,7 @@
 .guided-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--accent-line);
   border-radius: var(--radius-lg);
@@ -86,6 +86,10 @@
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-2);
+}
+
+.guided-card-buttons.is-single {
+  grid-template-columns: 1fr;
 }
 
 .guided-card-go {

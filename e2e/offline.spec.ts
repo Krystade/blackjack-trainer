@@ -67,7 +67,7 @@ test('the app launches and keeps its voice with the network pulled out', async (
   await page.reload();
 
   await expect(
-    page.getByTestId('testkit-open'),
+    page.locator('.home-settings-btn'),
     'the app did not come up offline',
   ).toBeVisible({ timeout: 20_000 });
 
@@ -103,7 +103,7 @@ test('a media element can still ask for byte ranges offline', async ({ page, con
   await saveForOffline(page);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByTestId('testkit-open')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.home-settings-btn')).toBeVisible({ timeout: 20_000 });
 
   const ranged = await page.evaluate(async () => {
     const index = (await (await fetch('./clips/index.json')).json()) as { default: string };

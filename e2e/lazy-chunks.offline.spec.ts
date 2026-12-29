@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
+import { openTestKitFromHome } from './helpers';
 
 /**
  * F11 (W2-24): the bundle split, checked against the BUILT app (this file
@@ -28,7 +29,7 @@ test('FieldTest, the Test Kit and the profile editor load their chunks only when
   const seen = chunkRequests(page);
   // ?e2e=1: no service worker, so every chunk is a real request this page makes.
   await page.goto('/?e2e=1');
-  await expect(page.getByTestId('testkit-open')).toBeVisible();
+  await expect(page.locator('.home-settings-btn')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(seen).toContain('index');
   expect(seen).toContain('vendor');
@@ -36,7 +37,7 @@ test('FieldTest, the Test Kit and the profile editor load their chunks only when
   expect(seen).not.toContain('FieldTest');
   expect(seen).not.toContain('ProfileEditor');
 
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await expect(page.getByTestId('testkit-screen')).toBeVisible();
   expect(seen).toContain('TestKit');
   expect(seen).not.toContain('FieldTest');
@@ -94,8 +95,8 @@ test('every chunk is precached: FieldTest and the profile editor open offline th
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByTestId('testkit-open')).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId('testkit-open').click();
+  await expect(page.locator('.home-settings-btn')).toBeVisible({ timeout: 20_000 });
+  await openTestKitFromHome(page);
   await expect(page.getByTestId('testkit-screen')).toBeVisible();
   await page.getByTestId('fieldtest-open').click();
   await expect(page.getByTestId('fieldtest-screen')).toBeVisible();
@@ -130,7 +131,7 @@ test('Wave O: the heavy chunks are not in the first load; Play and Stats are fet
   }
   // Review S2: Play and Stats are then prefetched when idle -- AFTER the load event.
   await page.goto('/?e2e=1');
-  await expect(page.getByTestId('testkit-open')).toBeVisible();
+  await expect(page.locator('.home-settings-btn')).toBeVisible();
   const timing = await page.waitForFunction(() => {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     const res = performance.getEntriesByType('resource').filter((e) => /\/assets\/(Table|Stats)-[^/]+\.js$/.test(e.name));
@@ -149,9 +150,9 @@ test('a chunk that fails to load reloads onto a newer deployed build', async ({ 
     route.fulfill({ contentType: 'application/json', body: JSON.stringify({ buildId: 'newer-build', builtAt: '' }) }),
   );
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.waitForURL(/[?&]v=newer-build/);
-  await expect(page.getByTestId('testkit-open')).toBeVisible();
+  await expect(page.locator('.home-settings-btn')).toBeVisible();
 });
 
 test('a chunk that fails with no newer build shows the error panel, not a reload loop', async ({ page }) => {
@@ -162,7 +163,7 @@ test('a chunk that fails with no newer build shows the error panel, not a reload
   });
   await page.goto('/?e2e=1');
   const before = navigations;
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await expect(page.getByText('Something broke on this screen.')).toBeVisible();
   expect(navigations).toBe(before);
   expect(page.url()).not.toMatch(/[?&]v=/);

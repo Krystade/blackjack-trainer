@@ -3371,16 +3371,7 @@ button {
   cursor: pointer;
 }
 
-.home-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
-.home-play-btn {
-  min-height: 3.25rem;
-  font-size: var(--fs-md);
-}
 
 /* Deliberately quiet: it is a thing to go and look at, never a thing to
    read past the play button. */
@@ -4794,18 +4785,6 @@ details.stats-section > summary::after {
 }
 .testkit-count {
   font-variant-numeric: tabular-nums;
-}
-.home-testkit-link {
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 0;
-  background: none;
-  color: var(--ink-dim);
-  font: inherit;
-  font-size: var(--fs-sm);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 .testkit-open {
   margin: 0;

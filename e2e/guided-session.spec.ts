@@ -261,7 +261,7 @@ test('Drive: spoken transitions, answers and commands by voice, an answer is nev
   await page.goto('/?e2e=1');
   const card = page.locator('.guided-card');
   await card.getByRole('radio', { name: /^5/ }).click();
-  await card.getByRole('button', { name: 'Drive', exact: true }).click();
+  await page.getByRole('button', { name: 'Drive: Guided session' }).click();
 
   await expect(running(page, 'warmup')).toBeVisible({ timeout: 15_000 });
   const plan = await storedPlan(page);
@@ -597,7 +597,7 @@ test('Drive: the transition microphone listens long enough after its line for a 
   await page.goto('/?e2e=1');
   const card = page.locator('.guided-card');
   await card.getByRole('radio', { name: /^5/ }).click();
-  await card.getByRole('button', { name: 'Drive', exact: true }).click();
+  await page.getByRole('button', { name: 'Drive: Guided session' }).click();
   await expect(running(page, 'warmup')).toBeVisible({ timeout: 15_000 });
 
   const goneAt = await page.evaluate(() => (window as unknown as { __transitionGoneAt?: number }).__transitionGoneAt);
@@ -630,7 +630,7 @@ test('Drive: the first transition cap is the measured lines, the listen beat and
   await page.goto('/?e2e=1');
   const card = page.locator('.guided-card');
   await card.getByRole('radio', { name: /^5/ }).click();
-  await card.getByRole('button', { name: 'Drive', exact: true }).click();
+  await page.getByRole('button', { name: 'Drive: Guided session' }).click();
   await expect(running(page, 'warmup')).toBeVisible({ timeout: 15_000 });
   const plan = await storedPlan(page);
   const first = `First: warm-up. ${answersSentence(answers(plan[0]!))}`;

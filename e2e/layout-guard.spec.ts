@@ -386,8 +386,9 @@ for (const theme of THEMES) {
       checks.push(...r);
     };
     await run('.readiness-label');
-    await run('.home-build');
     await run('.tab-label');
+    await openSettingsScreen(page);
+    await run('.home-build');
     await page.getByRole('button', { name: 'Drills', exact: true }).first().click();
     await run('.drills-group-title');
     await page.getByRole('button', { name: 'Charts', exact: true }).first().click();

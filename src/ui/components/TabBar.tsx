@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Screen } from '../App';
 import { loadCasinoLog, runningSession, subscribeCasinoLog } from '../../store/casinoLog';
 import { isYouScreen, lastYouView } from '../youView';
+import { TabIcon, type TabIconName } from './icons';
 import './tabLive.css';
 
 /**
@@ -29,17 +30,16 @@ import './tabLive.css';
  * eat the hand.
  */
 
-const TABS: { screen: Screen; label: string; glyph: string }[] = [
-  { screen: 'home', label: 'Home', glyph: '◆' },
-  { screen: 'table', label: 'Play', glyph: '♠' },
-  { screen: 'drills', label: 'Drills', glyph: '◎' },
-  { screen: 'charts', label: 'Charts', glyph: '▦' },
-  // Wave W: the star of the achievements; 'stats' stands for both of You's
+const TABS: { screen: Screen; label: string; icon: TabIconName }[] = [
+  { screen: 'home', label: 'Home', icon: 'home' },
+  { screen: 'table', label: 'Play', icon: 'play' },
+  { screen: 'drills', label: 'Drills', icon: 'drills' },
+  { screen: 'charts', label: 'Charts', icon: 'charts' },
+  // Wave W: 'stats' stands for both of You's
   // screens (see `isActive`), and a tap opens whichever was open last.
-  { screen: 'stats', label: 'You', glyph: '★' },
-  // Wave J: real play, after everything that is practice. The club to Play's
-  // spade: the same family of text glyph, so it takes the bar's ink and size.
-  { screen: 'casino', label: 'Casino', glyph: '♣' },
+  { screen: 'stats', label: 'You', icon: 'you' },
+  // Wave J: real play, after everything that is practice.
+  { screen: 'casino', label: 'Casino', icon: 'casino' },
 ];
 
 /**
@@ -78,9 +78,6 @@ export function TabBar({
             key={tab.screen}
             type="button"
             className={`tab-btn${active ? ' tab-btn-active' : ''}`}
-            // The glyph is decoration, so without this the accessible name
-            // comes out as "◎Drills" and no longer matches the label anyone
-            // (or any spec) would look for.
             aria-label={tab.label}
             // The name stays "Casino" (specs and voice control find it by
             // that); the running session is its description instead.
@@ -88,7 +85,7 @@ export function TabBar({
             aria-current={active ? 'page' : undefined}
             onClick={() => onNavigate(you ? lastYouView() : tab.screen)}
           >
-            <span className="tab-glyph" aria-hidden="true">{tab.glyph}</span>
+            <span className="tab-glyph" aria-hidden="true"><TabIcon name={tab.icon} /></span>
             {tab.screen === 'casino' && casinoLive && (
               <>
                 <span className="tab-live-dot" data-testid="casino-tab-live" aria-hidden="true" />

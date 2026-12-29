@@ -14,18 +14,18 @@ const current = (page: Page) => tabBar(page).locator('[aria-current="page"]');
 test('You opens on Progress with the achievements, and switches to Stats', async ({ page }) => {
   await page.goto('/?e2e=1');
   // Six tabs, Stats renamed: no seventh.
-  await expect(tabBar(page).getByRole('button')).toHaveText(['◆Home', '♠Play', '◎Drills', '▦Charts', '★You', '♣Casino']);
+  await expect(tabBar(page).getByRole('button')).toHaveText(['Home', 'Play', 'Drills', 'Charts', 'You', 'Casino']);
   await you(page).click();
   await expect(page.getByTestId('progress-screen')).toBeVisible();
   await expect(page.getByTestId('achievements-count')).toHaveText(/^\d+\/\d+$/);
-  await expect(current(page)).toHaveText('★You');
+  await expect(current(page)).toHaveText('You');
   await expect(page.getByTestId('you-seg-progress')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('you-seg-stats')).toHaveAttribute('aria-selected', 'false');
 
   await page.getByTestId('you-seg-stats').click();
   await expect(page.locator('.stats-screen')).toBeVisible();
   await expect(page.getByTestId('progress-screen')).toHaveCount(0);
-  await expect(current(page)).toHaveText('★You');
+  await expect(current(page)).toHaveText('You');
   // Every Stats tab is still there; the third is "Over time" beside the switch's Progress.
   await expect(page.locator('.stats-tabs [role="tab"]')).toHaveText(['Play', 'Drills', 'Over time']);
 
@@ -57,13 +57,13 @@ test("Home's ways in still land where they did, with You lit", async ({ page }) 
   await page.goto('/?e2e=1');
   await page.getByTestId('streak-card').click();
   await expect(page.getByTestId('progress-screen')).toBeVisible();
-  await expect(current(page)).toHaveText('★You');
+  await expect(current(page)).toHaveText('You');
 
   await tabBar(page).getByRole('button', { name: 'Home', exact: true }).click();
   await page.locator('.home-stats-link').click();
   await expect(page.locator('.stats-screen')).toBeVisible();
   await expect(page.getByTestId('you-seg-stats')).toHaveAttribute('aria-selected', 'true');
-  await expect(current(page)).toHaveText('★You');
+  await expect(current(page)).toHaveText('You');
 
   // A visit to Charts from Stats still offers the way back to Stats.
   await tabBar(page).getByRole('button', { name: 'Charts', exact: true }).click();

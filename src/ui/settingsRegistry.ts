@@ -141,6 +141,7 @@ export const NOT_SETTINGS: readonly string[] = [
   'profile.id',
   'settings.version',
   'settings.lastDrive',
+  'settings.driveChoice',
   'settings.betSpreadOn',
   'settings.spread',
   'settings.bankrollStart',

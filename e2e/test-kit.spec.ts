@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { readStoredDiagnostics } from './helpers';
+import { readStoredDiagnostics, openTestKitFromHome } from './helpers';
 
 test('the test kit opens from Home and walks into the first desk step', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await expect(page.getByTestId('testkit-screen')).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/testkit-menu.png' });
 
@@ -21,7 +21,7 @@ test('the test kit opens from Home and walks into the first desk step', async ({
 test('the speaker check runs six blind plays and reports each path separately', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Speaker check/ }).click();
   const kit = page.getByTestId('testkit-screen');
 
@@ -40,7 +40,7 @@ test('the Bluetooth phone-mic kit is listed and walks inputs, probe and finger t
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.locator('.testkit-unanswered > summary').click();
   await expect(page.getByTestId('testkit-open-questions').locator('li')).toHaveCount(5);
   await expect(page.getByTestId('testkit-open-questions')).toContainText('Phone mic with Bluetooth on.');
@@ -78,7 +78,7 @@ test('the Bluetooth phone-mic kit is listed and walks inputs, probe and finger t
 test('Words at speed opens on the Bluetooth question, then the word step', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Words at speed/ }).click();
   const kit = page.getByTestId('testkit-screen');
   await kit.getByRole('button', { name: 'Bluetooth off' }).click();
@@ -113,7 +113,7 @@ test('the phone-mic wheel step registers the wheel and holds focus, opened strai
   });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Bluetooth: phone mic\?/ }).click();
   const kit = page.getByTestId('testkit-screen');
   for (let i = 0; i < 10 && !(await page.locator('[data-step="phone-wheel"]').isVisible()); i++) {
@@ -148,7 +148,7 @@ test('the phone-mic wheel step registers the wheel and holds focus, opened strai
 test('kit-start carries the build, install mode and recognition engine', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Speaker check/ }).click();
   await expect
     .poll(async () => {

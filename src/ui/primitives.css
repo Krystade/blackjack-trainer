@@ -192,9 +192,9 @@
   color: var(--accent);
 }
 
-.tab-glyph {
-  font-size: var(--fs-md);
-  line-height: 1;
+.tab-glyph .ui-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .tab-label {

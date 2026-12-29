@@ -18,6 +18,7 @@ import { filterHub } from '../hubSearch';
 import { AdvancedGroup, CarGroup, LookGroup, ShotClockControl, SoundGroup, type AppGroupProps } from './Settings';
 import { ProfileGroup } from './ProfileGroups';
 import { CountWeighting } from './drills/CountWeighting';
+import { buildLabel, formatBuiltAt, runningBuildId, runningBuiltAt } from '../../updateCheck';
 import { HubCard } from '../components/HubCard';
 import { Term } from '../glossary';
 import './settingsHub.css';
@@ -188,6 +189,11 @@ export function SettingsHub({ settings, onNavigate, onSettingsChange, backTo }: 
               ))}
             </HubList>
           ))}
+          {/* Owner 2026-12-28: the build line, from the foot of Home. */}
+          <p className="home-build" data-build={runningBuildId() ?? ''} data-built-at={runningBuiltAt() ?? ''}>
+            build {buildLabel()}
+            {formatBuiltAt() && <span className="home-build-at">{formatBuiltAt()}</span>}
+          </p>
         </div>
       )}
     </div>

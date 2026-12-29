@@ -109,12 +109,11 @@ test('the Mastery step sweeps the whole chart even after a Custom session', asyn
 });
 
 /* W13: Next step's Start is the single gold primary on Home. */
-test('Start is the one primary button; Play a shoe steps back, and goes when it is the step', async ({ page }) => {
+test('Start is the one primary button, up to the shoe step', async ({ page }) => {
   await page.goto('/?e2e=1');
   const start = page.getByRole('region', { name: 'Next step' }).getByRole('button', { name: 'Start' });
   await expect(start).toHaveClass(/u-btn-primary/);
   await expect(page.locator('.home-screen .u-btn-primary')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Play a shoe', exact: true })).toBeVisible();
 
   const runs = Array.from({ length: 5 }, () => ({ date: '', cards: 52, intervalMs: 550, correct: true }));
   const perIndex = Object.fromEntries(
@@ -140,5 +139,5 @@ test('Start is the one primary button; Play a shoe steps back, and goes when it 
   await page.reload();
   await expect(page.getByRole('region', { name: 'Next step' })).toHaveAttribute('data-step', 'play');
   await expect(page.getByRole('region', { name: 'Next step' })).toHaveAttribute('data-card', 'rung');
-  await expect(page.locator('.home-play-btn')).toHaveCount(0);
+  await expect(page.locator('.home-screen .u-btn-primary')).toHaveCount(1);
 });

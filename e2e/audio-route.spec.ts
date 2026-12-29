@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openSettingsScreen, readStoredDiagnostics, withSettings, openTestKit } from './helpers';
+import { openSettingsScreen, readStoredDiagnostics, withSettings, openTestKit, openTestKitFromHome } from './helpers';
 
 /**
  * Wave U: the Audio route setting, its one-tap test, the plan a voice drill
@@ -267,7 +267,7 @@ test('When the answer window closes, the prompt says to tap (review L6)', async 
 
   // A Route kit step, the same.
   await page.locator('.tab-bar').getByRole('button', { name: 'Home', exact: true }).click();
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Route: car Bluetooth/ }).click();
   const kit = page.getByTestId('testkit-screen');
   await kit.getByRole('button', { name: 'Start', exact: true }).click();
@@ -394,7 +394,7 @@ test('Stop during a Route kit trial closes the mic, and the abandoned step neith
   await withFakePhone(page, CAR);
   await slowEngine(page, 2500);
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Route: car Bluetooth/ }).click();
   const kit = page.getByTestId('testkit-screen');
   await kit.getByRole('button', { name: 'Start', exact: true }).click();
@@ -422,7 +422,7 @@ test('A step answered before its line plays takes its trial with it (review M3)'
   await page.setViewportSize(PHONE);
   await withFakePhone(page, CAR);
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Route: car Bluetooth/ }).click();
   const kit = page.getByTestId('testkit-screen');
   await kit.getByRole('button', { name: 'Start', exact: true }).click();
@@ -474,7 +474,7 @@ test('The car Route kit runs every step by voice and logs one summary line', asy
   await page.setViewportSize(PHONE);
   await withFakePhone(page, CAR);
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: /Route: car Bluetooth/ }).click();
   const kit = page.getByTestId('testkit-screen');
 

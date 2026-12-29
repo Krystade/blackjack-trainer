@@ -14,7 +14,6 @@ import {
   signatureDelta,
   statsSignature,
   weekStart,
-  weekView,
   weeksWithAtLeast,
   type DayRecord,
   type ProgressState,
@@ -284,31 +283,6 @@ describe('streak and freezes', () => {
 });
 
 describe('week and heatmap', () => {
-  it('shows met, frozen, missed, today and future dots for the current week', () => {
-    const today = '2026-10-22'; // Thursday
-    const days = met('2026-10-19', '2026-10-20');
-    const w = weekView(days, today, new Set(['2026-10-21']));
-    expect(w.dots.map((d) => d.state)).toEqual(['met', 'met', 'frozen', 'today', 'future', 'future', 'future']);
-    expect(w.met).toBe(2);
-    expect(weekView(days, '2026-10-24', new Set()).dots[3].state).toBe('missed');
-  });
-
-  it('today keeps its mark once it is met or frozen (owner 2026-11-30)', () => {
-    const today = '2026-10-22';
-    const met22 = weekView(met('2026-10-20', '2026-10-21', '2026-10-22'), today, new Set());
-    expect(met22.dots[3]).toEqual({ key: today, state: 'met', isToday: true });
-    expect(met22.dots.filter((d) => d.isToday)).toHaveLength(1);
-    const frozen22 = weekView(met('2026-10-20'), today, new Set([today]));
-    expect(frozen22.dots[3].isToday).toBe(true);
-    expect(weekView({}, today, new Set()).dots[3]).toEqual({ key: today, state: 'today', isToday: true });
-  });
-
-  it('days before anything was recorded are not misses', () => {
-    const w = weekView({ '2026-10-21': { answers: 3, activeMs: 0 } }, '2026-10-22', new Set());
-    expect(w.dots.map((d) => d.state)).toEqual(['before', 'before', 'missed', 'today', 'future', 'future', 'future']);
-    expect(weekView({}, '2026-10-22', new Set()).dots[0].state).toBe('before');
-  });
-
   it('counts weeks with at least n met days', () => {
     expect(weeksWithAtLeast(met(...run('2026-10-25', 7)), 7)).toBe(1);
     expect(weeksWithAtLeast(met(...run('2026-10-24', 7)), 7)).toBe(0); // straddles two weeks

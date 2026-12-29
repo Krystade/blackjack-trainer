@@ -96,18 +96,16 @@ test('meeting the goal mid-session shows the banner and lights the card', async 
   await shot(page, 'home-goal-met');
 });
 
-// Owner 2026-11-30: today stays marked in the week once its goal is met.
-test('today keeps its ring in the week after the goal is met', async ({ page }) => {
+// Owner 2026-12-28: one line on Home; the days and the freezes are on Progress.
+test('the streak is one line on Home, and Progress marks today', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.clock.setFixedTime(at(20)); // Wednesday 2026-10-21
   await withProgress(page, { days: metDays(3, 0) });
   await page.goto('/?e2e=1');
-  const today = page.locator('[data-testid="streak-week"] [aria-current="date"]');
-  await expect(today).toHaveCount(1);
-  await expect(today).toHaveAttribute('title', day(0));
-  await expect(today).toHaveAttribute('data-state', 'met');
-  await expect(today).toHaveClass(/is-current-day/);
+  const box = (await page.getByTestId('streak-card').boundingBox())!;
+  expect(box.height, 'the streak card is more than one line').toBeLessThanOrEqual(60);
   await page.getByTestId('streak-card').click();
-  await expect(page.locator(".heatmap .heat-cell.is-today")).toHaveCount(1);
+  await expect(page.locator('.heatmap .heat-cell.is-today')).toHaveCount(1);
 });
 
 test('a missed day with a freeze: streak safe, and the note says so', async ({ page }) => {
@@ -116,7 +114,6 @@ test('a missed day with a freeze: streak safe, and the note says so', async ({ p
   await page.goto('/?e2e=1');
   await expect(page.getByTestId('streak-count')).toHaveText('7');
   await expect(page.getByTestId('streak-freeze-used')).toHaveText('Freeze used – streak safe');
-  await expect(page.getByTestId('streak-freezes')).toContainText('0');
   await shot(page, 'home-freeze-used');
 });
 
@@ -449,7 +446,7 @@ for (const theme of ['midnight-felt', 'bone-ink', 'amoled-night', 'slate-copper'
     await withProgress(page, { answersTotal: 40 });
     await page.goto('/?e2e=1');
     await expect(page.getByTestId('streak-card')).toBeVisible();
-    for (const sel of ['.streak-dot.is-future', '.tab-btn-active .tab-label', '.tab-btn-active .tab-glyph']) {
+    for (const sel of ['.streak-unit', '.streak-today-text', '.tab-btn-active .tab-label', '.tab-btn-active .tab-glyph']) {
       const { worst, n } = await worstAA(page, sel);
       expect(n, `vacuity guard: ${sel} matched nothing`).toBeGreaterThan(0);
       expect(worst, `${theme} ${sel} ${worst.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);

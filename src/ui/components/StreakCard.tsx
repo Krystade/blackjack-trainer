@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { loadReminder, lostStreakKey } from '../../platform/reminder';
 import { ReminderOffer } from './ReminderControl';
 import { loadProgress, streakNow, habitNow, checkAchievementsNow } from '../../habits/progressStore';
-import { addDays, effectiveToday, goalFraction, goalFor, weekView } from '../../habits/progress';
+import { addDays, effectiveToday, goalFraction, goalFor } from '../../habits/progress';
 import type { Settings } from '../../store/types';
 import './streakCard.css';
 
 /** After this local hour an unmet goal on a live streak is "at risk". */
 export const AT_RISK_HOUR = 18;
-
-const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** Largest arc drawn for an unmet goal (see GoalRing). */
 export const RING_UNMET_MAX = 0.9;
@@ -41,15 +39,16 @@ export function GoalRing({ fraction, size = 52, label }: { fraction: number; siz
 
 export function FlameIcon({ lit }: { lit: boolean }) {
   return (
-    <svg className={`streak-flame${lit ? ' is-lit' : ''}`} viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+    <svg className={`streak-flame${lit ? ' is-lit' : ''}`} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
     </svg>
   );
 }
 
 /**
- * Wave N: Home's streak card -- flame and streak, today's ring, freezes held,
- * this week's dots. Tapping it opens Progress.
+ * Wave N: Home's streak line -- flame, streak, today's count and ring. Owner
+ * 2026-12-28: one line; freezes and the days themselves are on Progress, which
+ * tapping it opens.
  */
 export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: () => void }) {
   // Achievements that move without an answer (a casino session logged) are
@@ -63,7 +62,6 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
   const goal = goalFor(settings.habits?.goal);
   const day = progress.days[today];
   const fraction = goalFraction(day, goal);
-  const week = weekView(progress.days, today, streak.frozen);
   const mins = Math.floor((day?.activeMs ?? 0) / 60_000);
   const answers = day?.answers ?? 0;
   const freezeUsed = streak.frozen.has(addDays(today, -1));
@@ -83,33 +81,16 @@ export function StreakCard({ settings, onOpen }: { settings: Settings; onOpen: (
           <span className="streak-unit">{streak.current === 1 ? 'day' : 'days'}</span>
         </span>
         <span className="streak-today">
-          <GoalRing fraction={fraction} label={`Today ${Math.round(fraction * 100)}% of goal`} />
           <span className="streak-today-text" data-testid="streak-today">
             {streak.todayMet ? (
               <strong>Goal met</strong>
             ) : (
               <>
-                {mins}/{goal.minutes} min
-                <br />
-                {answers}/{goal.answers} answers
+                {mins}/{goal.minutes} min · {answers}/{goal.answers} answers
               </>
             )}
           </span>
-        </span>
-      </span>
-      <span className="streak-foot">
-        <span className="streak-week" aria-label={`${week.met} of ${week.target} days this week`} data-testid="streak-week">
-          {week.dots.map((d, i) => (
-            <span key={d.key} className={`streak-dot is-${d.state}${d.isToday ? ' is-current-day' : ''}`} title={d.key} data-state={d.state} data-today={d.isToday ? 'true' : undefined} aria-current={d.isToday ? 'date' : undefined}>
-              <span className="streak-dot-day" aria-hidden="true">{d.state === 'frozen' ? '❄' : DOW[i]}</span>
-            </span>
-          ))}
-          <span className="streak-week-text">
-            {week.met}/{week.target}
-          </span>
-        </span>
-        <span className="streak-freezes" data-testid="streak-freezes" aria-label={`${streak.freezes} streak freezes held`}>
-          {'❄'} {streak.freezes}
+          <GoalRing fraction={fraction} size={28} label={`Today ${Math.round(fraction * 100)}% of goal`} />
         </span>
       </span>
       {fresh && <span className="streak-note">Daily goal: {goal.minutes} minutes or {goal.answers} answers, any drill, Play or Drive.</span>}

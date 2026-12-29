@@ -533,6 +533,12 @@ export async function openTestKit(page: Page): Promise<void> {
   await page.getByTestId('settings-testkit-open').click();
 }
 
+/** The Test kit from Home: Settings > Advanced (owner 2026-12-28: Home's own link is gone). */
+export async function openTestKitFromHome(page: Page): Promise<void> {
+  await openSettingsScreen(page);
+  await openTestKit(page);
+}
+
 /**
  * Wave A (s04/s05): an empty keypad no longer submits 0 -- OK stays disabled
  * until a digit is typed, so a stray or bounced tap cannot grade a phantom 0.

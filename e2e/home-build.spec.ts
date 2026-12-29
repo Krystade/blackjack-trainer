@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openSettingsScreen } from './helpers';
 
 /**
- * The build stamp on Home.
+ * The build stamp, at the foot of Settings (on Home until 2026-12-28).
  *
  * The app runs installed on an iPhone home screen, where iOS can serve a
  * cached document and keep it on an old bundle indefinitely. updateCheck.ts
@@ -9,8 +10,9 @@ import { test, expect } from '@playwright/test';
  * screen, and a deploy either changes it or the update never landed.
  */
 
-test('Home shows the build it is actually running', async ({ page }) => {
+test('Settings shows the build it is actually running', async ({ page }) => {
   await page.goto('/?e2e=1');
+  await openSettingsScreen(page);
 
   const build = page.locator('.home-build');
   await expect(build).toBeVisible();
@@ -28,6 +30,7 @@ test('Home shows the build it is actually running', async ({ page }) => {
  */
 test('the shown build matches the one served beside the app', async ({ page }) => {
   await page.goto('/?e2e=1');
+  await openSettingsScreen(page);
   const shown = await page.locator('.home-build').getAttribute('data-build');
 
   const served = await page.evaluate(async () => {
@@ -39,8 +42,9 @@ test('the shown build matches the one served beside the app', async ({ page }) =
   expect(shown).toBe(served);
 });
 
-test('Home shows when the build was made, not only which one it is', async ({ page }) => {
+test('Settings shows when the build was made, not only which one it is', async ({ page }) => {
   await page.goto('/?e2e=1');
+  await openSettingsScreen(page);
 
   const build = page.locator('.home-build');
   const iso = await build.getAttribute('data-built-at');
@@ -62,14 +66,4 @@ test('the served version document carries the build date too', async ({ page }) 
   });
   expect(served.builtAt).toBeTruthy();
   expect(Number.isNaN(Date.parse(served.builtAt!))).toBe(false);
-});
-
-test('it stays out of the way of the primary action', async ({ page }) => {
-  await page.goto('/?e2e=1');
-
-  const play = await page.getByRole('button', { name: 'Play a shoe', exact: true }).boundingBox();
-  const build = await page.locator('.home-build').boundingBox();
-
-  // Below the play button, never competing with it.
-  expect(build!.y).toBeGreaterThan(play!.y + play!.height);
 });

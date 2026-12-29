@@ -448,38 +448,6 @@ export function computeStreak(days: Record<string, DayRecord>, today: string): S
 
 /* -------------------------------------------------------------- week ---- */
 
-/** `before` is a day before anything was ever recorded: not a miss. */
-export type DotState = 'met' | 'frozen' | 'missed' | 'today' | 'future' | 'before';
-
-export interface WeekView {
-  /** `isToday` marks today whatever its state, so a met or frozen today still reads as today. */
-  dots: { key: string; state: DotState; isToday: boolean }[];
-  met: number;
-  target: number;
-}
-
-export function weekView(days: Record<string, DayRecord>, today: string, frozen: Set<string>): WeekView {
-  const start = weekStart(today);
-  const recorded = Object.keys(days).sort();
-  const first = recorded.length > 0 ? recorded[0] : today;
-  const dots: WeekView['dots'] = [];
-  let met = 0;
-  for (let i = 0; i < 7; i++) {
-    const key = addDays(start, i);
-    let state: DotState;
-    if (days[key]?.met) {
-      state = 'met';
-      met += 1;
-    } else if (frozen.has(key)) state = 'frozen';
-    else if (key === today) state = 'today';
-    else if (key > today) state = 'future';
-    else if (key < first) state = 'before';
-    else state = 'missed';
-    dots.push({ key, state, isToday: key === today });
-  }
-  return { dots, met, target: WEEK_TARGET };
-}
-
 /** Weeks (Monday-first) in which `n` or more days were met, over the whole record. */
 export function weeksWithAtLeast(days: Record<string, DayRecord>, n: number): number {
   const perWeek = new Map<string, number>();

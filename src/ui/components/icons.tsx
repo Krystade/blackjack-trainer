@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import './icons.css';
 
 /**
@@ -57,6 +58,65 @@ export function GearIcon() {
   return (
     <svg {...common} data-icon="gear">
       <path d={GEAR} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
+
+/**
+ * Owner 2026-12-28: the tab bar's icons, one set -- the same 24-box, the same
+ * 1.75 stroke and round ends. They replaced six text glyphs that came from
+ * different fonts at different weights.
+ */
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export type TabIconName = 'home' | 'play' | 'drills' | 'charts' | 'you' | 'casino';
+
+const TAB_ICONS: Record<TabIconName, ReactNode> = {
+  home: <path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
+  // Two cards, a spade on the front one.
+  play: (
+    <>
+      <path d="M6.2 17.6 4.1 7.4a1.8 1.8 0 0 1 1.4-2.1l6.9-1.4" />
+      <rect x="8.5" y="6.5" width="11.5" height="14" rx="2" />
+      <path
+        d="M14.25 10c1.5 1.6 2.6 2.4 2.6 3.7a1.35 1.35 0 0 1-2.2 1.05l.4 1.75h-1.6l.4-1.75a1.35 1.35 0 0 1-2.2-1.05c0-1.3 1.1-2.1 2.6-3.7z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  drills: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.6" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  charts: (
+    <>
+      <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2.5" />
+      <path d="M3.75 9.25h16.5M9.25 3.75v16.5M9.25 14.75h11M14.75 9.25v11" />
+    </>
+  ),
+  you: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20c.6-3.9 3.6-5.8 7.5-5.8s6.9 1.9 7.5 5.8" />
+    </>
+  ),
+  // A die, showing five.
+  casino: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth={2.6} />
+    </>
+  ),
+};
+
+export function TabIcon({ name }: { name: TabIconName }) {
+  return (
+    <svg {...common} {...line} data-icon={`tab-${name}`}>
+      {TAB_ICONS[name]}
     </svg>
   );
 }

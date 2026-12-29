@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readStoredDiagnostics } from './helpers';
+import { readStoredDiagnostics, openTestKitFromHome } from './helpers';
 
 /**
  * Do the instruments the next car run depends on actually fire?
@@ -103,7 +103,7 @@ async function intoKit(page: Page, kit: RegExp): Promise<void> {
   await withFakeEngine(page);
   await page.setViewportSize(PHONE);
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await page.getByRole('button', { name: kit }).click();
 }
 

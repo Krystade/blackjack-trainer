@@ -5,7 +5,6 @@ import type { Screen } from '../App';
 import type { Profile, Settings } from '../../store/types';
 import { loadStats, saveSettings } from '../../store/persist';
 import { readiness, weakestCategories } from './readiness';
-import { buildLabel, formatBuiltAt, runningBuildId, runningBuiltAt } from '../../updateCheck';
 import { CATEGORY_LABELS } from './categoryLabels';
 import { pctOfPercent } from './statsFormat';
 import type { NextStep, StartTarget } from './nextStep';
@@ -32,7 +31,16 @@ import { withAudioEnabled } from '../audioGate';
 import { useDayTick } from '../useDayTick';
 import { StreakCard } from '../components/StreakCard';
 import { DueRow } from '../components/DueRow';
+import { DriveRow, type DriveChoice } from '../components/DriveRow';
 import { GuidedCard } from './guided/GuidedCard';
+import { launchGuided } from './guided/launchGuided';
+import { startGuided } from './guided/guidedStart';
+import { loadGuided } from '../../guided/store';
+import { isResumable, resume } from '../../guided/session';
+import { GUIDED_INTRO, driveIntroLine } from '../../guided/lines';
+import type { GuidedPreset } from '../../guided/plan';
+import { habitClock } from '../../habits/clock';
+import { localDayKey } from '../../store/practiceDays';
 import { saveRust } from '../../drills/rust';
 
 interface HomeProps {
@@ -74,7 +82,6 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
   // #28 / B2: the seven-rung ladder, and the one step it recommends.
   // D3: the one context builder, shared with the guided card and Drills.
   const ladder = buildHomeLadder(stats, activeProfile, Date.now());
-  const step = ladder.step;
   // 3B: Home is the one writer of the re-test store, saving what it shows.
   const rustJson = ladder.rust ? JSON.stringify(ladder.rust) : '';
   useEffect(() => {
@@ -149,6 +156,24 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
     onNavigate('drills');
   };
 
+  // Owner 2026-12-28: one Drive control, for the last drill or a guided session.
+  const [guidedStore] = useState(() => loadGuided());
+  const [preset, setPreset] = useState<GuidedPreset>(() => guidedStore.history[0]?.preset ?? 15);
+  const nowMs = habitClock();
+  // Only an unfinished DRIVE session resumes from here; a tapped one resumes from its card.
+  const guidedActive =
+    guidedStore.active?.drive && isResumable(guidedStore.active, localDayKey(new Date(nowMs)), nowMs) ? guidedStore.active : null;
+  const driveChoice: DriveChoice = drive && settings.driveChoice !== 'guided' ? 'drill' : 'guided';
+  const chooseDrive = (c: DriveChoice) => {
+    const next = { ...settings, driveChoice: c };
+    saveSettings(next);
+    onSettingsChange(next);
+  };
+  const startGuidedDrive = () => {
+    const session = guidedActive ? resume(guidedActive) : startGuided(preset, true, loadStats(), activeProfile, Date.now());
+    launchGuided(session, guidedActive ? GUIDED_INTRO : driveIntroLine(preset), { settings, onSettingsChange, onNavigate });
+  };
+
   /** 1C: one Home block. Order and presence: homeLayout. */
   const renderBlock = (block: HomeBlock): ReactNode => {
     switch (block) {
@@ -174,9 +199,19 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
           />
         );
       }
+      case 'drive':
+        return (
+          <DriveRow
+            drill={drive?.label ?? null}
+            guided={guidedActive ? 'Resume guided' : `Guided ${preset} min`}
+            choice={driveChoice}
+            onChoose={chooseDrive}
+            onDrive={driveChoice === 'drill' ? startDrive : startGuidedDrive}
+          />
+        );
       case 'guided':
         return (
-          <GuidedCard settings={settings} activeProfile={activeProfile} onSettingsChange={onSettingsChange} onNavigate={onNavigate} ladder={ladder} />
+          <GuidedCard settings={settings} activeProfile={activeProfile} onSettingsChange={onSettingsChange} onNavigate={onNavigate} ladder={ladder} preset={preset} onPreset={setPreset} />
         );
       case 'ladder':
         return (
@@ -184,7 +219,6 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
             ladder={ladder}
             onStart={openStep}
             onPreTrip={() => onNavigate('pretrip')}
-            drive={drive ? { label: drive.label, onDrive: startDrive } : undefined}
           />
         );
       case 'suggest':
@@ -247,38 +281,12 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
             </button>
           </section>
         );
-      case 'play':
-        return (
-          <div className="home-actions">
-            {/* W13: secondary to Next step, and gone when Next step is the shoe
-                itself -- two buttons for the same thing compete. */}
-            {step.kind !== 'play' && (
-              <button type="button" className="u-btn home-play-btn" onClick={() => onNavigate('table')}>
-                Play a shoe
-              </button>
-            )}
-          </div>
-        );
       case 'statsLink':
         // 1C: readiness waits for data; its way into Stats does not.
         return (
           <button type="button" className="home-stats-link" onClick={() => onNavigate('stats')}>
             All stats
           </button>
-        );
-      case 'build':
-        return (
-          <>
-            <p className="home-build" data-build={runningBuildId() ?? ''} data-built-at={runningBuiltAt() ?? ''}>
-              build {buildLabel()}
-              {formatBuiltAt() && <span className="home-build-at">{formatBuiltAt()}</span>}
-            </p>
-            {/* Diagnostics, not play: a small link under the build line rather
-                than a second full-width button beside "Play a shoe". */}
-            <button type="button" className="home-testkit-link" data-testid="testkit-open" onClick={() => onNavigate('testkit')}>
-              Test kit
-            </button>
-          </>
         );
     }
   };

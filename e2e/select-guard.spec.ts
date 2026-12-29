@@ -52,6 +52,7 @@ test('game text cannot be selected by a press and drag; fields, editable text an
   await expect(title).toBeVisible();
   expect(await sel(title)).toMatchObject(NONE);
   expect(await dragSelect(page, title)).toBe('');
+  await openSettingsScreen(page);
   expect(await sel(page.locator('.home-build'))).toMatchObject(TEXT);
 
   // The Play table: cards, the message strip and a button.

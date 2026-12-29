@@ -8,10 +8,12 @@ import { withSettings } from './helpers';
 const speechLog = (page: Page) =>
   page.evaluate(() => (window as unknown as { __speechLog?: string[] }).__speechLog ?? []);
 
-test('no Drive button without an eyes-free or voice drill behind it', async ({ page }) => {
+test('with no eyes-free or voice drill yet, Drive is the guided session and there is nothing to switch', async ({ page }) => {
   await page.goto('/?e2e=1');
   await expect(page.locator('.next-step-btn')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Drive:/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Drive/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Drive: Guided session' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'What to drive' })).toHaveCount(0);
 });
 
 test('running a drill eyes-free puts it on Home as Drive', async ({ page }) => {
@@ -34,11 +36,8 @@ test('Drive opens the drill eyes-free and speaks from the tap itself', async ({ 
   // Secondary, not a second gold primary: Start stays the only one.
   await expect(page.locator('.u-btn-primary')).toHaveCount(1);
   await expect(drive).not.toHaveClass(/u-btn-primary/);
-  // Directly under Start.
-  const start = await page.locator('.next-step-btn').boundingBox();
-  const box = await drive.boundingBox();
-  expect(box!.y).toBeGreaterThan(start!.y + start!.height - 1);
-  expect(box!.y - (start!.y + start!.height)).toBeLessThan(40);
+  // Owner 2026-12-28: the only Drive on Home.
+  await expect(page.getByRole('button', { name: /^Drive/ })).toHaveCount(1);
 
   // The first line is spoken INSIDE the click handler -- the gesture that
   // unlocks audio -- not on a later render or timer.
@@ -106,3 +105,25 @@ for (const [picker, label, heading, firstLine] of [
     await expect.poll(async () => (await speechLog(page)).some((l) => firstLine.test(l))).toBe(true);
   });
 }
+
+/** Owner 2026-12-28: one Drive control, switched between the last drill and a guided session. */
+test('the switch to Guided is remembered, keeps the drill, and drives the length chosen on the card', async ({ page }) => {
+  await withSettings(page, { audio: { enabled: true }, lastDrive: { mode: 'flash', voice: false } });
+  await page.goto('/?e2e=1');
+  const what = page.getByRole('radiogroup', { name: 'What to drive' });
+  await expect(what.getByRole('radio', { name: 'Flashcards' })).toBeChecked();
+  await page.locator('.guided-card').getByRole('radio', { name: /^5/ }).click();
+  await what.getByRole('radio', { name: 'Guided 5 min' }).click();
+  await page.evaluate(() => window.localStorage.setItem('e2e.noReseed', '1'));
+  await page.reload();
+  await expect(what.getByRole('radio', { name: /^Guided/ })).toBeChecked();
+  await expect(what.getByRole('radio', { name: 'Flashcards' })).toBeVisible();
+  await page.locator('.guided-card').getByRole('radio', { name: /^5/ }).click();
+  const said = await page.getByRole('button', { name: 'Drive: Guided session' }).evaluate((el) => {
+    const w = window as unknown as { __speechLog?: string[] };
+    const before = (w.__speechLog ?? []).length;
+    (el as HTMLButtonElement).click();
+    return (w.__speechLog ?? []).slice(before);
+  });
+  expect(said[0]).toMatch(/^Guided session\. Five minutes\./);
+});

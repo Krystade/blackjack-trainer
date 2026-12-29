@@ -7,6 +7,7 @@ import {
   withProfile,
   withSettings,
   shownHandRightPlay,
+  openTestKitFromHome,
 } from './helpers';
 
 /**
@@ -489,7 +490,7 @@ test('Test kit menu: the kit buttons come first, "Still unanswered" is a collaps
 }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/?e2e=1');
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await expect(page.getByTestId('testkit-screen')).toBeVisible();
 
   await expectInViewport(page, '.testkit-kit >> nth=0', 'the first kit button');
@@ -528,7 +529,7 @@ test('Table End takes two taps, reverts after 3s, and always shows the session r
   await expectInViewport(page, '.report-done-btn', 'the report button');
 });
 
-test('Home: top-aligned, the profile name on one line, Test kit is a small link under the build line', async ({ page }) => {
+test('Home: top-aligned, the profile name on one line, nothing under the figures', async ({ page }) => {
   await withProfile(page, { name: 'Default (6D H17 DAS, 3:2 payout, late surrender)' });
   await page.setViewportSize(PHONE);
   await page.goto('/?e2e=1');
@@ -545,18 +546,13 @@ test('Home: top-aligned, the profile name on one line, Test kit is a small link 
   const nameBox = (await name.boundingBox())!;
   expect(nameBox.height, 'the profile name wraps').toBeLessThan(30);
 
-  // B2: the ladder sits first and Start is the fold's job (ladder.spec);
-  // Play a shoe and Test kit are a scroll below it.
+  // Start is the fold's job. Owner 2026-12-28: no Play a shoe, build line or
+  // Test kit under it; those are the Play tab's and Settings'.
   await expectInViewport(page, '.next-step-btn', 'Start');
-  await page.getByTestId('testkit-open').scrollIntoViewIfNeeded();
-  await expectInViewport(page, '.home-play-btn', 'Play a shoe');
-  await expectInViewport(page, '[data-testid="testkit-open"]', 'the Test kit link');
-  const link = (await page.getByTestId('testkit-open').boundingBox())!;
-  const build = (await page.locator('.home-build').boundingBox())!;
-  expect(link.y, 'Test kit is not under the build line').toBeGreaterThanOrEqual(build.y + build.height - 1);
-  expect(link.width, 'Test kit is still a full-width button').toBeLessThan(200);
+  await expect(page.locator('.home-screen').getByRole('button', { name: 'Play a shoe', exact: true })).toHaveCount(0);
+  await expect(page.locator('.home-screen .home-build')).toHaveCount(0);
   await page.screenshot({ path: 'e2e/screenshots/home-375.png' });
-  await page.getByTestId('testkit-open').click();
+  await openTestKitFromHome(page);
   await expect(page.getByTestId('testkit-screen')).toBeVisible();
 });
 

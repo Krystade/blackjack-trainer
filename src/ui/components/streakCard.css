@@ -4,7 +4,9 @@
   flex-direction: column;
   gap: var(--space-2, 0.5rem);
   width: 100%;
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  min-height: 44px;
+  justify-content: center;
+  padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg, 0.75rem);
   background: var(--surface);
@@ -24,11 +26,11 @@
 .streak-flame.is-lit { fill: var(--accent); }
 
 .streak-count { display: flex; align-items: baseline; gap: 0.25rem; flex: 1; min-width: 0; }
-.streak-num { font-size: var(--fs-3xl); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.streak-num { font-size: var(--fs-lg); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .streak-unit { color: var(--ink-soft); font-size: var(--fs-sm); }
 
 .streak-today { display: flex; align-items: center; gap: var(--space-2, 0.5rem); flex: none; }
-.streak-today-text { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.streak-today-text { font-size: var(--fs-xs); color: var(--ink-soft); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .streak-today-text strong { color: var(--good); font-size: var(--fs-sm); }
 
 .streak-ring { flex: none; }
@@ -36,44 +38,9 @@
 .streak-ring-fill { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
 .streak-ring-fill.is-met { stroke: var(--good); }
 
-.streak-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2, 0.5rem); }
-.streak-week { display: flex; align-items: center; gap: 4px; }
-.streak-dot {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  font-size: var(--fs-2xs);
-  color: var(--ink-faint);
-}
-.streak-dot.is-met { background: var(--good); border-color: var(--good); color: var(--bg); }
-.streak-dot.is-frozen { border: 1.5px solid var(--accent); background: var(--accent-wash); color: var(--accent); }
-.streak-dot.is-today { border: 2px solid var(--ink); color: var(--ink); font-weight: 700; }
-/* Owner 2026-11-30: today keeps a gold ring once it is met or frozen too, a gap
-   of the card's colour between the dot and the ring so a met (filled) today still
-   reads as a ring, not a bigger dot. */
-.streak-dot.is-current-day { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); margin-inline: 3px; color: var(--ink); font-weight: 800; }
-.streak-dot.is-current-day.is-met { color: var(--bg); }
-.streak-dot.is-missed { border-style: dashed; }
-/* D16: a day not yet reached recedes by its BORDER, not by fading the whole
-   dot -- at 0.5 opacity its 9.6px letter fell to 2.1-2.5:1. The letter keeps
-   --ink-faint at full strength (AA in every theme). */
-.streak-dot.is-future,
-.streak-dot.is-before { border-style: dotted; border-color: color-mix(in srgb, var(--line) 60%, transparent); }
-.streak-week-text { margin-left: 4px; font-size: var(--fs-xs); color: var(--ink-soft); }
-.streak-freezes { font-size: var(--fs-sm); color: var(--ink-soft); white-space: nowrap; }
-
 .streak-note { font-size: var(--fs-xs); color: var(--ink-soft); }
 .streak-note.is-freeze { color: var(--accent); font-weight: 600; }
 .streak-note.is-risk { color: var(--bad); font-weight: 600; }
-
-@media (max-width: 340px) {
-  .streak-card { padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem); }
-  .streak-dot { width: 19px; height: 19px; }
-  .streak-week { gap: 3px; }
-}
 
 /* Owner 2026-11-30 (note 4, Q9): the lost-streak reminder offer, inside the card's frame. */
 .streak-card-group {
