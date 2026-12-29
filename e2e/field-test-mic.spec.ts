@@ -281,9 +281,10 @@ test('what the recogniser heard reaches the screen and the answer', async ({ pag
   // THE SAME TEXT THE SCREEN SHOWED, so the chain from engine to panel to
   // stamp is asserted end to end rather than in two halves that could each
   // pass against different values.
-  expect(String(answer.detail.heard), 'the answer lost what the screen showed').toContain(
-    heardText,
-  );
+  // Heard more than once, the screen joins with a dot and the log with a bar.
+  for (const part of heardText.split(' · ')) {
+    expect(String(answer.detail.heard), 'the answer lost what the screen showed').toContain(part);
+  }
 });
 
 /**

@@ -530,7 +530,11 @@ export async function openTestKit(page: Page): Promise<void> {
   await page.locator('.hub-home, .hub-page').first().waitFor();
   const row = page.getByTestId('hub-row-advanced');
   if (await row.isVisible()) await openHubGroup(page, 'advanced');
-  await page.getByTestId('settings-testkit-open').click();
+  const open = page.getByTestId('settings-testkit-open');
+  await open.waitFor({ state: 'attached' });
+  // Without ?e2e=1 the Tests section starts closed, as it does for a person.
+  if (!(await open.isVisible())) await page.locator('details', { has: open }).locator('summary').click();
+  await open.click();
 }
 
 /** The Test kit from Home: its row in Settings (owner 2026-12-28: Home's own link is gone). */
