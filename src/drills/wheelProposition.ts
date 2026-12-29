@@ -1,4 +1,4 @@
-import { narrateDealerUp, narrateHandPhrase, narrateTc, narrateTcQuestion, numberWord } from '../audio/narrate';
+import { narrateDealerUp, narrateHandPhrase, narrateHandSize, narrateTc, narrateTcQuestion, numberWord } from '../audio/narrate';
 import {
   betAnswerLabel,
   betSizingOptions,
@@ -104,7 +104,7 @@ export function betPropositionRow(
 /** "You have sixteen. Dealer shows ten. [True count minus one.] Surrender?" */
 export function narrateSpeedPrompt(q: SpeedQuestion): string {
   const count = q.tc === null ? '' : ` True count ${narrateTc(q.tc)}.`;
-  return `You have ${narrateHandPhrase(q.cards)}. ${narrateDealerUp(q.up)}${count} ${SPEED_QUESTION[q.mode]}`;
+  return `${narrateHandSize(q.cards)}You have ${narrateHandPhrase(q.cards)}. ${narrateDealerUp(q.up)}${count} ${SPEED_QUESTION[q.mode]}`;
 }
 
 /** "Correct." / "Wrong. The answer is yes." */

@@ -312,6 +312,7 @@ test('a 16 of three or more cards is refused for the hand, not the question', as
   const pad = await openEyesFreeQuiz(page, '16v9');
   await tapSurrender(page, pad);
   await expect.poll(async () => (await speech(page)).join(' | ')).toContain("Surrender isn't available on this hand");
+  expect((await speech(page)).join(' | '), 'the size of the hand is not said').toMatch(/(Three|Four|Five) cards\. You have sixteen/);
   const joined = (await speech(page)).join(' | ');
   expect(joined).not.toContain("isn't part of this question");
   expect(joined).not.toMatch(/Correct\.|Wrong\./);

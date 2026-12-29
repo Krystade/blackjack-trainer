@@ -165,6 +165,14 @@ describe('drill prompts', () => {
     expect(narrateQuizPrompt([c('A', 's'), c('7', 'h')], '10', 4))
       .toBe('You have ace, seven. Dealer shows ten. True count plus four.');
   });
+  it('says how many cards a hard hand of three or more has', () => {
+    const c4 = [c('5', 's'), c('4', 'h'), c('3', 'd'), c('4', 'c')];
+    expect(narrateQuizPrompt([c('5', 's'), c('4', 'h'), c('7', 'd')], '9', 5)).toBe('Three cards. You have sixteen. Dealer shows nine. True count plus five.');
+    expect(narrateFlashcardPrompt(c4, '9')).toBe('Four cards. You have sixteen. Dealer shows nine.');
+    // A soft hand already reads its cards out.
+    expect(narrateFlashcardPrompt([c('A', 's'), c('2', 'h'), c('4', 'd')], '9')).toMatch(/^You have ace, two, four\./);
+  });
+
   it('speaks the insurance quiz variant (no player cards)', () => {
     expect(narrateQuizPrompt(null, 'A', 3))
       .toBe('Dealer shows ace. Insurance offered. True count plus three.');

@@ -570,15 +570,32 @@ export function narrateHandPhrase(cards: Card[]): string {
   return narrateHandTotalPhrase(cards);
 }
 
+/** "Three cards." -- recorded in every clip voice (also the Variant drill's openers). */
+export const CARD_COUNT_OPENERS: Readonly<Record<number, string>> = {
+  3: 'Three cards.',
+  4: 'Four cards.',
+  5: 'Five cards.',
+};
+
+/**
+ * 2026-12-28 (Jack): a hard hand of three or more cards says how many first.
+ * It is spoken as its total, so "You have sixteen" alone hid why doubling and
+ * surrender are off. A soft hand already reads its cards out.
+ */
+export function narrateHandSize(cards: Card[]): string {
+  const opener = CARD_COUNT_OPENERS[cards.length];
+  return opener && !handValue(cards).soft ? `${opener} ` : '';
+}
+
 export function narrateFlashcardPrompt(cards: Card[], up: Rank): string {
-  return `You have ${narrateHandPhrase(cards)}. ${narrateDealerUp(up)}`;
+  return `${narrateHandSize(cards)}You have ${narrateHandPhrase(cards)}. ${narrateDealerUp(up)}`;
 }
 
 export function narrateQuizPrompt(cards: Card[] | null, up: Rank, tc: number): string {
   if (cards === null) {
     return `${narrateDealerUp(up)} ${narrateInsuranceOffer()} True count ${narrateTc(tc)}.`;
   }
-  return `You have ${narrateHandPhrase(cards)}. ${narrateDealerUp(up)} True count ${narrateTc(tc)}.`;
+  return `${narrateHandSize(cards)}You have ${narrateHandPhrase(cards)}. ${narrateDealerUp(up)} True count ${narrateTc(tc)}.`;
 }
 
 /**

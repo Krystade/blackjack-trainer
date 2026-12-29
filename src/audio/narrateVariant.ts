@@ -11,15 +11,15 @@
 import type { Action } from '../engine/deviations';
 import type { VariantItem } from '../drills/variantDrill';
 import { handValue } from '../engine/hand';
-import { narrateAction, narrateDealerUp, narrateFlashcardPrompt, narrateReason, narrateTotal } from './narrate';
+import { CARD_COUNT_OPENERS, narrateAction, narrateDealerUp, narrateFlashcardPrompt, narrateReason, narrateTotal } from './narrate';
 
 /** Said before the hand, when the hand is not a plain fresh two-card hand. */
 export const VARIANT_OPENERS = {
   free: 'Free hand.',
   afterDouble: 'Doubled.',
-  3: 'Three cards.',
-  4: 'Four cards.',
-  5: 'Five cards.',
+  3: CARD_COUNT_OPENERS[3]!,
+  4: CARD_COUNT_OPENERS[4]!,
+  5: CARD_COUNT_OPENERS[5]!,
 } as const;
 
 export function variantOpener(item: Pick<VariantItem, 'kind' | 'cards'>): string | null {
