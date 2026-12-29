@@ -217,6 +217,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
         return (
           <LadderCard
             ladder={ladder}
+            due={dueNow(activeProfile)}
             onStart={openStep}
             onPreTrip={() => onNavigate('pretrip')}
           />

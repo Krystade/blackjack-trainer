@@ -482,7 +482,8 @@ export function IndexTestView({
                   <span>
                     <span className="index-test-verdict">Wrong</span>
                     <span className="index-test-hand">
-                      {` · ${handText(result.cards, result.up)} · you said ${signed(result.answer)}`}
+                      {/* An insurance miss in full wrapped both lines and pushed OK under the home indicator. */}
+                      {` · ${result.cards === null ? 'Insurance' : handText(result.cards, result.up)} · you said ${signed(result.answer)}`}
                     </span>
                   </span>
                   {undo?.id === result.id && undoButton(false)}
@@ -494,7 +495,7 @@ export function IndexTestView({
                 </span>
                 {' · '}
                 <span className="index-test-play-line" data-testid="index-test-play-line">
-                  {result.playLine}
+                  {result.cards === null ? result.playLine.replace('Take insurance', 'Take it') : result.playLine}
                 </span>
               </div>
               {result.review && <div className="index-test-review">{result.review}</div>}

@@ -1,9 +1,25 @@
 import { TermText } from '../glossary';
+import type { DueCount } from './ladderRules';
 import type { Ladder, NextStep, StartTarget } from './nextStep';
+import { Fragment } from 'react';
 import './ladderSkipped.css';
 import './casinoReady.css';
 import { casinoVerdict } from './casinoReady';
 import { CATEGORY_TARGET, MIN_CATEGORY_ANSWERS, goalPct, pctDown } from './handProgress';
+
+/** "14 flashcards · 3 deviations", whichever are due. */
+function DueText({ due }: { due: DueCount }) {
+  const parts = [
+    { n: due.cells.length, one: 'flashcard', many: 'flashcards' },
+    { n: due.indexes.length, one: 'deviation', many: 'deviations' },
+  ].filter((p) => p.n > 0);
+  return parts.map((p, i) => (
+    <Fragment key={p.one}>
+      {i > 0 && ' · '}
+      <b>{p.n}</b> {p.n === 1 ? p.one : p.many}
+    </Fragment>
+  ));
+}
 
 /**
  * B2: Home's Next step card. The step (title, why, one gold Start) over the
@@ -14,10 +30,13 @@ export function LadderCard({
   ladder,
   onStart,
   onPreTrip,
+  due,
 }: {
   ladder: Ladder;
   /** Note 5B: open the pre-trip check. */
   onPreTrip?: () => void;
+  /** Owner 2026-12-28: what is due for review, said beside "Next step". */
+  due?: DueCount;
   /** A review step carries its due cells or indexes; a rung row only its target. */
   onStart: (t: StartTarget & Pick<NextStep, 'reviewCells' | 'reviewIndexes'>) => void;
 }) {
@@ -38,7 +57,14 @@ export function LadderCard({
         <span className="casino-verdict-detail">{verdict.detail}</span>
       </p>
       )}
-      <span className="readiness-label">Next step</span>
+      <div className="next-step-label">
+        <span className="readiness-label">Next step</span>
+        {due && due.total > 0 && (
+          <span className="readiness-label next-step-due" data-testid="next-step-due">
+            <DueText due={due} /> due
+          </span>
+        )}
+      </div>
       <div className="next-step-head">
         <div className="next-step-text">
           {/* T2-2B: the step's jargon is tappable here, where it is not inside a button (the rows are). */}
