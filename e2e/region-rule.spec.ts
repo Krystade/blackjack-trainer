@@ -41,6 +41,11 @@ test('a flashcard miss names the chart region it belongs to', async ({ page }) =
 });
 
 test('the deviation quiz keeps its index label', async ({ page }) => {
+  // Two cards: a quarter of these hands are dealt as three or more, which
+  // cannot double. 0.42 deals two (see surrender-indices.spec).
+  await page.addInitScript(() => {
+    Math.random = () => 0.42;
+  });
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
   await page.getByRole('button', { name: 'Deviation quiz', exact: true }).click();
