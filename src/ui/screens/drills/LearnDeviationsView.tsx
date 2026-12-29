@@ -3,6 +3,7 @@ import type { Profile, Settings } from '../../../store/types';
 import type { Deviation } from '../../../engine/deviations';
 import type { StrategyRules } from '../../../engine/ruleset';
 import { strategyRulesFor } from '../../../store/profiles';
+import { noteLearnAnswer } from '../../../habits/progressStore';
 import { daysFor, finishStep, LEARNED_DAYS, loadLearn, setSkipTens } from '../../../store/learnStore';
 import {
   dealerOrder,
@@ -334,6 +335,7 @@ function WalkStep({ lesson, rules, onBack, onDone }: StepProps) {
 
   const answer = (play: string) => {
     if (now === null) return;
+    noteLearnAnswer();
     const right = play === playFor(now);
     if (!right) setMissed(true);
     setLast({ right, tc: now });

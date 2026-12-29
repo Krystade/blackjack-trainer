@@ -14,6 +14,12 @@ async function open(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).click();
 }
 const learn = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.learn.v1') ?? '{}'));
+/** Answers counted toward today's goal, and so the streak. */
+const goalAnswers = (page: Page) =>
+  page.evaluate(() => {
+    const days = JSON.parse(localStorage.getItem('bjtrainer.progress.v1') ?? '{}').days ?? {};
+    return (Object.values(days) as { answers: number }[]).reduce((n, d) => n + d.answers, 0);
+  });
 const seedLearn = (page: Page, blob: unknown) =>
   page.addInitScript((b) => { if (!localStorage.getItem('bjtrainer.learn.v1')) localStorage.setItem('bjtrainer.learn.v1', b); }, JSON.stringify(blob));
 
@@ -50,6 +56,8 @@ test('a deviation lesson: see, walk, recall, mix, then the next lesson opens', a
   await expect(page.locator('.learn-see')).toHaveCount(5);
   await page.getByRole('button', { name: 'Next: walk the count' }).click();
   await walkAll(page);
+  // Owner 2026-12-29: every count walked (three or more a hand) is an answer toward the streak.
+  expect(await goalAnswers(page)).toBeGreaterThanOrEqual(15);
 
   // Step 3: a miss gives the reason and comes back; the copied answer earns no day.
   await expect(page.getByTestId('review-status')).toHaveText('Recall the number · 5 to go');
@@ -128,6 +136,8 @@ test('learn to count, start to finish', async ({ page }) => {
   await page.getByRole('button', { name: 'Start: Card values' }).click();
   const tags = page.getByTestId('learn-tags');
   for (let i = 0; i < 60 && (await tags.count()) > 0; i += 1) await tags.locator(`[data-value="${await tags.getAttribute('data-net')}"]`).click();
+  const tagged = await goalAnswers(page);
+  expect(tagged).toBeGreaterThan(0);
   const run = page.getByTestId('learn-run');
   for (let r = 0; r < 4; r += 1) {
     await expect(run).toContainText(`Run ${r + 1} of 4`);
@@ -136,6 +146,7 @@ test('learn to count, start to finish', async ({ page }) => {
     await page.keyboard.press('Enter');
     await run.locator('.learn-go').click();
   }
+  expect(await goalAnswers(page)).toBe(tagged + 4);
   await page.getByRole('button', { name: 'Go to the Count drill' }).click();
   await expect(page.locator('.drill-heading, .count-setup').first()).toBeVisible();
 });
@@ -148,6 +159,7 @@ test('learn the true count, start to finish, with a miss explained', async ({ pa
   await page.keyboard.press('Enter');
   await expect(tc.locator('.learn-note')).toContainText('No:');
   await expect(tc).toContainText('10 to go');
+  expect(await goalAnswers(page)).toBe(1);
   for (let i = 0; i < 40 && (await tc.count()) > 0; i += 1) {
     await page.keyboard.type((await tc.getAttribute('data-answer'))!);
     await page.keyboard.press('Enter');

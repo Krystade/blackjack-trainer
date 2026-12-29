@@ -6,6 +6,7 @@ import { TC_STEPS, tcQuestions, type TcQuestion } from '../../../drills/learnCou
 import { gradeTcConversion, tcAnswer, tcConventionNote, tcWorking } from '../../../drills/tcFeedback';
 import { trueCountExample } from '../../../drills/workedExamples';
 import { plainNumber, signed } from '../../../drills/signed';
+import { noteLearnAnswer } from '../../../habits/progressStore';
 import { finishStep, loadLearn } from '../../../store/learnStore';
 import { NumPad } from '../../components/NumPad';
 import { useEyesFreeSetup } from '../../eyesFreeSession';
@@ -62,6 +63,7 @@ function DivideStep({ step, note, profile, onBack, onDone }: { step: number; not
   const [last, setLast] = useState<{ right: boolean; said: number; q: TcQuestion } | null>(null);
   const q = queue[0]!;
   const answer = (said: number) => {
+    noteLearnAnswer();
     const right = gradeTcConversion(said, q.rc, q.decks, rounding);
     const rest = afterQueueAnswer(queue, right);
     setLast({ right, said, q });

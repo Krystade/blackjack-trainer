@@ -18,6 +18,7 @@ import {
   ensureBackfilled,
   installHabits,
   loadProgress,
+  noteLearnAnswer,
   onHabitEvent,
   streakNow,
   type HabitEvent,
@@ -67,6 +68,36 @@ beforeEach(() => {
 afterEach(() => {
   _setHabitClockForTest(null);
   _setStorage(null);
+});
+
+describe('learn steps that write no stats', () => {
+  it('count toward the goal and the streak, together with drill answers, and leave Stats alone', () => {
+    ensureBackfilled();
+    answer(30, 120_000);
+    const before = JSON.stringify(loadStats());
+    for (let i = 0; i < 29; i++) {
+      now += 120_000;
+      noteLearnAnswer();
+    }
+    expect(loadProgress().days['2026-10-21']).toMatchObject({ answers: 59 });
+    expect(streakNow().current).toBe(0);
+    now += 120_000;
+    noteLearnAnswer();
+    expect(streakNow().current).toBe(1);
+    expect(events.filter((e) => e.kind === 'goal')).toEqual([{ kind: 'goal', streak: 1 }]);
+    expect(JSON.stringify(loadStats())).toBe(before);
+    // The next drill answer still adds exactly one.
+    answer(1, 120_000);
+    expect(loadProgress().days['2026-10-21'].answers).toBe(61);
+  });
+
+  it('credit active time between answers', () => {
+    ensureBackfilled();
+    noteLearnAnswer();
+    now += 8000;
+    noteLearnAnswer();
+    expect(loadProgress().days['2026-10-21']).toMatchObject({ answers: 2, activeMs: 8000 });
+  });
 });
 
 describe('habit store, fed by stats saves', () => {

@@ -234,8 +234,28 @@ export function noteStatsSaved(written: Stats, replaced: boolean, untrimmed: Sta
   } else if (delta.undone > 0) {
     state = recordActivity(state, now, { answers: -delta.undone, drive: false }, goal).state;
   }
-  const ctx = contextFor(written, state, now);
-  const ids = delta.added > 0 || goalMet ? newlyEarned(ctx) : [];
+  settle(written, state, now, delta.added > 0, goalMet);
+  tellSaveListeners(written, false, untrimmed);
+}
+
+/**
+ * Owner 2026-12-29 ("is it also contributing to my daily streak, cause it
+ * should"): one answer in a learn step that grades nothing into Stats (walk
+ * the count, card values, a counted run, a division). It counts toward the
+ * day's goal, and so the streak, exactly as a drill answer does; Stats and
+ * its signature are untouched, so no drill's figures move.
+ */
+export function noteLearnAnswer(): void {
+  const stats = loadStats();
+  const now = clock();
+  const r = recordActivity(ensureBackfilled(stats), now, { answers: 1, drive: isDrive() }, currentGoal());
+  settle(stats, r.state, now, true, r.goalMet);
+}
+
+/** Save the habit record after an activity, with whatever it earned, and say so. */
+function settle(stats: Stats, state: ProgressState, now: number, answered: boolean, goalMet: boolean): void {
+  const ctx = contextFor(stats, state, now);
+  const ids = answered || goalMet ? newlyEarned(ctx) : [];
   if (ids.length > 0) {
     const at = new Date(now).toISOString();
     state = { ...state, earned: { ...state.earned } };
@@ -252,7 +272,6 @@ export function noteStatsSaved(written: Stats, replaced: boolean, untrimmed: Sta
     diag('nav', 'habits-unlock', { ids: ids.join(',') });
     emit({ kind: 'unlock', ids });
   }
-  tellSaveListeners(written, false, untrimmed);
 }
 
 /** Backfill inside a save must not emit a second summary later; it emits once here too. */

@@ -12,6 +12,7 @@ import {
 } from '../../../drills/learnCounting';
 import { hiLoTag } from '../../../engine/count';
 import { signed } from '../../../drills/signed';
+import { noteLearnAnswer } from '../../../habits/progressStore';
 import { finishStep, loadLearn } from '../../../store/learnStore';
 import { PlayingCard } from '../../components/PlayingCard';
 import { NumPad } from '../../components/NumPad';
@@ -62,6 +63,7 @@ function TagStep({ step, onBack, onDone }: { step: number; onBack: () => void; o
   const q = queue[0]!;
   const choices = step === 1 ? [-1, 0, 1] : [-2, -1, 0, 1, 2];
   const answer = (v: number) => {
+    noteLearnAnswer();
     const right = v === q.net;
     const rest = afterQueueAnswer(queue, right);
     setLast({ right, q });
@@ -155,7 +157,11 @@ function RunStep({ step, onBack, onDone }: { step: number; onBack: () => void; o
       ) : (
         <>
           <div className="learn-stage">What is the running count?</div>
-          <NumPad label="Running count" onSubmit={(v) => setResult({ right: v === total, said: v })} />
+          <NumPad label="Running count" onSubmit={(v) => {
+              noteLearnAnswer();
+              setResult({ right: v === total, said: v });
+            }}
+          />
         </>
       )}
     </div>
