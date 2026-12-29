@@ -310,6 +310,11 @@ test('ZonePad: the Surrender circle never covers a quadrant label', async ({ pag
   // Hard hands only: a soft hand or a pair has no surrender in a drill
   // (#11), so the circle is not drawn for them.
   await withSettings(page, { drill: { flashCategory: 'hard' } });
+  // And two cards: a quarter of hard hands are dealt as three or more, which
+  // cannot surrender either. 0.42 deals two (see surrender-indices.spec).
+  await page.addInitScript(() => {
+    Math.random = () => 0.42;
+  });
   await page.setViewportSize(PHONE);
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
@@ -346,7 +351,8 @@ test('ZonePad: illegal plays are disabled, and Surrender is gone without it', as
 
   // Split is legal exactly when the hand is a pair; the pad must agree with
   // the hand the app itself describes.
-  const isPair = /pair of/i.test(await page.evaluate(() => document.body.innerText));
+  const said = await page.evaluate(() => document.body.innerText);
+  const isPair = /pair of/i.test(said);
   const split = page.locator('.zone-pad-quad-split');
   if (isPair) {
     await expect(split).not.toHaveClass(/zone-pad-quad-disabled/);
@@ -354,9 +360,13 @@ test('ZonePad: illegal plays are disabled, and Surrender is gone without it', as
     await expect(split).toHaveClass(/zone-pad-quad-disabled/);
     await expect(split).toHaveAttribute('aria-disabled', 'true');
   }
-  for (const zone of ['hit', 'stand', 'double']) {
+  for (const zone of ['hit', 'stand']) {
     await expect(page.locator(`.zone-pad-quad-${zone}`)).not.toHaveClass(/zone-pad-quad-disabled/);
   }
+  // Double is for two cards; the prompt says when there are more.
+  const double = page.locator('.zone-pad-quad-double');
+  if (/(Three|Four|Five) cards\./.test(said)) await expect(double).toHaveClass(/zone-pad-quad-disabled/);
+  else await expect(double).not.toHaveClass(/zone-pad-quad-disabled/);
   await expect(page.locator('.zone-pad-circle')).toHaveCount(0);
 });
 
@@ -566,7 +576,10 @@ test('Deviation quiz: after a wrong answer the miss strip and the answer buttons
   for (let i = 0; i < 12 && !sawMistake; i++) {
     const btn = (await page.locator('.quiz-insurance-prompt').isVisible().catch(() => false))
       ? page.getByRole('button', { name: 'Take insurance', exact: true })
-      : page.locator('.action-bar button.action-btn:not([disabled])', { hasText: 'Double' });
+      : // A hand of three or more cards cannot double: stand on it instead.
+        (await page.locator('.action-bar button.action-btn:not([disabled])', { hasText: 'Double' }).count())
+        ? page.locator('.action-bar button.action-btn', { hasText: 'Double' })
+        : page.locator('.action-bar button.action-btn', { hasText: 'Stand' });
     if ((await answerAndReadStrip(page, btn)) === 'miss') sawMistake = true;
   }
   expect(sawMistake, 'never got a wrong answer in twelve tries').toBe(true);
