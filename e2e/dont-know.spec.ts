@@ -21,7 +21,8 @@ test('Don’t know shows the index, counts as a miss with no guess, and can be u
   const dontKnow = page.getByRole('button', { name: 'Don’t know' });
   const ok = page.getByRole('button', { name: 'OK', exact: true });
   await expect(ok).toBeDisabled(); // nothing typed, and Don't know is still open
-  expect((await dontKnow.boundingBox())!.y).toBeCloseTo((await ok.boundingBox())!.y, 0);
+  const okAt = (await ok.boundingBox())!;
+  expect((await dontKnow.boundingBox())!.y).toBeGreaterThanOrEqual(okAt.y + okAt.height);
   await page.waitForTimeout(400); // past the answer-bounce guard
   await dontKnow.click();
   await expect(page.getByTestId('result-strip')).toHaveAttribute('data-tone', 'miss');
@@ -30,8 +31,8 @@ test('Don’t know shows the index, counts as a miss with no guess, and can be u
   await expect(result).not.toContainText('you said');
   await expect(page.getByTestId('index-test-right-index')).toHaveText(/^Index [+−]?\d+$/);
   expect(Object.entries(await deck(page)).filter(([k]) => k.startsWith(`${id}#`)).map(([, c]) => c.reviews)).toEqual([1]);
-  const okBox = (await ok.boundingBox())!;
-  expect(okBox.y + okBox.height).toBeLessThanOrEqual(762);
+  // The taller keypad still leaves the miss strip its room: nothing scrolls.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(762);
 
   await page.getByRole('button', { name: 'Wrong tap' }).click();
   await expect(ask).toHaveAttribute('data-deviation-id', id);

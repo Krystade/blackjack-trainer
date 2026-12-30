@@ -19,3 +19,17 @@
 .index-test-screen .numpad-ok {
   min-height: 44px;
 }
+
+/* Owner 2026-12-30: "Don't know" has its own row under OK. It is text in a
+   44px target, so its slack overlaps the gap above and the padding below, and
+   the controls give up the rest: a miss strip still fits with no scroll. */
+.index-test-screen .numpad-dont-know {
+  margin: -6px 0 -12px;
+}
+.index-test-screen .drill-inline-controls {
+  padding: 0.25rem 0.75rem 0;
+  gap: 0.25rem;
+}
+.index-test-screen .drill-inline-controls .segmented-btn {
+  white-space: nowrap;
+}

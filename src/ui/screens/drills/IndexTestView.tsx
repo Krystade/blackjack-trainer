@@ -499,7 +499,7 @@ export function IndexTestView({
                   {result.cards === null ? result.playLine.replace('Take insurance', 'Take it') : result.playLine}
                 </span>
               </div>
-              {result.review && <div className="index-test-review">{result.review}</div>}
+              {result.review && !spoken && <div className="index-test-review">{result.review}</div>}
             </div>
           </ResultStrip>
         )}

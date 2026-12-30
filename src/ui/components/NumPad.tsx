@@ -20,7 +20,7 @@ interface NumPadProps {
    * on or takes it off; the value submitted is then 10.5, not 10.
    */
   halves?: boolean;
-  /** Owner 2026-12-30: shows "Don't know" beside OK, for a recall the learner has no answer to. */
+  /** Owner 2026-12-30: shows "Don't know" on its own row under OK, for a recall the learner has no answer to. */
   onDontKnow?: () => void;
 }
 
@@ -144,18 +144,14 @@ export function NumPad({ label, onSubmit, value: controlled, onValueChange, halv
             OK
           </button>
         </div>
-      ) : onDontKnow ? (
-        <div className="numpad-foot">
-          <button type="button" className="numpad-btn numpad-dont-know" onClick={onDontKnow}>
-            Don’t know
-          </button>
-          <button type="button" className="numpad-ok" onClick={submit} disabled={!hasDigit}>
-            OK
-          </button>
-        </div>
       ) : (
         <button type="button" className="numpad-ok" onClick={submit} disabled={!hasDigit}>
           OK
+        </button>
+      )}
+      {onDontKnow && (
+        <button type="button" className="numpad-dont-know" onClick={onDontKnow}>
+          Don’t know
         </button>
       )}
     </div>
