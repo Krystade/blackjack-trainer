@@ -125,11 +125,17 @@ test('a counted correction explains why the ringed cell says something else', as
   await page.locator('.quiz-index-select').selectOption('16v10');
 
   let differ = 0;
-  for (let i = 0; i < 6 && differ < 2; i++) {
+  for (let i = 0; i < 16 && differ < 2; i++) {
     // Double is never the play on a hard 16, so this is a guaranteed miss
     // without the test having to know which side of the index we are on.
     const double = page.locator('.action-bar button.action-btn', { hasText: 'Double' });
-    if (!(await double.isEnabled().catch(() => false))) break;
+    if (!(await double.isEnabled())) {
+      // One hand in four has three or more cards and cannot double: answer it and take the next.
+      await page.waitForTimeout(380); // a faster tap is taken for a double tap (answerBounce)
+      await page.locator('.action-bar button.action-btn', { hasText: 'Hit' }).click();
+      await page.waitForTimeout(380);
+      continue;
+    }
     await double.click();
     // B1: the next item is already up; the strip holds the answered one.
     await expect(page.locator('[data-testid="result-strip"]')).toBeVisible();
