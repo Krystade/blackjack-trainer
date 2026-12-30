@@ -51,7 +51,7 @@ test('mastery walks the deck: Indexes within Pairs is a two-hand sweep', async (
   await openDrill(page, 'Mastery challenge');
   await scopeChip(page, 'Pairs').click();
   await deck(page).selectOption('indexes');
-  await expect(page.getByTestId('mastery-progress')).toContainText('0 / 2 cleared · Indexes · Pairs');
+  await expect(page.getByTestId('mastery-progress')).toContainText('0 / 2 cleared · Deviations · Pairs');
 });
 
 test('mastery on the Marked deck sweeps exactly the marked hands', async ({ page }) => {
@@ -70,7 +70,7 @@ test('mixed on an empty deck shows the message, with its scope and deck controls
   await page.goto('/?e2e=1');
   await openDrill(page, 'Mixed');
   await expect(page.getByTestId('empty-deck')).toHaveText(
-    'No index plays among Soft hands. Choose more hands or another deck.',
+    'No deviations among Soft hands. Choose more hands or another deck.',
   );
   await scopeChip(page, 'Hard').click();
   await expect(page.getByTestId('empty-deck')).toHaveCount(0);

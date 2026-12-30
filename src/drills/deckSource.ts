@@ -103,7 +103,7 @@ export function handDeck(
 const SOURCE_NAME: Record<DeckSource, string> = {
   chart: 'Chart',
   custom: 'Custom',
-  indexes: 'Indexes',
+  indexes: 'Deviations',
   marked: 'Marked',
 };
 
@@ -122,7 +122,7 @@ export function emptyDeckMessage(deck: Pick<HandDeck, 'source' | 'scopes'>): str
         ? 'No hands are marked yet. Long-press a hand in Flashcards or Mastery to mark it, or pick another deck.'
         : `No marked hands${among}. Choose more hands or another deck.`;
     case 'indexes':
-      return `No index plays${among}. Choose more hands or another deck.`;
+      return `No deviations${among}. Choose more hands or another deck.`;
     case 'custom':
       return all
         ? 'Your Custom selection is empty. Paint some cells in Custom, or pick another deck.'

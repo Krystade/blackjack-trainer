@@ -238,7 +238,7 @@ export function judgeRetest(rung: RustRung, retest: NonNullable<RungRust['retest
         status: !enough ? 'pending' : pass ? 'pass' : 'fail',
         n,
         right,
-        progress: `Re-test: ${covered}/${parts.length} indices`,
+        progress: `Re-test: ${covered}/${parts.length} deviations`,
       };
     }
     case 'betramp': {
@@ -357,7 +357,7 @@ export function retestNeed(rung: RustRung, activeCount: number): string {
     case 'tc':
       return `${DRILL_WINDOW} deck estimations and ${DRILL_WINDOW} true counts, ${DRILL_WINDOW_NEEDED} right in each,`;
     case 'deviations':
-      return `All ${activeCount} indices again at ${Math.round(RETEST_TARGET * 100)}%`;
+      return `All ${activeCount} deviations again at ${Math.round(RETEST_TARGET * 100)}%`;
     case 'betramp':
       return `${DRILL_WINDOW} bet sizing answers, ${DRILL_WINDOW_NEEDED} right,`;
     case 'play':

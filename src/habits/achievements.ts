@@ -228,7 +228,7 @@ function indexSetTier(ctx: AchievementContext, ids: readonly string[], window: n
     });
   });
   const done = rights.filter((r) => r >= 0 && atLeast(r, window, pct)).length;
-  return m(done, ids.length, `${done}/${ids.length} indices at ${neededRight(window, pct)}/${window}`);
+  return m(done, ids.length, `${done}/${ids.length} deviations at ${neededRight(window, pct)}/${window}`);
 }
 
 function longestRun<T>(rows: readonly T[], ok: (r: T) => boolean): number {
@@ -384,9 +384,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     {
       id: 'index-i18',
       title: 'Illustrious 18',
-      how: `Every Illustrious 18 index at once, on its last ${I18_WINDOW} answers, all from the last ${RECENT_DAYS} days.`,
+      how: `Every Illustrious 18 deviation at once, on its last ${I18_WINDOW} answers, all from the last ${RECENT_DAYS} days.`,
     },
-    (pct) => `Every Illustrious 18 index right on ${neededRight(I18_WINDOW, pct)} of its last ${I18_WINDOW} answers (${pct}%), all from the last ${RECENT_DAYS} days.`,
+    (pct) => `Every Illustrious 18 deviation right on ${neededRight(I18_WINDOW, pct)} of its last ${I18_WINDOW} answers (${pct}%), all from the last ${RECENT_DAYS} days.`,
     (ctx, pct) => indexSetTier(ctx, i18IdsFor(ctx.rules), I18_WINDOW, pct),
   ),
   ...mastery(
@@ -394,9 +394,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     {
       id: 'index-fab4',
       title: 'Fab 4',
-      how: `Every Fab 4 surrender index at once, on its last ${FAB4_WINDOW} answers, all from the last ${RECENT_DAYS} days.`,
+      how: `Every Fab 4 surrender deviation at once, on its last ${FAB4_WINDOW} answers, all from the last ${RECENT_DAYS} days.`,
     },
-    (pct) => `Every Fab 4 surrender index right on ${neededRight(FAB4_WINDOW, pct)} of its last ${FAB4_WINDOW} answers (${pct}%), all from the last ${RECENT_DAYS} days.`,
+    (pct) => `Every Fab 4 surrender deviation right on ${neededRight(FAB4_WINDOW, pct)} of its last ${FAB4_WINDOW} answers (${pct}%), all from the last ${RECENT_DAYS} days.`,
     fab4,
   ),
   ...tiered({ group: 'Counting' }, 'count-clean', [

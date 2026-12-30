@@ -90,7 +90,7 @@ test('four insurance quiz misses leave Home accuracy alone and land in perIndex.
 /**
  * H1 fix round (story 3 seed: strong cells, no category tally): quiz-only
  * answers are not graded decisions, but Home must not call that "Nothing
- * answered yet" beside "1/17 indices practised".
+ * answered yet" beside "1/17 deviations practised".
  */
 test('a quiz-only profile reads "No basic-strategy decisions graded yet", not "Nothing answered"', async ({ page }) => {
   await withStats(page, {

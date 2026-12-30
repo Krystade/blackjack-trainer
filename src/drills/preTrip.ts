@@ -43,7 +43,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
   basic: `Basic strategy, ${BASIC_HANDS} hands`,
   count: 'Count a deck in 30 s',
   tc: `True count, ${TC_QUESTIONS}`,
-  index: 'Every index once',
+  index: 'Every deviation once',
   bet: `Bet ramp, ${BET_QUESTIONS} spots`,
 };
 
@@ -230,7 +230,7 @@ export function overallPassed(sections: Partial<Record<SectionId, SectionResult>
   return SECTION_ORDER.every((id) => sections[id]?.passed === true);
 }
 
-/** "Not ready: 2 indexes missed" / "Ready". */
+/** "Not ready: 2 deviations missed" / "Ready". */
 export function verdictLine(r: Pick<CheckResult, 'sections' | 'passed'>): string {
   if (r.passed) return 'Ready for the casino';
   const failed = SECTION_ORDER.filter((id) => r.sections[id] && !r.sections[id]!.passed);
@@ -238,7 +238,7 @@ export function verdictLine(r: Pick<CheckResult, 'sections' | 'passed'>): string
     const id = failed[0]!;
     if (id === 'count') return 'Not ready: the count was off';
     const m = r.sections[id]!.misses.length;
-    const noun: Record<Exclude<SectionId, 'count'>, [string, string]> = { basic: ['hand', 'hands'], tc: ['true count', 'true counts'], index: ['index', 'indexes'], bet: ['bet', 'bets'] };
+    const noun: Record<Exclude<SectionId, 'count'>, [string, string]> = { basic: ['hand', 'hands'], tc: ['true count', 'true counts'], index: ['deviation', 'deviations'], bet: ['bet', 'bets'] };
     return `Not ready: ${m} ${noun[id][m === 1 ? 0 : 1]} missed`;
   }
   return `Not ready: ${failed.length} sections to pass`;

@@ -30,9 +30,9 @@ export function IndexTable({
         <table className="index-table index-dir-table">
           <thead>
             <tr>
-              <th scope="col">Index</th>
+              <th scope="col">Deviation</th>
               <th scope="col">Accuracy</th>
-              <th scope="col" title="Index play taken short of the index">Early</th>
+              <th scope="col" title="Deviation played short of its index">Early</th>
               <th scope="col" title="Index reached, chart play taken anyway">Late</th>
             </tr>
           </thead>

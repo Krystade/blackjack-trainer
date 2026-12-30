@@ -552,7 +552,7 @@ export function DeviationQuizView({
 
   // W2-7: the asked index, as the summary line names it.
   const pinned = activeFilter === 'all' ? undefined : indexList.find((d) => d.id === activeFilter);
-  const indexName = pinned ? indexPickerText(pinned) : 'All indices';
+  const indexName = pinned ? indexPickerText(pinned) : 'All deviations';
 
   if (review.done) {
     if (lesson) return null; // the lesson moves on (onReviewDone)
@@ -593,7 +593,7 @@ export function DeviationQuizView({
         <ControlsSummary answered={lastResult !== null} summary={quizSummaryLine(indexName, activeProfile.rules)}>
         <QuizAskSwitch settings={settings} onSettingsChange={onSettingsChange} />
         <label className="settings-row">
-          <span className="settings-label">Index</span>
+          <span className="settings-label">Deviation</span>
           <select
             className="quiz-index-select"
             value={activeFilter}
@@ -607,7 +607,7 @@ export function DeviationQuizView({
               blurAfterChange(e.target);
             }}
           >
-            <option value="all">All indices</option>
+            <option value="all">All deviations</option>
             {indexList.map((d) => (
               <option key={d.id} value={d.id} disabled={!d.active}>
                 {indexPickerText(d)}
@@ -631,7 +631,7 @@ export function DeviationQuizView({
           car={handCarStatus(session, settings.drill.wheelMode, `${handText(item.cards, item.up)} · TC ${formatSigned(item.tc)}`, voice.status.state)}
           options={review.active ? undefined :
             <div className="settings-row">
-              <span className="settings-label">Off-index hands</span>
+              <span className="settings-label">No-deviation hands</span>
               <Segmented
                 options={[
                   { value: '0', label: '0%' },

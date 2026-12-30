@@ -84,7 +84,7 @@ function Word({ yes }: { yes: boolean }) {
 function nothingToAsk(mode: SpeedMode, rulesLs: boolean): string {
   if (mode === 'surrender' && !rulesLs) return 'This table has no late surrender, so there is nothing to ask. Pick another question.';
   if (mode === 'split') return 'Split? needs pairs. Choose Pairs, or another question.';
-  if (mode === 'deviation') return 'No index plays in these hands. Choose more hands, or another question.';
+  if (mode === 'deviation') return 'No deviations in these hands. Choose more hands, or another question.';
   return 'Nothing to ask in these hands. Choose more hands, or another question.';
 }
 

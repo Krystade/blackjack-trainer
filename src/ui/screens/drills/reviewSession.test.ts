@@ -27,10 +27,10 @@ describe('review session (Wave B2 R7, #42)', () => {
   it('labels: "Review · N due", what is left, and the end state', () => {
     expect(reviewHeading('review', 45)).toBe('Review · 45 due');
     expect(reviewStatus('review', 45, 12, 'cell')).toBe('45 cells due · 12 left');
-    expect(reviewStatus('review', 8, 1, 'index')).toBe('8 indexes due · 1 left');
+    expect(reviewStatus('review', 8, 1, 'index')).toBe('8 deviations due · 1 left');
     expect(reviewStatus('session', 3, 3, 'hand')).toBe('Drilling 3 hands from your session · 3 left');
     expect(reviewDoneLine('review', 45, 'cell')).toBe('Review done: all 45 cells answered right.');
     expect(reviewDoneLine('session', 1, 'hand')).toBe('Done: the hand from your session answered right.');
-    expect(reviewDoneLine('review', 8, 'index')).toBe('Review done: all 8 indexes answered right.');
+    expect(reviewDoneLine('review', 8, 'index')).toBe('Review done: all 8 deviations answered right.');
   });
 });

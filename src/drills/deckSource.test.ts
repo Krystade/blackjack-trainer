@@ -126,7 +126,7 @@ describe('emptyDeckMessage / settingsForCustomStart', () => {
   it('says why the deck is empty', () => {
     expect(emptyDeckMessage({ source: 'marked', scopes: ['hard', 'soft', 'pairs'] })).toMatch(/No hands are marked yet/);
     expect(emptyDeckMessage({ source: 'indexes', scopes: ['soft'] })).toBe(
-      'No index plays among Soft hands. Choose more hands or another deck.',
+      'No deviations among Soft hands. Choose more hands or another deck.',
     );
   });
 

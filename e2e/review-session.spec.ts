@@ -111,7 +111,7 @@ test('B2 #38 #39: indexes alone earn a review, and Start asks exactly the due in
 
   // The quiz, not the Index test the saved Ask names, on the due indexes only.
   await expect(page.locator('.drill-heading')).toHaveText('Review · 8 due');
-  await expect(page.getByTestId('review-status')).toHaveText('8 indexes due · 8 left');
+  await expect(page.getByTestId('review-status')).toHaveText('8 deviations due · 8 left');
   await expect(page.locator('.quiz-index-select')).toHaveCount(0);
   const asked: string[] = [];
   for (let i = 0; i < 20 && (await page.getByTestId('review-done').count()) === 0; i++) {
@@ -119,7 +119,7 @@ test('B2 #38 #39: indexes alone earn a review, and Start asks exactly the due in
     await page.locator('.action-bar').getByRole('button', { name: correct.charAt(0).toUpperCase() + correct.slice(1), exact: true }).click();
     asked.push(correct);
   }
-  await expect(page.getByTestId('review-done')).toContainText('Review done: all 8 indexes answered right.');
+  await expect(page.getByTestId('review-done')).toContainText('Review done: all 8 deviations answered right.');
   expect(asked).toHaveLength(8);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.quizsr.v1')!) as Record<string, { dueAt: number }>);
   // Spec 2026-12-12 §5: the seeded plain ids were re-keyed `<id>#<index>` on the first write.

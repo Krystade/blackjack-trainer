@@ -159,7 +159,7 @@ function LearnHub({
       <div className="learn-body">
         {due.length > 0 && (
           <button type="button" className="learn-go" onClick={() => onReview(due)}>
-            Today’s review: {due.length} number{due.length === 1 ? '' : 's'}
+            Today’s review: {due.length} deviation{due.length === 1 ? '' : 's'}
           </button>
         )}
         {upNext && (
@@ -177,7 +177,7 @@ function LearnHub({
           </button>
         </div>
         <p>
-          Finishing a lesson’s steps opens the next one. A number is learned once you recall it right on {LEARNED_DAYS} different days; a miss takes a day
+          Finishing a lesson’s steps opens the next one. A deviation is learned once you recall its number right on {LEARNED_DAYS} different days; a miss takes a day
           off.
         </p>
         {lessons.map((l, i) => {
@@ -301,7 +301,7 @@ function SeeStep({ lesson, rules, onBack, onDone }: StepProps) {
         {pattern && <p>{pattern}</p>}
         {noSurrender.length > 0 && (
           <p>
-            {noSurrender.map(handName).join(' and ')}: at your table, surrender comes first. These numbers are for when you can’t, like after a hit.
+            {noSurrender.map(handName).join(' and ')}: at your table, surrender comes first. These deviations are for when you can’t, like after a hit.
           </p>
         )}
       </div>

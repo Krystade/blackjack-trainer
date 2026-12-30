@@ -327,7 +327,7 @@ function Results({ result, history, onRetake, onDone, onDrill, onCard }: { resul
   );
 }
 
-const MISS_GROUP: Record<SectionId, string> = { basic: 'Basic strategy', count: 'Count', tc: 'True count', index: 'Indexes', bet: 'Bet ramp' };
+const MISS_GROUP: Record<SectionId, string> = { basic: 'Basic strategy', count: 'Count', tc: 'True count', index: 'Deviations', bet: 'Bet ramp' };
 const RED = new Set(['h', 'd']);
 
 /** One miss: the hand drawn small (or the question), then his answer struck over the right one. */
@@ -464,7 +464,7 @@ function TripCard({ profile, label, onBack }: { profile: Profile; label: string;
         </p>
       </section>
       <section>
-        <h3 className="trip-card-title">Top indexes</h3>
+        <h3 className="trip-card-title">Top deviations</h3>
         <ul className="trip-indexes">
           {tripIndexes(rules).map((x) => (
             <li key={x}>{x}</li>

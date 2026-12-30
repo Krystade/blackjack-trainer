@@ -120,7 +120,7 @@ test('Deviation quiz: Ask and Index fold into one line after the first answer', 
   await shotIf(page, 'f2-quiz-before');
 
   await answerAndReadStrip(page, anAnswer(page));
-  await expect(summary(page)).toHaveText(quizSummaryLine('All indices', DEFAULT_RULES));
+  await expect(summary(page)).toHaveText(quizSummaryLine('All deviations', DEFAULT_RULES));
   const after = await layout(page);
   await shotIf(page, 'f2-quiz-after');
   info.annotations.push({ type: 'gain', description: `quiz: controls ${before.controlsHeight} -> ${after.controlsHeight}px, hand up ${before.controlsBottom - after.controlsBottom}px` });

@@ -475,7 +475,7 @@ test.describe('#23 indexes', () => {
     // 16 v 10 is Rh: a two-card 16 surrenders at every count, so the stand
     // index is only the play once surrender is gone.
     await page.locator('[data-row="HARD:16"] [data-up="10"] button').click();
-    await expect(page.locator('[data-testid="chart-index-surrender-first"]')).toContainText('The stand index');
+    await expect(page.locator('[data-testid="chart-index-surrender-first"]')).toContainText('The stand deviation');
     // 12 v 4 is a plain hit cell: no such line.
     await page.locator('[data-row="HARD:12"] [data-up="4"] button').click();
     await expect(page.locator('[data-testid="chart-index-note"]')).toHaveText('12 v 4 · TC ≥ 0 · Stand · hit below');

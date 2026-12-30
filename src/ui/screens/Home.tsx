@@ -247,7 +247,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
                   {r.indicesPractised}/{r.indicesTotal}
                 </span>
                 {/* Wave B2 #10: the ladder's own figure and word. */}
-                <span className="readiness-label">indices practised</span>
+                <span className="readiness-label">deviations practised</span>
               </div>
             </div>
 

@@ -4,7 +4,7 @@ import { statsTab, withProfile, withStats, openStats } from './helpers';
 test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
 const tile = (page: Page) =>
-  page.locator('.readiness-stat', { has: page.locator('.readiness-label', { hasText: /^indices/ }) });
+  page.locator('.readiness-stat', { has: page.locator('.readiness-label', { hasText: /^deviations/ }) });
 
 async function homeIndexFigure(page: Page): Promise<{ practised: number; total: number; label: string }> {
   const [practised, total] = (await tile(page).locator('.readiness-value').innerText()).split('/').map(Number);
@@ -16,7 +16,7 @@ test('B2 #10: four misses on 16 v 10 read as practised on the tile, as on the la
   await withStats(page, { perIndex: { '16v10': { right: 0, wrong: 4 } } });
   await page.goto('/?e2e=1');
   const f = await homeIndexFigure(page);
-  expect(f).toEqual({ practised: 1, total: 17, label: 'indices practised' });
+  expect(f).toEqual({ practised: 1, total: 17, label: 'deviations practised' });
 });
 
 /** Wave B2 #22: Home and Stats count the same indices, on every profile shape. */
@@ -34,7 +34,7 @@ for (const [name, profile] of PROFILES) {
     await page.goto('/?e2e=1');
     const home = await homeIndexFigure(page);
     await openStats(page);
-    // E7 (deliberate change): an index table lists the indexes answered and
+    // E7 (deliberate change): an index table lists the deviations answered and
     // folds the rest into "N not seen yet", so its total is rows + N. These
     // answers are drill answers (no table slice), so Play's Indexes is all
     // "not seen" and the Drills tab's table holds them (D-R2).

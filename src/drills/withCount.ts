@@ -206,8 +206,8 @@ export function indexLine(
     // Wave A review: the Charts screen still marks 9 v 2 on 2 decks, so say
     // why the card has no index rather than a bare "No index here".
     const played = hand ? chartPlayedIndexes(hand.cards, hand.up, hand.ctx, rules) : [];
-    if (played.length === 0) return 'No index here';
-    return `No index at these rules: basic already ${played
+    if (played.length === 0) return 'No deviation here';
+    return `No deviation at these rules: basic already ${played
       .map((d) => `${PLAYS[d.action]} ${d.label.split(':')[0]!.trim()}`)
       .join('; ')}`;
   }

@@ -86,13 +86,13 @@ export function reviewHeading(source: 'review' | 'session', total: number): stri
 
 /** The line under it: what this is and how much is left. */
 export function reviewStatus(source: 'review' | 'session', total: number, left: number, noun: 'cell' | 'index' | 'hand'): string {
-  const plural = (n: number) => (noun === 'index' ? (n === 1 ? 'index' : 'indexes') : `${noun}${n === 1 ? '' : 's'}`);
+  const plural = (n: number) => (noun === 'index' ? (n === 1 ? 'deviation' : 'deviations') : `${noun}${n === 1 ? '' : 's'}`);
   if (source === 'session') return `Drilling ${total} ${plural(total)} from your session · ${left} left`;
   return `${total} ${plural(total)} due · ${left} left`;
 }
 
 /** The end state's headline. */
 export function reviewDoneLine(source: 'review' | 'session', total: number, noun: 'cell' | 'index' | 'hand'): string {
-  const what = total === 1 ? `the ${noun}` : `all ${total} ${noun === 'index' ? 'indexes' : `${noun}s`}`;
+  const what = total === 1 ? `the ${noun === 'index' ? 'deviation' : noun}` : `all ${total} ${noun === 'index' ? 'deviations' : `${noun}s`}`;
   return source === 'review' ? `Review done: ${what} answered right.` : `Done: ${what} from your session answered right.`;
 }

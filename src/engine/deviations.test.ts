@@ -54,7 +54,7 @@ describe('negative Hi-Lo indices match the published convention', () => {
  * and only single deck actually moves — to TC >= 2.
  *
  * No other per-deck deltas are invented here. The published I18 is a single
- * set, and practitioners commonly use shoe indices at every deck count
+ * set, and practitioners commonly use shoe deviations at every deck count
  * because the EV difference is negligible; guessing values would be exactly
  * the failure this trainer must not have.
  */

@@ -73,11 +73,11 @@ async function readRows(page: Page, testId: string) {
 
 test('E7: Play > Indexes lists the seeded indexes worst first with Early and Late', async ({ page }) => {
   await openStats(page);
-  const section = page.locator('details.stats-section').filter({ has: page.locator('summary', { hasText: /^Indexes$/ }) });
+  const section = page.locator('details.stats-section').filter({ has: page.locator('summary', { hasText: /^Deviations$/ }) });
   await expect(section).toHaveCount(1);
   await expect(section).toBeVisible();
   const table = page.getByTestId('play-index-table');
-  await expect(table.locator('thead th')).toHaveText(['Index', 'Accuracy', 'Early', 'Late']);
+  await expect(table.locator('thead th')).toHaveText(['Deviation', 'Accuracy', 'Early', 'Late']);
 
   const want = expectedRows(TABLE, TABLE_DIR);
   const got = await readRows(page, 'play-index-table');

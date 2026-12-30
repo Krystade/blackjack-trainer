@@ -110,7 +110,7 @@ function IndexLine({ entry }: { entry: IndexEntry }) {
  */
 function surrenderFirstLine(plays: readonly string[]): string {
   const names = [...new Set(plays.map((p) => p.toLowerCase()))].join(' and ');
-  return `Surrender comes first while it’s allowed. The ${names} index is for when it isn’t, e.g. after a hit.`;
+  return `Surrender comes first while it’s allowed. The ${names} deviation is for when it isn’t, e.g. after a hit.`;
 }
 
 const INDEX_GROUPS: readonly { id: IndexEntry['group']; title: string; term: TermId }[] = [
@@ -467,8 +467,8 @@ export function Charts({
               the cell being rung. */}
           <p className="charts-provenance">
             The basic strategy chart the trainer grades you against. A cell with a corner mark has a
-            count index that can change it: tap the cell to see it. Every index is listed under
-            Indexes, below the charts.
+            count index that can change it: tap the cell to see it. Every deviation is listed
+            under Deviations, below the charts.
           </p>
           {note && <p className="charts-note">{note}</p>}
 
@@ -662,14 +662,14 @@ export function Charts({
 
           <section className="chart-indexes" aria-labelledby="chart-indexes-title" data-testid="chart-indexes">
             <h2 className="chart-section-title" id="chart-indexes-title">
-              Indexes
+              Deviations
               <span className="chart-section-blurb">
                 Plays the <Term id="tc">true count</Term> changes. Once the count reaches the{' '}
                 <Term id="index">index</Term>, make that play; otherwise play the chart.
               </span>
             </h2>
             {/* Owner 2026-11-06: study them by the count they change at. */}
-            <div className="charts-modes index-order" role="group" aria-label="Index order">
+            <div className="charts-modes index-order" role="group" aria-label="Deviation order">
               {(['set', 'count'] as const).map((o) => (
                 <button
                   key={o}
@@ -704,7 +704,7 @@ export function Charts({
             {surrenderFirst.length > 0 && (
               <p className="chart-section-note" data-testid="chart-indexes-surrender-first">
                 {surrenderFirst.map((e) => `${e.hand} v ${e.dealer}`).join(', ')} sit on cells the chart
-                surrenders. Surrender comes first while it&rsquo;s allowed; those indexes are for when it
+                surrenders. Surrender comes first while it&rsquo;s allowed; those deviations are for when it
                 isn&rsquo;t, e.g. after a hit.
               </p>
             )}

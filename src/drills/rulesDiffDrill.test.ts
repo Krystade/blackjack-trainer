@@ -69,7 +69,7 @@ describe('planRulesDrill pools only what changes', () => {
     expect(plan.pool).toEqual([]);
     expect(plan.trayDecks).toBe(8);
     expect(sameChartNotice(plan)).toBe(
-      '6 decks and 8 decks use the same basic chart and the same index plays. What changes is the shoe: you divide by more decks. Practise reading the 8-deck tray.');
+      '6 decks and 8 decks use the same basic chart and the same deviations. What changes is the shoe: you divide by more decks. Practise reading the 8-deck tray.');
     const q0 = drawRulesQuestion(plan, 7, 0)!;
     const q1 = drawRulesQuestion(plan, 7, 1)!;
     expect([q0.kind, q0.side, q1.kind, q1.side]).toEqual(['tray-decks', 'b', 'tray-tc', 'b']);

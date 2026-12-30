@@ -205,7 +205,7 @@ export function tableMaskNote(item: QuizItem, rules: StrategyRules): string | nu
   if (atTable.action === item.correct) return null;
   return (
     `Your table allows surrender, where this hand is a ${atTable.action} at this count. ` +
-    `This index is the play when surrender is not on offer.`
+    `This deviation is the play when surrender is not on offer.`
   );
 }
 

@@ -32,7 +32,7 @@ describe('readiness', () => {
     expect(readiness(withCats({ hard: { right: 0, wrong: 0 } })).accuracyPct).toBeNull();
   });
 
-  // Wave B2 #10 (deliberate change): the tile used to count indexes answered
+  // Wave B2 #10 (deliberate change): the tile used to count deviations answered
   // RIGHT once ("seen"), beside the ladder's "practised" (3+ answers), so four
   // misses read "1/17 practised" over "0/17 seen". One figure now.
   it('counts an index as practised from three answers, right or wrong, as the ladder does', () => {
@@ -44,7 +44,7 @@ describe('readiness', () => {
     expect(r.indicesPractised).toBe(2);
     expect(r.indicesTotal).toBe(17);
     const rung = ladder(s, { sweepDone: true }).rungs.find((x) => x.id === 'deviations')!;
-    expect(rung.progress).toBe(`${r.indicesPractised}/${r.indicesTotal} indices practised`);
+    expect(rung.progress).toBe(`${r.indicesPractised}/${r.indicesTotal} deviations practised`);
   });
 });
 

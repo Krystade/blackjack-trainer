@@ -14,7 +14,7 @@ const CHIP_LABEL: Record<HandScope, string> = { hard: 'Hard', soft: 'Soft', pair
 const DECK_LABEL: Record<DeckSource, string> = {
   chart: 'Chart',
   custom: 'Custom',
-  indexes: 'Indexes',
+  indexes: 'Deviations',
   marked: 'Marked',
 };
 

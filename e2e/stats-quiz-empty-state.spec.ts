@@ -29,7 +29,7 @@ test('drill index answers with no quiz tally: a table, a caption, no "no answers
     perIndex: { '16v10': { right: 8, wrong: 4 }, '12v3': { right: 1, wrong: 3 }, ins: { right: 0, wrong: 2 } },
   });
   await expect(section.getByTestId('drill-index-table')).toBeVisible();
-  await expect(section.getByTestId('drill-index-caption')).toHaveText('Index answers from drills');
+  await expect(section.getByTestId('drill-index-caption')).toHaveText('Deviation answers from drills');
   await expect(section).not.toContainText(EMPTY);
 });
 

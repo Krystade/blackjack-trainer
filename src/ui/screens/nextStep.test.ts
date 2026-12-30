@@ -202,18 +202,18 @@ describe('nextStep (#28)', () => {
     expect(nextStep(stateAt(5), ctxFor(5))).toMatchObject({ kind: 'quiz' });
     const n = nextStep(withIndices(stateAt(5), 2, 1), ctxFor(5));
     expect(n.kind).toBe('quiz');
-    expect(n.why).toMatch(/^17 of 17 indices below 90% on their last answers: .* 2 of 3/);
+    expect(n.why).toMatch(/^17 of 17 deviations below 90% on their last answers: .* 2 of 3/);
     expect(nextStep(withIndices(stateAt(5), 9, 1), ctxFor(5)).kind).toBe('betsizing');
   });
 
   it('C14: each index is judged on its own last answers, not a pooled figure', () => {
-    // Fifteen indices at 30 of 30 and two at 1 of 3 pool to about 97%.
+    // Fifteen deviations at 30 of 30 and two at 1 of 3 pool to about 97%.
     const s = withIndices(stateAt(5), 30, 0);
     s.perIndex['ins'] = { right: 1, wrong: 2 };
     s.perIndex['16v10'] = { right: 1, wrong: 2 };
     const n = nextStep(s, ctxFor(5));
     expect(n.kind).toBe('quiz');
-    expect(n.why).toMatch(/^2 of 17 indices below 90%.*: Insurance 1 of 3, 16 v 10 1 of 3\.$/);
+    expect(n.why).toMatch(/^2 of 17 deviations below 90%.*: Insurance 1 of 3, 16 v 10 1 of 3\.$/);
     // Start asks exactly those indexes, worst first (C14 follow-up).
     expect(n.reviewIndexes).toEqual(['ins', '16v10']);
     expect(ladder(s, ctxFor(5)).rungs.find((r) => r.id === 'deviations')!.start).toMatchObject({ kind: 'quiz', reviewIndexes: ['ins', '16v10'] });
@@ -235,7 +235,7 @@ describe('nextStep (#28)', () => {
     expect(nextStep(s, { ...ctxFor(5), rules: { decks: 6, s17: false } }).kind).toBe('betsizing');
     const s17 = nextStep(s, { ...ctxFor(5), rules: { decks: 6, s17: true } });
     expect(s17.kind).toBe('quiz');
-    expect(s17.why).toMatch(/^1 of 18 indices/);
+    expect(s17.why).toMatch(/^1 of 18 deviations/);
   });
 
   it('F15: short or self-paced count runs do not count toward the counting step', () => {

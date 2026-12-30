@@ -267,7 +267,7 @@ test('Wave T: the mastery tiers are one tile per achievement, earned tiers dated
   await page.clock.setFixedTime(at(10));
   const today = key(new Date(2026, 9, 21, 12));
   const entry = (right: number, n: number) => ({ recent: '0'.repeat(n - right) + '1'.repeat(right), days: Array(n).fill(today) });
-  // Ten Illustrious 18 indices at 19 of their last 20 (silver's bar), the rest at 18.
+  // Ten Illustrious 18 deviations at 19 of their last 20 (silver's bar), the rest at 18.
   await withStats(page, {
     indexRecent: Object.fromEntries(I18_IDS.map((id, i) => [id, entry(i < 10 ? 19 : 18, 20)])),
     latencyHistory: Array.from({ length: 150 }, () => ({ category: 'pairs', elapsedMs: 900, correct: true, date: at(9).toISOString() })),
@@ -291,7 +291,7 @@ test('Wave T: the mastery tiers are one tile per achievement, earned tiers dated
   await expect(page.getByTestId('ach-index-i18-90')).toHaveAttribute('data-earned', '1');
   await expect(page.getByTestId('ach-index-i18-90')).toContainText('2026');
   await expect(page.getByTestId('ach-index-i18-95')).toHaveAttribute('data-earned', '0');
-  await expect(page.getByTestId('ach-index-i18-next')).toHaveText(`Silver: 10/${I18_IDS.length} indices at 19/20`);
+  await expect(page.getByTestId('ach-index-i18-next')).toHaveText(`Silver: 10/${I18_IDS.length} deviations at 19/20`);
   await expect(page.getByTestId('ach-accuracy-hard')).toHaveAttribute('data-tier', 'silver');
   await expect(page.getByTestId('ach-accuracy-hard-90')).toHaveAttribute('data-earned', '1');
   await expect(page.getByTestId('ach-accuracy-hard-next')).toHaveText('Gold: no answers in the last 180 days');

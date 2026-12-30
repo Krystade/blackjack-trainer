@@ -63,15 +63,15 @@ describe('#53 drawCountTc', () => {
 describe('#53 indexLine', () => {
   it('names the index that applied, or says none did', () => {
     expect(indexLine(correctPlay(hand('10', '6'), '10', 0, FULL_CTX, NO_LS), NO_LS)).toBe('Index: 16 v 10: stand at TC ≥ 0');
-    expect(indexLine(correctPlay(hand('10', '6'), '10', -1, FULL_CTX, NO_LS), NO_LS)).toBe('No index here');
+    expect(indexLine(correctPlay(hand('10', '6'), '10', -1, FULL_CTX, NO_LS), NO_LS)).toBe('No deviation here');
   });
-  it('Wave A: on an index cell short of its index, names the index instead of "No index here"', () => {
+  it('Wave A: on an index cell short of its index, names the index instead of "No deviation here"', () => {
     const h = { cards: hand('4', '8'), up: '2' as const, ctx: FULL_CTX };
     expect(indexLine(correctPlay(h.cards, h.up, 0, FULL_CTX, NO_LS), NO_LS, h)).toBe(
       'Index not reached at this count: 12 v 2: stand at TC ≥ +3',
     );
     const none = { cards: hand('10', 'K'), up: '4' as const, ctx: FULL_CTX };
-    expect(indexLine(correctPlay(none.cards, none.up, 0, FULL_CTX, NO_LS), NO_LS, none)).toBe('No index here');
+    expect(indexLine(correctPlay(none.cards, none.up, 0, FULL_CTX, NO_LS), NO_LS, none)).toBe('No deviation here');
   });
   it('Wave A: the picker text carries no threshold', () => {
     expect(indexPickerText({ id: '9v2', label: '9 v 2: double at TC ≥ +1', kind: 'hard', action: 'double', dir: 'gte' })).toBe('9 v 2 (double)');

@@ -42,13 +42,13 @@ test('the toggle reflects the profile it was given', async ({ page }) => {
   await withProfile(page, { surrenderIndices: false });
   await openProfileEditor(page);
   await expect(
-    page.locator(SURRENDER_ROW, { hasText: 'Surrender indices' }).locator('input'),
+    page.locator(SURRENDER_ROW, { hasText: 'Surrender deviations' }).locator('input'),
   ).not.toBeChecked();
 
   await withProfile(page, { surrenderIndices: true });
   await openProfileEditor(page);
   await expect(
-    page.locator(SURRENDER_ROW, { hasText: 'Surrender indices' }).locator('input'),
+    page.locator(SURRENDER_ROW, { hasText: 'Surrender deviations' }).locator('input'),
   ).toBeChecked();
 });
 
@@ -56,7 +56,7 @@ test('late surrender off disables the control instead of offering a dead setting
   await withProfile(page, { rules: { ls: false }, surrenderIndices: true });
   await openProfileEditor(page);
 
-  const row = page.locator(SURRENDER_ROW, { hasText: 'Surrender indices' });
+  const row = page.locator(SURRENDER_ROW, { hasText: 'Surrender deviations' });
   await expect(row.locator('input')).toBeDisabled();
   // ...and it reads as off, rather than a checked box that does nothing.
   await expect(row.locator('input')).not.toBeChecked();

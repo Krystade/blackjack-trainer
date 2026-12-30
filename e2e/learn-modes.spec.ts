@@ -91,7 +91,7 @@ test('today’s review counts a day; three days and it is learned', async ({ pag
   await page.clock.resume();
   await open(page, 'Learn deviations');
   // 16 v 10 was right today already.
-  await page.getByRole('button', { name: 'Today’s review: 4 numbers' }).click();
+  await page.getByRole('button', { name: 'Today’s review: 4 deviations' }).click();
   await recallAll(page);
   await expect(page.locator('[data-lesson="first"]')).toContainText('1 of 5 learned');
   await expect(page.getByRole('button', { name: /Today’s review/ })).toHaveCount(0);

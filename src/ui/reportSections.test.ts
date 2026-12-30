@@ -112,8 +112,8 @@ describe('playRowText (B2 #49): insurance reads like the play rows', () => {
     expect(playRowText(m)).toBe('10,6 v 10 · TC +0 · you played Hit · correct Stand — Basic strategy');
   });
   it('the unpriced note is singular for one miss', () => {
-    expect(unpricedNote(1)).toBe('Plus 1 index or insurance miss with no price.');
-    expect(unpricedNote(3)).toBe('Plus 3 index or insurance misses with no price.');
+    expect(unpricedNote(1)).toBe('Plus 1 deviation or insurance miss with no price.');
+    expect(unpricedNote(3)).toBe('Plus 3 deviation or insurance misses with no price.');
   });
 });
 

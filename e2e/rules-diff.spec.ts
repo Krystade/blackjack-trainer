@@ -96,7 +96,7 @@ test('rules differences: 6 ↔ 8 decks says the chart is the same and trains the
   await openRulesDiff(page);
   await page.getByRole('button', { name: '6 ↔ 8 decks', exact: true }).click();
   await expect(page.locator('.rules-diff-notice')).toHaveText(
-    '6 decks and 8 decks use the same basic chart and the same index plays. What changes is the shoe: you divide by more decks. Practise reading the 8-deck tray.');
+    '6 decks and 8 decks use the same basic chart and the same deviations. What changes is the shoe: you divide by more decks. Practise reading the 8-deck tray.');
   await expect(page.locator('.rules-diff-summary li')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
 

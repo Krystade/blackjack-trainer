@@ -307,7 +307,7 @@ export function GameStats({
           )}
           {(row.input.spec.shoeDecks === 4 || row.input.spec.shoeDecks === 5) && (
             <p>
-              A {row.input.spec.shoeDecks}-deck shoe is played with the multi-deck chart and index set, the ones the app uses for every shoe of 4 decks or more.
+              A {row.input.spec.shoeDecks}-deck shoe is played with the multi-deck chart and deviations, the ones the app uses for every shoe of 4 decks or more.
             </p>
           )}
           {!game.csm && (
@@ -338,7 +338,7 @@ export function GameStats({
           {game.midShoeEntry === 'unknown' && !game.csm && <p>Mid-shoe entry unknown: back-count methods are shown, marked by their style, but may not be allowed.</p>}
           <p data-testid="gs-profile">
             <strong>Profile:</strong> {shown?.profileName || profile.name} &mdash; Hi-Lo, {row.input.spec.tcRounding} true count,{' '}
-            {row.input.spec.indices ? 'its index set and insurance index' : 'basic strategy only (indices off)'}, its ramp with 1 unit = the min bet, capped at the max.
+            {row.input.spec.indices ? 'its deviations, insurance included' : 'basic strategy only (deviations off)'}, its ramp with 1 unit = the min bet, capped at the max.
           </p>
           {shown && (
             <p>
@@ -513,7 +513,7 @@ function VariantGameStats({ casino, game, editRules }: { casino: Casino; game: C
             </p>
           )}
           <p className="cas-note">
-            The count simulator models standard blackjack only. Counting {PRESET_LABEL[preset]} needs its own indexes and its own
+            The count simulator models standard blackjack only. Counting {PRESET_LABEL[preset]} needs its own deviations and its own
             simulation, which this app does not have, so no EV, risk or method figures are shown rather than wrong ones.
           </p>
         </div>

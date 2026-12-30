@@ -175,5 +175,5 @@ export function betRowText(m: GradedEvent): string {
 
 /** "Plus 1 index or insurance miss with no price." (B2 #49: singular for one). */
 export function unpricedNote(n: number): string {
-  return `Plus ${n} index or insurance ${n === 1 ? 'miss' : 'misses'} with no price.`;
+  return `Plus ${n} deviation or insurance ${n === 1 ? 'miss' : 'misses'} with no price.`;
 }

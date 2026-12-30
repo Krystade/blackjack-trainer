@@ -357,7 +357,7 @@ describe('deviationQuiz', () => {
       }
     });
 
-    it('distractorPct=100: every draw is a distractor, deviationId is omitted (undefined), label says no index applies', () => {
+    it('distractorPct=100: every draw is a distractor, deviationId is omitted (undefined), label says no deviation applies', () => {
       for (let i = 0; i < 300; i++) {
         const item = drawQuizItem(71000 + i, undefined, DEFAULT_RULES, 100);
         expect(item.isDistractor).toBe(true);

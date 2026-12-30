@@ -61,8 +61,8 @@ export const SETTINGS_REGISTRY: readonly SettingEntry[] = [
 
   // ---- Counting (the profile) ----
   p('profile.tcRounding', 'True count rounding', 'counting'),
-  p('profile.surrenderIndices', 'Surrender indices (Fab 4)', 'counting'),
-  p('profile.bjaExtras', 'BJA H17 extra indices', 'counting'),
+  p('profile.surrenderIndices', 'Surrender deviations (Fab 4)', 'counting'),
+  p('profile.bjaExtras', 'BJA H17 extra deviations', 'counting'),
   p('profile.playDepth', 'Deck estimation', 'counting', ['play']),
   p('profile.gradeDeviations', 'Grade with deviations', 'counting'),
 

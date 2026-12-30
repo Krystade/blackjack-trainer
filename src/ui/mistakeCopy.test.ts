@@ -14,10 +14,10 @@ describe('the miss note names the count that decided', () => {
 
   it('a running-count rule gets running-count notes', () => {
     expect(classCopyFor('missed-deviation', rcReason).note).toBe(
-      'Basic strategy is right at a running count of 0 or more, but the running count was negative, which decides this index whatever the true count rounds to.',
+      'Basic strategy is right at a running count of 0 or more, but the running count was negative, which decides this deviation whatever the true count rounds to.',
     );
     expect(classCopyFor('phantom-deviation', rcReason).note).toBe(
-      'You deviated, but the running count was negative, so this index did not apply, whatever the true count rounds to.',
+      'You deviated, but the running count was negative, so this deviation did not apply, whatever the true count rounds to.',
     );
     expect(classCopyFor('missed-deviation', rcReason).label).toBe(CLASS_COPY['missed-deviation'].label);
   });

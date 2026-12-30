@@ -158,7 +158,7 @@ function PlaySheet({ title, ctx, onClosed }: SheetProps) {
       {/* Owner 2026-11-06: the rest lives in the profile only. */}
       <p className="settings-note" data-testid="play-sheet-more">
         How often count checks come and what they ask, dealer pace and mistake rate, the cut card, the bet
-        ramp and which indexes are in the profile.
+        ramp and which deviations are in the profile.
       </p>
       <ResetBankrollRow onReset={() => setBankrollReset(true)} />
 

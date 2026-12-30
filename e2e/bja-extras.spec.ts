@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { withProfile, withSettings } from './helpers';
 
 /**
- * B9: the opt-in BJA H17 extra indices, end to end -- the profile toggle, the
+ * B9: the opt-in BJA H17 extra deviations, end to end -- the profile toggle, the
  * Charts list and its soft-cell markers, and the Deviation quiz picker.
  */
 
@@ -34,7 +34,7 @@ const A8_V4 = 'tr[data-row="SOFT:19"] td[data-up="4"]';
 test('the toggle is off by default and disabled under S17', async ({ page }) => {
   await withProfile(page);
   await openProfileEditor(page);
-  const row = page.locator(TOGGLE_ROW, { hasText: 'BJA H17 extra indices' });
+  const row = page.locator(TOGGLE_ROW, { hasText: 'BJA H17 extra deviations' });
   await expect(row.locator('input')).not.toBeChecked();
   await expect(row.locator('input')).toBeEnabled();
 
@@ -73,7 +73,7 @@ test('the quiz offers the extras only when on', async ({ page }) => {
   expect(off).not.toContain('A,8 v 4 (double)');
 });
 
-test('a saved pin on an extra falls back to All indices', async ({ page }) => {
+test('a saved pin on an extra falls back to All deviations', async ({ page }) => {
   await withProfile(page, { bjaExtras: false });
   await withSettings(page, { drill: { quizIndex: 'A8v4' } });
   await openDeviationQuiz(page);

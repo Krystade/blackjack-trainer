@@ -385,7 +385,7 @@ export const TERMS: Record<TermId, TermEntry> = {
   },
   'grade-deviations': {
     label: 'Grade with deviations',
-    def: 'On, index plays and insurance are graded at the true count, so you have to play the count. Off, every hand is graded by basic strategy at every count, insurance included.',
+    def: 'On, deviations and insurance are graded at the true count, so you have to play the count. Off, every hand is graded by basic strategy at every count, insurance included.',
   },
   'vary-bets': {
     label: 'Vary bets with the count',

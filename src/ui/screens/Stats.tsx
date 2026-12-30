@@ -432,7 +432,7 @@ const TAB_LABEL: Record<StatsTab, string> = {
 /** Which tab each section title belongs to. */
 const SECTION_TAB: Record<string, StatsTab> = {
   'Accuracy by category': 'play',
-  'Indexes': 'play',
+  'Deviations': 'play',
   'Mistake types': 'play',
   'Cost of mistakes': 'play',
   'Bet or sit': 'play',
@@ -771,7 +771,7 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
     const hand =
       unpricedHand === 0
         ? ''
-        : ` ${unpricedHand} further ${unpricedHand === 1 ? 'mistake is' : 'mistakes are'} counted above but not priced: index mistakes depend on the count, which this pricing can't see.`;
+        : ` ${unpricedHand} further ${unpricedHand === 1 ? 'mistake is' : 'mistakes are'} counted above but not priced: deviation mistakes depend on the count, which this pricing can't see.`;
     return kinds + hand;
   })();
 
@@ -1271,9 +1271,9 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
       </CollapsibleSection>
 
       <CollapsibleSection
-        title={<>Indexes</>}
+        title={<>Deviations</>}
         className="stats-section"
-        dataTab={SECTION_TAB['Indexes']}
+        dataTab={SECTION_TAB['Deviations']}
         defaultOpen={false}
       >
           {/* E7: every index the profile is graded on (24 with surrender
@@ -1896,7 +1896,7 @@ export function Stats({ activeProfile, settings, onSettingsChange, onNavigate }:
             Object.keys(drillIndex).length === 0 ? (
               <p className="stats-detail">No deviation quiz answers yet.</p>
             ) : (
-              <p className="stats-detail" data-testid="drill-index-caption">Index answers from drills</p>
+              <p className="stats-detail" data-testid="drill-index-caption">Deviation answers from drills</p>
             )
           ) : (
             <div className="stats-headline">

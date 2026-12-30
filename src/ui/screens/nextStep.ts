@@ -292,7 +292,7 @@ function deviationsCard(stats: Stats, rules?: IndexRules): Card | null {
     return {
       kind: 'quiz',
       title: 'Learn the deviations',
-      why: `${unpractised.length} of ${active.length} indices have fewer than ${MIN_INDEX_ANSWERS} answers.`,
+      why: `${unpractised.length} of ${active.length} deviations have fewer than ${MIN_INDEX_ANSWERS} answers.`,
     };
   }
   const short = active
@@ -307,7 +307,7 @@ function deviationsCard(stats: Stats, rules?: IndexRules): Card | null {
     return {
       kind: 'quiz',
       title: 'Learn the deviations',
-      why: `${short.length} of ${active.length} indices below ${pctDown(INDEX_TARGET)}% on their last answers: ${named}.`,
+      why: `${short.length} of ${active.length} deviations below ${pctDown(INDEX_TARGET)}% on their last answers: ${named}.`,
       // Start drills exactly the short ones, worst first.
       reviewIndexes: short.map((x) => x.d.id),
     };
@@ -393,7 +393,7 @@ export function ladder(stats: Stats, ctx: LadderContext): Ladder {
     {
       id: 'deviations',
       card: deviationsCard(stats, ctx.rules),
-      progress: `${practised}/${active.length} indices practised`,
+      progress: `${practised}/${active.length} deviations practised`,
       passedStart: { kind: 'quiz' },
     },
     {
@@ -483,8 +483,8 @@ export function ladder(stats: Stats, ctx: LadderContext): Ladder {
         title: `Review ${n} due`,
         why:
           due.cells.length > 0 && due.indexes.length > 0
-            ? `${due.cells.length} cells and ${due.indexes.length} indexes are due for review. Start reviews the ${flash ? 'cells' : 'indexes'}.`
-            : `${n} ${flash ? (n === 1 ? 'cell' : 'cells') : n === 1 ? 'index' : 'indexes'} ${n === 1 ? 'is' : 'are'} due for review.`,
+            ? `${due.cells.length} cells and ${due.indexes.length} deviations are due for review. Start reviews the ${flash ? 'cells' : 'deviations'}.`
+            : `${n} ${flash ? (n === 1 ? 'cell' : 'cells') : n === 1 ? 'deviation' : 'deviations'} ${n === 1 ? 'is' : 'are'} due for review.`,
         progress: cats,
         ...(flash ? { reviewCells: due.cells } : { reviewIndexes: due.indexes }),
       },

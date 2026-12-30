@@ -722,13 +722,13 @@ test('deviation quiz: answer shows feedback with the index/label text', async ({
   await shot(page, '20-quiz-feedback');
 });
 
-test('deviation quiz: "Off-index hands" segmented control persists quizDistractorPct across reload', async ({ page }) => {
+test('deviation quiz: "No-deviation hands" segmented control persists quizDistractorPct across reload', async ({ page }) => {
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
   await page.getByRole('button', { name: 'Deviation quiz', exact: true }).click();
 
   await page.locator('details.drill-options > summary').click();
-  const mixRow = page.locator('.settings-row', { hasText: 'Off-index hands' });
+  const mixRow = page.locator('.settings-row', { hasText: 'No-deviation hands' });
   await expect(mixRow.getByRole('button', { name: '0%', exact: true })).toHaveClass(/segmented-btn-active/);
 
   await mixRow.getByRole('button', { name: '50%', exact: true }).click();
@@ -738,7 +738,7 @@ test('deviation quiz: "Off-index hands" segmented control persists quizDistracto
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
   await page.getByRole('button', { name: 'Deviation quiz', exact: true }).click();
   await page.locator('details.drill-options > summary').click();
-  const mixRowAfterReload = page.locator('.settings-row', { hasText: 'Off-index hands' });
+  const mixRowAfterReload = page.locator('.settings-row', { hasText: 'No-deviation hands' });
   await expect(mixRowAfterReload.getByRole('button', { name: '50%', exact: true })).toHaveClass(/segmented-btn-active/);
 });
 
@@ -756,7 +756,7 @@ test('deviation quiz distractors: quizDistractorPct 100 always shows the "no ind
   await page.getByRole('button', { name: 'Deviation quiz', exact: true }).click();
   await expect(page.locator('.drill-heading')).toHaveText('Deviation quiz');
 
-  await expect(page.locator('.settings-row', { hasText: 'Off-index hands' })).toHaveCount(1);
+  await expect(page.locator('.settings-row', { hasText: 'No-deviation hands' })).toHaveCount(1);
   await shot(page, '61-quiz-distractor-question');
 
   const insurancePrompt = page.locator('.quiz-insurance-prompt');

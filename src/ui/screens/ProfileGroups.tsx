@@ -182,9 +182,9 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
             id="tc-rounding"
             note={
               <>
-                Floor and truncate agree on positive counts but not on negative ones, which matters for index plays
+                Floor and truncate agree on positive counts but not on negative ones, which matters for deviations
                 like 12 against a 4 and 13 against a 2. Match your book, or the trainer will mark those deviations
-                wrong. With Truncate or Round, the zero-count indices go by the running count at the table: stand on 16 v 10
+                wrong. With Truncate or Round, the zero-count deviations go by the running count at the table: stand on 16 v 10
                 and 12 v 4 when the running count is 0 or more, hit at any negative running count (the BJA chart&rsquo;s
                 &ldquo;0&minus;&rdquo;; 15 v 10 surrender and A,8 v 6 too, where on).
               </>
@@ -207,7 +207,7 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
           dealer never offers the play, so every index in the set is
           unreachable and a live control would be a lie. */}
       <Toggle
-        label="Surrender indices (Fab 4)"
+        label="Surrender deviations (Fab 4)"
         term="fab-4"
         note={
           <>
@@ -215,7 +215,7 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
             surrender 16 against an 8 at +4 where basic strategy hits, and stop surrendering 15 against a 10 below 0
             where basic strategy surrenders. Four hands change when the dealer stands on soft 17, six when the dealer
             hits it; 16 against a 10 and 16 against an ace (and 17 against an ace when the dealer hits soft 17) are
-            surrendered at every count. These are six-deck indices: single and double deck surrender by their own
+            surrendered at every count. These are six-deck deviations: single and double deck surrender by their own
             basic strategy chart instead.
           </>
         }
@@ -229,7 +229,7 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
       ) : (
         draft.rules.decks < FAB_4_MIN_DECKS && (
           <p className="stats-detail">
-            These are six-deck indices. Single and double deck surrender by their own basic strategy chart instead.
+            These are six-deck deviations. Single and double deck surrender by their own basic strategy chart instead.
           </p>
         )
       )}
@@ -237,7 +237,7 @@ function CountingGroup({ profile: draft, onChange: update }: ProfileGroupProps) 
           gated on the dealer hitting soft 17 the way the Fab 4 is gated on
           late surrender. */}
       <Toggle
-        label="BJA H17 extra indices"
+        label="BJA H17 extra deviations"
         term="bja-extras"
         note={
           <>
@@ -619,7 +619,7 @@ function RulesGroup({ profile: draft, onChange: update }: ProfileGroupProps) {
           term="hot-shoe"
           note={
             <>
-              Here, true counts of +2 to +5 come up almost twice as often, so index plays and big bets get practice.
+              Here, true counts of +2 to +5 come up almost twice as often, so deviations and big bets get practice.
               These sessions are labelled Hot shoe and don&rsquo;t change your bankroll.
             </>
           }

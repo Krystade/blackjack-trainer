@@ -56,6 +56,6 @@ describe('summary lines', () => {
     expect(mixedSummaryLine(drill({ scopes: ['pairs'], deck: 'marked' }), { ...DEFAULT_RULES, decks: 1 })).toBe(
       `Marked · Pairs · 1D ${DEFAULT_RULES.s17 ? 'S17' : 'H17'}`,
     );
-    expect(quizSummaryLine('All indices', { ...DEFAULT_RULES, decks: 6, s17: false })).toBe('All indices · 6D H17');
+    expect(quizSummaryLine('All deviations', { ...DEFAULT_RULES, decks: 6, s17: false })).toBe('All deviations · 6D H17');
   });
 });

@@ -158,7 +158,7 @@ describe('Review N due (W2)', () => {
     const q = { ...deckOf(ACTIVE.slice(0, 15), card(2, NOW - DAY)), notAnIndex: card(2, NOW - DAY) };
     const l = ladder(stateAt(5), ctx(deckOf(CELLS.slice(0, 5), card(2, NOW - DAY)), q));
     expect(l.step).toMatchObject({ card: 'review', kind: 'quiz', title: 'Review 15 due' });
-    expect(l.step.why).toBe('5 cells and 15 indexes are due for review. Start reviews the indexes.');
+    expect(l.step.why).toBe('5 cells and 15 deviations are due for review. Start reviews the deviations.');
     expect(l.step.reviewCells).toBeUndefined();
     expect(l.step.reviewIndexes).toEqual([...ACTIVE.slice(0, 15)].sort());
   });
@@ -170,7 +170,7 @@ describe('Review N due (W2)', () => {
     const due = (n: number) => deckOf(ACTIVE.slice(0, n), card(3, NOW - DAY));
     expect(ladder(stateAt(8), ctx({}, due(7))).step.card).toBe('stale');
     const l = ladder(stateAt(8), ctx({}, due(8)));
-    expect(l.step).toMatchObject({ card: 'review', kind: 'quiz', title: 'Review 8 due', why: '8 indexes are due for review.' });
+    expect(l.step).toMatchObject({ card: 'review', kind: 'quiz', title: 'Review 8 due', why: '8 deviations are due for review.' });
     expect(l.step.reviewIndexes).toEqual([...ACTIVE.slice(0, 8)].sort());
     const all = ladder(stateAt(8), ctx({}, due(17)));
     expect(all.step).toMatchObject({ card: 'review', kind: 'quiz', title: 'Review 17 due' });

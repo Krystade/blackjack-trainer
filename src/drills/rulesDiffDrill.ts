@@ -364,5 +364,5 @@ export function sameChartNotice(plan: RulesDrillPlan): string | null {
   const tail = plan.trayDecks
     ? ` What changes is the shoe: you divide by more decks. Practise reading the ${plan.trayDecks}-deck tray.`
     : '';
-  return `${A} and ${B} use the same basic chart${plan.diff.indices.length === 0 ? ' and the same index plays.' : '.'}${tail}`;
+  return `${A} and ${B} use the same basic chart${plan.diff.indices.length === 0 ? ' and the same deviations.' : '.'}${tail}`;
 }

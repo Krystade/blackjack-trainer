@@ -39,7 +39,7 @@ describe('pre-trip check', () => {
     const ok = { n: 10, right: 10, passed: true, misses: [] };
     const sections = { basic: ok, count: ok, tc: ok, bet: ok, index: { n: 18, right: 16, passed: false, misses: ['a', 'b'] } };
     expect(overallPassed(sections)).toBe(false);
-    expect(verdictLine({ sections, passed: false })).toBe('Not ready: 2 indexes missed');
+    expect(verdictLine({ sections, passed: false })).toBe('Not ready: 2 deviations missed');
     expect(overallPassed({ ...sections, index: ok })).toBe(true);
   });
 });

@@ -25,7 +25,7 @@ export const CLASS_COPY: Record<Exclude<MistakeClass, 'correct'>, { label: strin
   },
   'wrong-anyway': {
     label: 'Wrong either way',
-    note: 'Neither the basic strategy play nor the index play. Worth a slow look at this hand.',
+    note: 'Neither the basic strategy play nor the deviation. Worth a slow look at this hand.',
   },
   timeout: {
     label: 'Out of time',
@@ -45,8 +45,8 @@ export const CLASS_COPY: Record<Exclude<MistakeClass, 'correct'>, { label: strin
  */
 const RC_COPY: Partial<Record<Exclude<MistakeClass, 'correct'>, string>> = {
   'missed-deviation':
-    'Basic strategy is right at a running count of 0 or more, but the running count was negative, which decides this index whatever the true count rounds to.',
-  'phantom-deviation': 'You deviated, but the running count was negative, so this index did not apply, whatever the true count rounds to.',
+    'Basic strategy is right at a running count of 0 or more, but the running count was negative, which decides this deviation whatever the true count rounds to.',
+  'phantom-deviation': 'You deviated, but the running count was negative, so this deviation did not apply, whatever the true count rounds to.',
 };
 
 export function classCopyFor(classification: Exclude<MistakeClass, 'correct'>, reason: string | undefined): { label: string; note: string } {

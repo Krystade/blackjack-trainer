@@ -68,7 +68,7 @@ const timed = (cards: number, secondsPerDeck: number) => ({
 const i18 = ILLUSTRIOUS_18.filter((d) => d.active).map((d) => d.id);
 const fab = FAB_4_S17.map((d) => d.id);
 const fabH17 = FAB_4_H17.map((d) => d.id);
-/** Every Illustrious 18 index at `right` of its last 20, except the first at `firstRight`. */
+/** Every Illustrious 18 deviation at `right` of its last 20, except the first at `firstRight`. */
 const i18At = (right: number, firstRight = right) => ({
   ...recentFor(i18, right, I18_WINDOW - right),
   [i18[0]!]: entry('0'.repeat(I18_WINDOW - firstRight) + '1'.repeat(firstRight)),
@@ -123,7 +123,7 @@ const CASES: Record<string, [AchievementContext, AchievementContext]> = {
   'accuracy-pairs-95': [ctx({ stats: { latencyHistory: latency('pairs', 189, 11) } }), ctx({ stats: { latencyHistory: latency('pairs', 190, 10) } })],
   'accuracy-pairs-99': [ctx({ stats: { latencyHistory: latency('pairs', 197, 3) } }), ctx({ stats: { latencyHistory: latency('pairs', 198, 2) } })],
   'chart-sweep': [ctx(), ctx({ stats: { masterySweepsCompleted: 1 } })],
-  // Every Illustrious 18 index at once, on its last 20 answers: one index a
+  // Every Illustrious 18 deviation at once, on its last 20 answers: one index a
   // single answer short holds the whole set back.
   'index-i18-90': [ctx({ stats: { indexRecent: i18At(18, 17) } }), ctx({ stats: { indexRecent: i18At(18) } })],
   'index-i18-95': [ctx({ stats: { indexRecent: i18At(19, 18) } }), ctx({ stats: { indexRecent: i18At(19) } })],
@@ -240,10 +240,10 @@ describe('achievements', () => {
     expect(acc.fraction).toBeCloseTo(0.495);
     expect(acc.note).toBe(`100% over the last 100`);
     expect(ACCURACY_WINDOW).toBe(200);
-    // An index set: the share of its indices at the bar now.
+    // An index set: the share of its deviations at the bar now.
     const set = statusOf(ctx({ stats: { indexRecent: { ...recentFor(i18.slice(0, 10), 19, 1), ...recentFor(i18.slice(10), 18, 2) } } }), 'index-i18-95');
     expect(set.fraction).toBeCloseTo(10 / i18.length);
-    expect(set.note).toBe(`10/${i18.length} indices at 19/20`);
+    expect(set.note).toBe(`10/${i18.length} deviations at 19/20`);
   });
 
   it('the tier bars: 90, 95 and 99% of each window, in whole answers', () => {
@@ -300,7 +300,7 @@ describe('achievements', () => {
     }
     for (const indexRecent of [null, 'junk', 7]) {
       const s = statusOf(ctx({ stats: { indexRecent: indexRecent as unknown as Stats['indexRecent'] } }), 'index-i18-90');
-      expect(s.note).toBe(`0/${i18.length} indices at 18/20`);
+      expect(s.note).toBe(`0/${i18.length} deviations at 18/20`);
     }
   });
 
@@ -411,7 +411,7 @@ describe('Illustrious 18 on a 1- or 2-deck profile (C16)', () => {
       const c = { ...ctx({ stats: { indexRecent: recentFor(noNine, 18, 2) } }), rules: { ...DEFAULT_RULES, decks } };
       const s = statusOf(c, 'index-i18-90');
       expect(s.earned).toBe(true);
-      expect(s.note).toBe(`${noNine.length}/${noNine.length} indices at 18/20`);
+      expect(s.note).toBe(`${noNine.length}/${noNine.length} deviations at 18/20`);
     });
   }
   it('6 decks (and no rules) still need 9 v 2', () => {

@@ -464,7 +464,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <div className="drills-nav">
         {/* Owner 2026-12-28: the modes that teach, before the drills that test. */}
         <h2 className="drills-group-title">Learn</h2>
-        {entry('learndev', 'Learn deviations', 'When the count changes the play: a few numbers at a time, taught before they are asked.')}
+        {entry('learndev', 'Learn deviations', 'When the count changes the play: a few at a time, taught before they are asked.')}
         {entry('learncount', 'Learn to count', 'Card values, pairs that cancel, then short runs with the total fading out.')}
         {entry('learntc', 'Learn the true count', 'Divide by whole decks, then half decks, then below zero.')}
 
