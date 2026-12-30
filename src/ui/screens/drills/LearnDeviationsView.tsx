@@ -176,6 +176,10 @@ function LearnHub({
             By dealer card
           </button>
         </div>
+        <p>
+          Finishing a lesson’s steps opens the next one. A number is learned once you recall it right on {LEARNED_DAYS} different days; a miss takes a day
+          off.
+        </p>
         {lessons.map((l, i) => {
           const known = l.devs.filter((d) => isKnown(progress, d.id, rules)).length;
           const steps = stepsDone(progress, l.id);
@@ -194,6 +198,7 @@ function LearnHub({
                   {i + 1} · {l.name}
                 </span>
                 <span className="learn-lesson-count">
+                  {steps >= LESSON_STEPS.length && known < l.devs.length ? 'Steps done · ' : ''}
                   {known} of {l.devs.length} learned
                 </span>
               </span>
@@ -224,7 +229,6 @@ function LearnHub({
           />
         </label>
         <p>Splitting 10s draws attention at a table, so many counters leave it out.</p>
-        <p>A number is learned once you recall it right on {LEARNED_DAYS} different days. Missing it takes a day off.</p>
       </div>
     </div>
   );
