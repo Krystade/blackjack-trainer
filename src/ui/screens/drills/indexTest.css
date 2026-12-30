@@ -66,6 +66,11 @@
   padding: 0;
 }
 
+/* The insurance question sits where the cards do, no lower. */
+.index-test-screen .insurance-deal {
+  padding-top: 0;
+}
+
 /* A little tighter than the shared drill layout, for the same reason: the
    prompt, the table, a miss strip and the keypad share one phone screen. */
 .index-test-screen .drill-inline-controls {

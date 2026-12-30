@@ -42,3 +42,10 @@
 .bottom-sheet .numpad-halves .numpad-half {
   grid-area: half;
 }
+
+/* Owner 2026-12-30: "Don't know" shares OK's row, so the keypad grows by none. */
+.numpad-foot > .numpad-dont-know {
+  flex: 1;
+  font-size: var(--fs-md);
+  color: var(--ink-dim);
+}

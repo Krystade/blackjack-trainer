@@ -250,6 +250,12 @@
   border-radius: 10px;
   font-size: var(--fs-lg);
 }
+.learn-pad .learn-dont-know {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  font-size: var(--fs-md);
+  color: var(--ink-dim);
+}
 .learn-pad .is-said {
   border-color: var(--accent);
   color: var(--accent);

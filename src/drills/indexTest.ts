@@ -181,7 +181,14 @@ export function answerWasShown(session: IndexTestSession, id: DeviationId): bool
   return session.shown.includes(id);
 }
 
-export function gradeIndexTest(item: IndexTestItem, answer: number): boolean {
+/**
+ * What "Don't know" records as `taken` (owner 2026-12-30): a miss with no
+ * number given, so a blank is never dressed up as a guess.
+ */
+export const DONT_KNOW_ANSWER = 'dont-know';
+
+/** `null` is "Don't know": always a miss. */
+export function gradeIndexTest(item: IndexTestItem, answer: number | null): boolean {
   return answer === item.index;
 }
 
@@ -211,7 +218,7 @@ export function narrateIndexTestCorrection(item: IndexTestItem, correct: boolean
 }
 
 /** An index event: tallied per index, never against a chart cell; no latency, no price. */
-export function buildIndexTestEvent(item: IndexTestItem, answer: number): GradedEvent {
+export function buildIndexTestEvent(item: IndexTestItem, answer: number | null): GradedEvent {
   const correct = gradeIndexTest(item, answer);
   const insurance = item.cards === null;
   const category = insurance
@@ -225,7 +232,7 @@ export function buildIndexTestEvent(item: IndexTestItem, answer: number): Graded
     category,
     correct,
     classification: correct ? 'correct' : 'missed-deviation',
-    taken: String(answer),
+    taken: answer === null ? DONT_KNOW_ANSWER : String(answer),
     expected: String(item.index),
     reason: item.label,
     deviationId: item.deviationId,

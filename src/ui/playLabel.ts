@@ -1,4 +1,5 @@
 import type { Action } from '../engine/deviations';
+import { DONT_KNOW_ANSWER } from '../drills/indexTest';
 import { SELF_REPORT_HAD, SELF_REPORT_MISSED, TIMEOUT_ANSWER } from '../drills/gradeAnswer';
 
 export const ACTION_LABEL: Record<Action, string> = {
@@ -27,5 +28,6 @@ export function playLabel(value: string): string {
   if (value === TIMEOUT_ANSWER) return 'Nothing — time ran out';
   if (value === SELF_REPORT_HAD) return 'Said you had it';
   if (value === SELF_REPORT_MISSED) return 'Said you missed it';
+  if (value === DONT_KNOW_ANSWER) return 'Said you didn’t know';
   return value;
 }

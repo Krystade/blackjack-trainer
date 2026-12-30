@@ -29,6 +29,8 @@
 
 /** The largest correction believed: a status bar plus slack. Anything beyond is a bad reading. */
 const MAX_GAP_PX = 120;
+/** When to read again after launch. */
+const SETTLE_MS = [250, 1000, 3000];
 
 /**
  * How far to move bottom-pinned bars (CSS px, never positive): where a fixed
@@ -55,6 +57,20 @@ export function appHeightPx(viewportHeight: number): number | null {
   return Math.floor(viewportHeight);
 }
 
+/**
+ * 2026-12-30: Jack's review screen still scrolled 50px. Its layout fits only an
+ * `--app-h` of 812 over a 762px page, so the one reading at launch was the
+ * whole screen (his phone has logged `innerHeight` 812 at load) and no resize
+ * event followed when the page settled below the status bar. So the page is
+ * watched, not just the event (watchViewportGap), and with no top inset --
+ * nothing drawn under the status bar -- a fixed box shorter than `innerHeight`
+ * is the page itself, not WebKit 237961: `innerHeight` is the stale one.
+ */
+export function pageHeightPx(innerHeight: number, fixedBottom: number, safeTop: number): number {
+  const short = fixedBottom > 0 && fixedBottom < innerHeight && innerHeight - fixedBottom <= MAX_GAP_PX;
+  return safeTop === 0 && short ? fixedBottom : innerHeight;
+}
+
 /** Measure once and publish `--vp-gap` and `--app-h` on <html>. Returns the gap set, or null outside standalone. */
 export function applyViewportGap(doc: Document = document): number | null {
   const win = doc.defaultView;
@@ -67,10 +83,14 @@ export function applyViewportGap(doc: Document = document): number | null {
     return el;
   };
   const fixed = probe('position:fixed;bottom:0;height:0');
-  const gap = vpGapPx(fixed.getBoundingClientRect().bottom, win.innerHeight);
+  const inset = probe('position:fixed;top:0;height:env(safe-area-inset-top, 0px)');
+  const fixedBottom = fixed.getBoundingClientRect().bottom;
+  const height = pageHeightPx(win.innerHeight, fixedBottom, inset.getBoundingClientRect().height);
+  const gap = vpGapPx(fixedBottom, height);
   fixed.remove();
+  inset.remove();
   doc.documentElement.style.setProperty('--vp-gap', `${gap}px`);
-  const appH = appHeightPx(win.innerHeight);
+  const appH = appHeightPx(height);
   if (appH !== null) doc.documentElement.style.setProperty('--app-h', `${appH}px`);
   return gap;
 }
@@ -81,6 +101,13 @@ export function watchViewportGap(): void {
   const run = () => requestAnimationFrame(() => applyViewportGap());
   run();
   window.addEventListener('resize', run);
+  window.visualViewport?.addEventListener('resize', run);
+  window.addEventListener('pageshow', run);
+  // The launch reading can be the whole screen, and iOS may settle the page
+  // without a resize event: read again while it settles, and at every tap,
+  // before the tap's own screen is laid out.
+  for (const ms of SETTLE_MS) window.setTimeout(run, ms);
+  window.addEventListener('pointerdown', run, { passive: true });
   window.addEventListener('orientationchange', run);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') run();

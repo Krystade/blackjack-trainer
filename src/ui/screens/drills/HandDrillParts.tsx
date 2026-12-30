@@ -125,9 +125,25 @@ export function InsuranceBar({ onAnswer }: { onAnswer: (taken: string) => void }
   );
 }
 
+/**
+ * The insurance question on the same spot as a dealt hand: the dealer's Ace,
+ * with the words where the player's cards go. It used to be a line centred in
+ * all the spare height, far from the count and jumping between questions.
+ */
+export function InsuranceDeal() {
+  return (
+    <div className="dealt-beside insurance-deal">
+      <div className="dealer-area">
+        <PlayingCard card={{ rank: 'A', suit: 's' }} />
+      </div>
+      <div className="quiz-insurance-prompt">Dealer shows an Ace. Insurance?</div>
+    </div>
+  );
+}
+
 /** The dealer's up card over the player's hand, or the insurance question. */
 export function DealtHand({ cards, up, beside = false }: { cards: Card[] | null; up: Rank; /** Dealer beside the hand: leaves a miss room to show without scrolling. */ beside?: boolean }) {
-  if (cards === null) return <div className="quiz-insurance-prompt">Dealer shows an Ace. Insurance?</div>;
+  if (cards === null) return <InsuranceDeal />;
   return (
     <div className={beside ? 'dealt-beside' : 'dealt-stacked'}>
       <div className="dealer-area">

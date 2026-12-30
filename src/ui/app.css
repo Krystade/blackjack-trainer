@@ -1535,14 +1535,14 @@ button {
   padding: 0.25rem 0;
 }
 
-.quiz-insurance-prompt {
-  flex: 1;
-  display: flex;
+.insurance-deal {
   align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  text-align: center;
+}
+.quiz-insurance-prompt {
+  max-width: 10.5rem;
+  text-align: left;
   font-size: var(--fs-md);
+  line-height: 1.35;
 }
 
 .quiz-label {

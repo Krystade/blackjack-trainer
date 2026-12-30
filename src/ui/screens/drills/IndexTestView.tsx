@@ -47,7 +47,7 @@ import { useVoiceToggle, usePushToTalk, startPushToTalk } from '../../voiceSessi
 import { useEyesFreeToggle } from '../../eyesFreeSession';
 import { DrillModeControls } from './DrillModeControls';
 import { QuizAskSwitch } from './QuizAskSwitch';
-import { ReviewStatusLine } from './HandDrillParts';
+import { InsuranceDeal, ReviewStatusLine } from './HandDrillParts';
 import { DealerRows, IndexPad } from './LearnParts';
 import type { Deviation } from '../../../engine/deviations';
 import { afterQueueAnswer, indexReason } from '../../../drills/learnDeviations';
@@ -62,7 +62,8 @@ interface IndexResult {
   correct: boolean;
   cards: Card[] | null;
   up: Rank;
-  answer: number;
+  /** null: "Don't know". */
+  answer: number | null;
   index: number;
   playLine: string;
   review: string | null;
@@ -206,7 +207,7 @@ export function IndexTestView({
     promptShownAtRef.current = performance.now();
   };
 
-  const submit = (answer: number, channel: AnswerChannel = SCREEN_CHANNEL) => {
+  const submit = (answer: number | null, channel: AnswerChannel = SCREEN_CHANNEL) => {
     if (phaseRef.current !== 'answering') return;
     // Review fix (c), as in the quiz: the second touch of a bounce.
     if (answerTooSoon(promptShownAtRef.current)) return;
@@ -452,7 +453,7 @@ export function IndexTestView({
           </div>
         </div>
       ) : (
-        <div className="quiz-insurance-prompt">Dealer shows an Ace. Insurance?</div>
+        <InsuranceDeal />
       )}
 
       {lesson?.byDealer && <DealerRows devs={lesson.devs} left={queue} current={item} />}
@@ -480,10 +481,10 @@ export function IndexTestView({
                 // #22: "Wrong tap" ends the verdict line; its own row pushed OK under the home indicator.
                 <div className="index-test-line index-test-head">
                   <span>
-                    <span className="index-test-verdict">Wrong</span>
+                    <span className="index-test-verdict">{result.answer === null ? 'Didn’t know' : 'Wrong'}</span>
                     <span className="index-test-hand">
                       {/* An insurance miss in full wrapped both lines and pushed OK under the home indicator. */}
-                      {` · ${result.cards === null ? 'Insurance' : handText(result.cards, result.up)} · you said ${signed(result.answer)}`}
+                      {` · ${result.cards === null ? 'Insurance' : handText(result.cards, result.up)}${result.answer === null ? '' : ` · you said ${signed(result.answer)}`}`}
                     </span>
                   </span>
                   {undo?.id === result.id && undoButton(false)}
@@ -512,9 +513,9 @@ export function IndexTestView({
       </div>
 
       {phase === 'answering' && lesson ? (
-        <IndexPad said={pending} onPick={(v) => submit(v)} />
+        <IndexPad said={pending} onPick={(v) => submit(v)} onDontKnow={() => submit(null)} />
       ) : phase === 'answering' ? (
-        <NumPad label="Index (true count)" value={padValue} onValueChange={setPadValue} onSubmit={(v) => submit(v)} />
+        <NumPad label="Index (true count)" value={padValue} onValueChange={setPadValue} onSubmit={(v) => submit(v)} onDontKnow={() => submit(null)} />
       ) : (
         <div className="action-bar">
           <button type="button" className="drill-next-btn" onClick={() => next()}>

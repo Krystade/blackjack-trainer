@@ -20,6 +20,8 @@ interface NumPadProps {
    * on or takes it off; the value submitted is then 10.5, not 10.
    */
   halves?: boolean;
+  /** Owner 2026-12-30: shows "Don't know" beside OK, for a recall the learner has no answer to. */
+  onDontKnow?: () => void;
 }
 
 /** The half as typed: always last, so digits stop once it is on. */
@@ -27,7 +29,7 @@ const HALF = '.5';
 
 const DIGIT_ROWS = ['789', '456', '123'];
 
-export function NumPad({ label, onSubmit, value: controlled, onValueChange, halves = false }: NumPadProps) {
+export function NumPad({ label, onSubmit, value: controlled, onValueChange, halves = false, onDontKnow }: NumPadProps) {
   const [own, setOwn] = useState('');
   const value = controlled ?? own;
   const setValue = (next: string | ((v: string) => string)) => {
@@ -137,6 +139,15 @@ export function NumPad({ label, onSubmit, value: controlled, onValueChange, halv
             onClick={toggleHalf}
           >
             .5
+          </button>
+          <button type="button" className="numpad-ok" onClick={submit} disabled={!hasDigit}>
+            OK
+          </button>
+        </div>
+      ) : onDontKnow ? (
+        <div className="numpad-foot">
+          <button type="button" className="numpad-btn numpad-dont-know" onClick={onDontKnow}>
+            Don’t know
           </button>
           <button type="button" className="numpad-ok" onClick={submit} disabled={!hasDigit}>
             OK

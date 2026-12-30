@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appHeightPx, vpGapPx } from './viewportGap';
+import { appHeightPx, pageHeightPx, vpGapPx } from './viewportGap';
 
 describe('vpGapPx', () => {
   it('is 0 when a fixed bottom:0 box ends on the screen edge (current iOS, every browser tab)', () => {
@@ -41,5 +41,20 @@ describe('appHeightPx', () => {
   it('keeps the CSS value for a reading no phone gives', () => {
     expect(appHeightPx(0)).toBeNull();
     expect(appHeightPx(Number.NaN)).toBeNull();
+  });
+});
+
+describe('pageHeightPx', () => {
+  it('is the page, not a stale whole-screen reading, when nothing is drawn under the status bar', () => {
+    // Jack's phone, 2026-12-30: innerHeight 812 at launch over a 762px page.
+    expect(pageHeightPx(812, 762, 0)).toBe(762);
+  });
+  it('keeps innerHeight where the page is drawn under the status bar (WebKit 237961)', () => {
+    expect(pageHeightPx(812, 765, 47)).toBe(812);
+  });
+  it('keeps innerHeight when the two agree or the probe is unusable', () => {
+    expect(pageHeightPx(762, 762, 0)).toBe(762);
+    expect(pageHeightPx(762, 0, 0)).toBe(762);
+    expect(pageHeightPx(812, 400, 0)).toBe(812);
   });
 });

@@ -708,7 +708,7 @@ export function gradeQuizAnswer(
  */
 export function gradeIndexTestAnswer(
   item: IndexTestItem,
-  answer: number,
+  answer: number | null,
   // Spec §5: the index's key is its value under these rules (spec §8 reviews the stored card).
   rules: RuleSet,
   now: number,

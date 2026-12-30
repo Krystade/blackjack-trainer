@@ -8,7 +8,7 @@ import { entryCtx } from './deviationQuiz';
 import { reviewCard } from './spacedRepetition';
 import {
   indexTestSet, indexTestItemFor, everyCardsFor, everyIndexTestItem, gradeIndexTest, publishedIndex, indexTestPlayLine,
-  indexTestPrompt, drawIndexTestItem, buildIndexTestEvent, NEW_INDEX_SESSION, afterIndexAnswer, answerWasShown,
+  indexTestPrompt, drawIndexTestItem, buildIndexTestEvent, DONT_KNOW_ANSWER, NEW_INDEX_SESSION, afterIndexAnswer, answerWasShown,
 } from './indexTest';
 
 const H17_ALL: StrategyRules = { ...DEFAULT_RULES, surrenderIndices: true, bjaExtras: true };
@@ -204,5 +204,16 @@ describe('review N2: the Index test hands are enumerated, not sampled', () => {
     const dev = indexTestSet(H17_ALL).find((d) => d.id === '16v10')!;
     // [6,10]: 1 x 4 faces; [7,9]: 1 x 1; each x 16 suit pairs x 2 orders.
     expect(everyCardsFor(dev)).toHaveLength((4 + 1) * 16 * 2);
+  });
+});
+
+describe('Don’t know (owner 2026-12-30)', () => {
+  it('is a miss with no number', () => {
+    for (const dev of indexTestSet(DEFAULT_RULES)) {
+      const item = indexTestItemFor(dev, DEFAULT_RULES, () => 0.5);
+      const event = buildIndexTestEvent(item, null);
+      expect(event.correct).toBe(false);
+      expect(event.taken).toBe(DONT_KNOW_ANSWER);
+    }
   });
 });

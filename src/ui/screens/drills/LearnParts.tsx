@@ -46,7 +46,7 @@ export function StepHead({ step, total, name, right }: { step: number; total: nu
 }
 
 /** One tap answers a number. `said` is the number spoken or pressed out so far. */
-export function IndexPad({ said, onPick }: { said: number | null; onPick: (v: number) => void }) {
+export function IndexPad({ said, onPick, onDontKnow }: { said: number | null; onPick: (v: number) => void; onDontKnow: () => void }) {
   return (
     <div className="learn-pad" role="group" aria-label="Index (true count)">
       {INDEX_CHOICES.map((v) => (
@@ -54,6 +54,9 @@ export function IndexPad({ said, onPick }: { said: number | null; onPick: (v: nu
           {signed(v)}
         </button>
       ))}
+      <button type="button" className="learn-dont-know" onClick={onDontKnow}>
+        Don’t know
+      </button>
     </div>
   );
 }
