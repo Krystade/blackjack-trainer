@@ -20,7 +20,7 @@ export function chartIntroDue(input: {
   voiceOn: boolean;
   search: string;
   e2e: boolean;
-  /** D6: a guided or Drive launch. Optional so the existing caller is unchanged. */
+  /** D6: a Drive launch. Optional so the existing caller is unchanged. */
   autoStart?: boolean;
 }): boolean {
   const { stats, seen, eyesFree, voiceOn, search, e2e, autoStart = false } = input;
@@ -50,7 +50,7 @@ export function saveIntroSeen(key: string): void {
 
 /**
  * T2-2B, D6: the gate every first-run intro shares. Never in a car session
- * (eyes-free or voice), never on an autoStart (guided or Drive -- the run
+ * (eyes-free or voice), never on an autoStart (Drive -- the run
  * starts itself and an intro would sit in front of it), and under the e2e
  * harness only when the URL asks for it with `?intro`.
  */

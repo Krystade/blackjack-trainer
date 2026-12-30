@@ -1,6 +1,6 @@
 import { Term } from '../glossary';
 import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react';
-import { takeDrillLaunch, takeFlashHandOver, takeReviewIndexes } from '../drillLaunch';
+import { takeDrillLaunch, takeLaunchBack, takeFlashHandOver, takeReviewIndexes } from '../drillLaunch';
 import { SpeedDrillView } from './drills/SpeedDrillView';
 import { TabSettingsButton } from '../components/TabSettingsButton';
 import { strategyRulesFor } from '../../store/profiles';
@@ -50,7 +50,6 @@ import { LearnDeviationsView } from './drills/LearnDeviationsView';
 import { LearnCountView } from './drills/LearnCountView';
 import { LearnTrueCountView } from './drills/LearnTrueCountView';
 import { lazyScreen, preloadWhenIdle } from '../lazyScreen';
-import { GuidedEntry } from './guided/GuidedEntry';
 // Wave O: these two carry the generated side-bet and variant-chart tables
 // (~240KB), so they load when first opened (precached for offline).
 const SideCountDrillView = lazyScreen('sidecountdrill', () => import('./drills/SideCountDrillView').then((m) => m.SideCountDrillView));
@@ -84,7 +83,6 @@ type DrillMode =
   | 'speed'
   | 'sidecount'
   | 'variant'
-  | 'guided'
   | 'learndev'
   | 'learncount'
   | 'learntc';
@@ -99,6 +97,9 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
   // #28: Home's Next step can hand over the drill to open.
   const [launch] = useState(() => takeDrillLaunch());
   const [mode, setMode] = useState<'picker' | DrillMode>(() => launch ?? 'picker');
+  // Owner 2026-12-29: a drill opened on Home goes back to Home.
+  const [launchBack] = useState(() => takeLaunchBack());
+  const leave = () => (launchBack === 'home' ? onNavigate('home') : setMode('picker'));
   const [customReturn, setCustomReturn] = useState<'flash' | 'mastery' | null>(null);
   // Wave O: the two lazy drills' chunks, fetched once the picker is idle.
   useEffect(() => preloadWhenIdle([SideCountDrillView, VariantDrillView]), []);
@@ -139,7 +140,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
   const leaveHandOver = () => {
     setFlashHandOver(null);
     setReviewIndexes(null);
-    setMode('picker');
+    leave();
   };
   // Every mode is a new screen: start it at the top, not at the picker's
   // scroll offset (the Custom editor opened mid-grid with its header hidden).
@@ -147,38 +148,26 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
     window.scrollTo(0, 0);
   }, [mode]);
 
-  // Wave L (lane v): a guided session, opened from Home's card.
-  if (mode === 'guided') {
-    return (
-      <GuidedEntry
-        settings={settings}
-        activeProfile={activeProfile}
-        onSettingsChange={onSettingsChange}
-        onNavigate={onNavigate}
-        onNone={() => setMode('picker')}
-      />
-    );
-  }
   if (mode === 'learndev') {
     return (
       <LearnDeviationsView
         settings={settings}
         activeProfile={activeProfile}
         onSettingsChange={onSettingsChange}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
       />
     );
   }
-  if (mode === 'learncount') return <LearnCountView onBack={() => setMode('picker')} onDrill={() => setMode('count')} />;
+  if (mode === 'learncount') return <LearnCountView onBack={() => leave()} onDrill={() => setMode('count')} />;
   if (mode === 'learntc') {
-    return <LearnTrueCountView activeProfile={activeProfile} onBack={() => setMode('picker')} onDrill={() => setMode('truecount')} />;
+    return <LearnTrueCountView activeProfile={activeProfile} onBack={() => leave()} onDrill={() => setMode('truecount')} />;
   }
   if (mode === 'count') {
     return (
       <CountDrillView
         settings={settings}
         autoStart={autoStartFor('count')}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />
     );
@@ -189,7 +178,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         settings={settings}
         activeProfile={activeProfile}
         autoStart={autoStartFor('truecount')}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />
     );
@@ -200,7 +189,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         settings={settings}
         activeProfile={activeProfile}
         autoStart={autoStartFor('producetc')}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
       onSettingsChange={onSettingsChange}
       />
     );
@@ -210,7 +199,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <DeckEstimationView
         settings={settings}
         activeProfile={activeProfile}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />
     );
@@ -235,7 +224,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       settings={settings}
       activeProfile={activeProfile}
       onSettingsChange={onSettingsChange}
-      onBack={() => setMode('picker')}
+      onBack={() => leave()}
       onCustomize={from ? () => openCustomize(from) : undefined}
     >
       {view}
@@ -260,13 +249,13 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <FlashEntry
         activeProfile={activeProfile}
         autoStart={autoStartFor('flash')}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         flashcards={gate(
           'Flashcards',
           <FlashcardsView
             settings={settings}
             activeProfile={activeProfile}
-            onBack={() => setMode('picker')}
+            onBack={() => leave()}
             onSettingsChange={onSettingsChange}
             onCustomize={() => openCustomize('flash')}
           />,
@@ -296,7 +285,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         <IndexTestView
           settings={settings}
           activeProfile={activeProfile}
-          onBack={() => setMode('picker')}
+          onBack={() => leave()}
           onSettingsChange={onSettingsChange}
         />
       );
@@ -305,7 +294,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <DeviationQuizView
         settings={settings}
         activeProfile={activeProfile}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />
     );
@@ -316,7 +305,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <MixedSessionView
         settings={settings}
         activeProfile={activeProfile}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />,
     );
@@ -328,7 +317,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         settings={settings}
         activeProfile={activeProfile}
         onSettingsChange={onSettingsChange}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onCustomize={() => openCustomize('mastery')}
       />,
       'mastery',
@@ -340,7 +329,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         settings={settings}
         activeProfile={activeProfile}
         onSettingsChange={onSettingsChange}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
       />
     );
   }
@@ -361,7 +350,7 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         }}
         backLabel={customReturn ? (customReturn === 'flash' ? 'Flashcards' : 'Mastery') : undefined}
         onBack={() => {
-          if (!customReturn) return setMode('picker');
+          if (!customReturn) return leave();
           if (tiersKey(settings) !== customTiersAtOpen.current) {
             const next = settingsForCustomStart(settings);
             saveSettings(next);
@@ -378,13 +367,13 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
       <SideCountDrillView
         settings={settings}
         activeProfile={activeProfile}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
         onSettingsChange={onSettingsChange}
       />
     );
   }
   if (mode === 'paircancel') {
-    return <PairCancelView settings={settings} onBack={() => setMode('picker')} />;
+    return <PairCancelView settings={settings} onBack={() => leave()} />;
   }
   if (mode === 'betsizing')
     return (
@@ -392,13 +381,13 @@ export function Drills({ settings, activeProfile, onNavigate, onSettingsChange }
         settings={settings}
         activeProfile={activeProfile}
         onSettingsChange={onSettingsChange}
-        onBack={() => setMode('picker')}
+        onBack={() => leave()}
       />
     );
   if (mode === 'variant') {
-    return <VariantDrillView settings={settings} onSettingsChange={onSettingsChange} onBack={() => setMode('picker')} />;
+    return <VariantDrillView settings={settings} onSettingsChange={onSettingsChange} onBack={() => leave()} />;
   }
-  if (mode === 'rulesdiff') return <RulesDiffView settings={settings} activeProfile={activeProfile} onBack={() => setMode('picker')} />;
+  if (mode === 'rulesdiff') return <RulesDiffView settings={settings} activeProfile={activeProfile} onBack={() => leave()} />;
 
   // Track 1 (1A): the learning path, from the same ladder Home shows. "Start
   // here" on the current step's drill, "After: X" on drills not reached yet.

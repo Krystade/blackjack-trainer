@@ -46,7 +46,7 @@ export type CasinoView =
 
 const DISCARD_PROMPT = 'Discard what you entered on this form?';
 
-export function Casino() {
+export function Casino({ onPreTrip }: { onPreTrip: () => void }) {
   const { log, commit, saveFailed } = useCasinoLog();
   const [view, setView] = useState<CasinoView>({ kind: 'home' });
   const [dirty, setDirty] = useState(false);
@@ -172,6 +172,12 @@ export function Casino() {
           </button>
         )}
         <h1 className="casino-heading">{title}</h1>
+        {/* Owner 2026-12-29: the check before a trip sits with the casinos (it was on Home). */}
+        {view.kind === 'home' && (
+          <button type="button" className="u-btn casino-pretrip" onClick={onPreTrip}>
+            Pre-trip check
+          </button>
+        )}
       </div>
       {saveFailed && (
         <p className="cas-save-failed" role="alert">

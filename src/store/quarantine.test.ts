@@ -10,7 +10,7 @@ import {
 } from './persist';
 import { _setStorage as _setProfilesStorage, loadProfiles } from './profiles';
 import { loadProgress, noteStatsSaved } from '../habits/progressStore';
-import { loadGuided, saveActive } from '../guided/store';
+import { guidedCompletedCount } from '../guided/store';
 import { loadCustomLists, saveCustomLists } from '../drills/customLists';
 import { loadFlashSr, saveFlashSr } from '../drills/gradeAnswer';
 import { EMPTY_STATS } from './types';
@@ -115,8 +115,7 @@ describe('each history store keeps what it cannot read (B5)', () => {
 
   it('guided sessions', () => {
     store.setItem('bjtrainer.guided.v1', '{"version":7}');
-    loadGuided();
-    saveActive(null);
+    expect(guidedCompletedCount()).toBe(0);
     expect(store.getItem('bjtrainer.guided.v1.corrupt')).toBe('{"version":7}');
   });
 

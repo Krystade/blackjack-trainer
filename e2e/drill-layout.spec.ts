@@ -556,9 +556,9 @@ test('Home: top-aligned, the profile name on one line, nothing under the figures
   const nameBox = (await name.boundingBox())!;
   expect(nameBox.height, 'the profile name wraps').toBeLessThan(30);
 
-  // Start is the fold's job. Owner 2026-12-28: no Play a shoe, build line or
+  // The current step is the fold's job. Owner 2026-12-28: no Play a shoe, build line or
   // Test kit under it; those are the Play tab's and Settings'.
-  await expectInViewport(page, '.next-step-btn', 'Start');
+  await expectInViewport(page, '.ladder-row[aria-current="step"]', 'Current step');
   await expect(page.locator('.home-screen').getByRole('button', { name: 'Play a shoe', exact: true })).toHaveCount(0);
   await expect(page.locator('.home-screen .home-build')).toHaveCount(0);
   await page.screenshot({ path: 'e2e/screenshots/home-375.png' });

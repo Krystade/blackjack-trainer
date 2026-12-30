@@ -73,34 +73,6 @@
   }
 }
 
-/* ---------- Next step: the reason gets the card's full width ---------- */
-.home-screen .next-step-head {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
-}
-
-.home-screen .next-step-btn {
-  align-self: stretch;
-  width: 100%;
-}
-
-/* ---------- Ladder: the rungs ahead are one compact line each ----------
-   The current rung keeps its 44px row and its progress line; the others
-   say a number and a name, so they get a 36px row and never wrap. */
-.home-screen .ladder-row:not([data-state='current']) {
-  min-height: 36px;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.home-screen .ladder-row:not([data-state='current']) .ladder-label {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ---------- Play topbar at 320 ----------
    tableTopbar.css's grid leaves the bankroll column 77px at 320 wide, so
    "Bankroll: 100" broke after the colon and the profile name took two more

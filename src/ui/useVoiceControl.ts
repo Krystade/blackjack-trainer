@@ -14,7 +14,6 @@ import { canRestartByTap, createMicDeadWatch, isMicDead, micDeadLine } from '../
 import { recordHeard } from '../audio/voiceHistory';
 import { looksLikeAnAttempt, type VoiceAction } from '../audio/voiceRecognition';
 import { looksLikeSelfEcho } from '../audio/selfEcho';
-import { claimGuidedTranscript } from '../guided/voiceCommands';
 import { createMisheardLadder } from '../audio/misheardLadder';
 import { requestWakeLock, releaseWakeLock } from '../audio/wakeLock';
 import { diag } from '../diag/diagnosticLog';
@@ -354,10 +353,7 @@ export function useVoiceControl({
         // D8: a throw is logged and answered with "say again", not swallowed.
         runVoiceAction(action, actionRef.current, contextRef.current, () => unheardRef.current?.('rejected'));
       },
-      // Wave L (lane v): a guided session's "skip segment" / "pause" first --
-      // a no-op unless a guided session is running (guided/voiceCommands.ts).
-      onTranscript: (heard, offered) =>
-        claimGuidedTranscript(heard, offered, saidRef.current) ?? transcriptRef.current?.(heard, offered) ?? null,
+      onTranscript: (heard, offered) => transcriptRef.current?.(heard, offered) ?? null,
       claimsEchoes,
       biasPhrases,
       log: (event, detail) => diag('mic', event, { ...detail, context: contextRef.current }),

@@ -496,14 +496,14 @@ function App() {
       case 'testkit':
         return <TestKit onNavigate={navigate} />;
       case 'casino':
-        return <Casino />;
+        return <Casino onPreTrip={() => navigate('pretrip')} />;
       // Wave L: the side-bet reference, reached from Settings > Betting & bankroll.
       case 'sidebets':
         return <SideBets activeProfile={activeProfile} onNavigate={navigate} />;
       case 'progress':
         return <Progress settings={settings} onNavigate={navigate} focus={achFocus} />;
       case 'pretrip':
-        return <PreTripCheck activeProfile={activeProfile} onBack={() => navigate('home')} />;
+        return <PreTripCheck activeProfile={activeProfile} onBack={() => navigate('casino')} />;
       case 'charts':
         // Charts reads getChart(activeProfile.rules) at render time, so unlike
         // Table it needs no remount key -- there is no long-lived Game instance

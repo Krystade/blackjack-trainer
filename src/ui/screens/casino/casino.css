@@ -63,6 +63,12 @@ body[data-screen='casino'] {
   text-overflow: ellipsis;
 }
 
+.casino-pretrip {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+}
+
 .cas-back {
   flex: none;
   min-height: 48px;

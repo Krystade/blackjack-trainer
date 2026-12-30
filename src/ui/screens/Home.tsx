@@ -7,13 +7,12 @@ import { loadStats, saveSettings } from '../../store/persist';
 import { readiness, weakestCategories } from './readiness';
 import { CATEGORY_LABELS } from './categoryLabels';
 import { pctOfPercent } from './statsFormat';
-import type { NextStep, StartTarget } from './nextStep';
+import type { StartTarget } from './nextStep';
 import { buildHomeLadder, dueNow } from './ladderContext';
 import { launchSettings, reviewIndexesLaunch, reviewLaunch, setDrillLaunch, weakCellsLaunch } from '../drillLaunch';
-import { LadderCard } from './LadderCard';
+import { StepsCard } from './StepsCard';
 import { SwitchSuggestion } from './SwitchSuggestion';
 import { strategyRulesFor } from '../../store/profiles';
-import './nextStep.css';
 import { driveTarget, setDriveAutoStart } from '../driveLaunch';
 import { setEyesFreeOn } from '../eyesFreeSession';
 import { diag } from '../../diag/diagnosticLog';
@@ -31,16 +30,7 @@ import { withAudioEnabled } from '../audioGate';
 import { useDayTick } from '../useDayTick';
 import { StreakCard } from '../components/StreakCard';
 import { DueRow } from '../components/DueRow';
-import { DriveRow, type DriveChoice } from '../components/DriveRow';
-import { GuidedCard } from './guided/GuidedCard';
-import { launchGuided } from './guided/launchGuided';
-import { startGuided } from './guided/guidedStart';
-import { loadGuided } from '../../guided/store';
-import { isResumable, resume } from '../../guided/session';
-import { GUIDED_INTRO, driveIntroLine } from '../../guided/lines';
-import type { GuidedPreset } from '../../guided/plan';
-import { habitClock } from '../../habits/clock';
-import { localDayKey } from '../../store/practiceDays';
+import { DriveRow } from '../components/DriveRow';
 import { saveRust } from '../../drills/rust';
 
 interface HomeProps {
@@ -80,7 +70,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
   const r = readiness(stats, gradedRules);
   const weak = weakestCategories(stats);
   // #28 / B2: the seven-rung ladder, and the one step it recommends.
-  // D3: the one context builder, shared with the guided card and Drills.
+  // D3: the one context builder, shared with Drills.
   const ladder = buildHomeLadder(stats, activeProfile, Date.now());
   // 3B: Home is the one writer of the re-test store, saving what it shows.
   const rustJson = ladder.rust ? JSON.stringify(ladder.rust) : '';
@@ -90,8 +80,8 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
   // 1C: re-read on every render, so the first answer (or a welcome choice) reshapes Home.
   const [, setOnboardingTick] = useState(0);
   const onboarding = loadOnboarding();
-  const blocks = homeLayout(hasPracticeData(stats, loadProgress()), ladder, onboarding);
-  const openStep = (t: StartTarget & Pick<NextStep, 'reviewCells' | 'reviewIndexes'>) => {
+  const blocks = homeLayout(hasPracticeData(stats, loadProgress()), onboarding);
+  const openStep = (t: StartTarget & { reviewCells?: string[] }) => {
     if (t.kind === 'play') {
       onNavigate('table');
       return;
@@ -115,7 +105,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
       saveSettings(next);
       onSettingsChange(next);
     }
-    setDrillLaunch(t.kind === 'custom' ? 'flash' : t.kind);
+    setDrillLaunch(t.kind === 'custom' ? 'flash' : t.kind, 'home');
     onNavigate('drills');
   };
 
@@ -152,26 +142,8 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
     setVoiceOn(drive.voice, 'home-drive');
     speak(`${drive.label}.`, { ...speechOptsFrom(next.audio, { interrupt: true }), protect: true });
     setDriveAutoStart();
-    setDrillLaunch(drive.mode);
+    setDrillLaunch(drive.mode, 'home');
     onNavigate('drills');
-  };
-
-  // Owner 2026-12-28: one Drive control, for the last drill or a guided session.
-  const [guidedStore] = useState(() => loadGuided());
-  const [preset, setPreset] = useState<GuidedPreset>(() => guidedStore.history[0]?.preset ?? 15);
-  const nowMs = habitClock();
-  // Only an unfinished DRIVE session resumes from here; a tapped one resumes from its card.
-  const guidedActive =
-    guidedStore.active?.drive && isResumable(guidedStore.active, localDayKey(new Date(nowMs)), nowMs) ? guidedStore.active : null;
-  const driveChoice: DriveChoice = drive && settings.driveChoice !== 'guided' ? 'drill' : 'guided';
-  const chooseDrive = (c: DriveChoice) => {
-    const next = { ...settings, driveChoice: c };
-    saveSettings(next);
-    onSettingsChange(next);
-  };
-  const startGuidedDrive = () => {
-    const session = guidedActive ? resume(guidedActive) : startGuided(preset, true, loadStats(), activeProfile, Date.now());
-    launchGuided(session, guidedActive ? GUIDED_INTRO : driveIntroLine(preset), { settings, onSettingsChange, onNavigate });
   };
 
   /** 1C: one Home block. Order and presence: homeLayout. */
@@ -200,28 +172,9 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
         );
       }
       case 'drive':
-        return (
-          <DriveRow
-            drill={drive?.label ?? null}
-            guided={guidedActive ? 'Resume guided' : `Guided ${preset} min`}
-            choice={driveChoice}
-            onChoose={chooseDrive}
-            onDrive={driveChoice === 'drill' ? startDrive : startGuidedDrive}
-          />
-        );
-      case 'guided':
-        return (
-          <GuidedCard settings={settings} activeProfile={activeProfile} onSettingsChange={onSettingsChange} onNavigate={onNavigate} ladder={ladder} preset={preset} onPreset={setPreset} />
-        );
+        return drive && <DriveRow drill={drive.label} onDrive={startDrive} />;
       case 'ladder':
-        return (
-          <LadderCard
-            ladder={ladder}
-            due={dueNow(activeProfile)}
-            onStart={openStep}
-            onPreTrip={() => onNavigate('pretrip')}
-          />
-        );
+        return <StepsCard ladder={ladder} onStart={openStep} />;
       case 'suggest':
         return (
           <SwitchSuggestion ladder={ladder} activeProfile={activeProfile} settings={settings} onSettingsChange={onSettingsChange} />
@@ -253,7 +206,7 @@ export function Home({ onNavigate, activeProfile, settings, onSettingsChange }: 
 
             {r.decisions === 0 && r.indexAnswers === 0 ? (
               <p className="u-note">
-                Nothing answered yet. Start with the next step above.
+                Nothing answered yet. Start with the first step above.
               </p>
             ) : r.decisions === 0 ? (
               // H1 fix round: index answers are not graded decisions, but they

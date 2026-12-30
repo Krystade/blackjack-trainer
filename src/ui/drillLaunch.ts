@@ -13,13 +13,23 @@ import { ALL_SCOPES, withScopes } from '../drills/handScope';
  */
 // C-R3: Home's Drive can also open Mixed and Produce the true count, and
 // (H3) Speed.
-// Wave L (lane v): and Home's guided session card opens 'guided'.
-export type DrillLaunch = Exclude<NextStepKind, 'play'> | 'mixed' | 'producetc' | 'speed' | 'guided';
+export type DrillLaunch = Exclude<NextStepKind, 'play'> | 'mixed' | 'producetc' | 'speed';
 
 let pending: DrillLaunch | null = null;
 
-export function setDrillLaunch(mode: DrillLaunch): void {
+let pendingBack: 'home' | null = null;
+
+/** `back` 'home': opened from Home, so leaving the drill returns there, not to the Drills list. */
+export function setDrillLaunch(mode: DrillLaunch, back: 'home' | null = null): void {
   pending = mode;
+  pendingBack = back;
+}
+
+/** Where the pending launch goes back to, cleared as it is read. */
+export function takeLaunchBack(): 'home' | null {
+  const b = pendingBack;
+  pendingBack = null;
+  return b;
 }
 
 /** The pending launch, cleared as it is read. */

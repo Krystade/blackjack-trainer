@@ -22,11 +22,10 @@ async function seed(page: Page, cells: number, indexes: string[]) {
   await page.goto('/?e2e=1');
 }
 
-test('Home and the Drills list show the same counts, below the Next step threshold', async ({ page }) => {
+test('Home and the Drills list show the same counts', async ({ page }) => {
   await seed(page, 7, ['16v10', '12v3']);
   await expect(page.getByTestId('due-cells')).toHaveText('7 flashcards');
   await expect(page.getByTestId('due-indexes')).toHaveText('2 deviations');
-  await expect(page.getByTestId('next-step-due')).toHaveText('7 flashcards · 2 deviations due');
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
   await expect(page.getByTestId('drill-due-flash')).toHaveText('7 due');
   await expect(page.getByTestId('drill-due-quiz')).toHaveText('2 due');
@@ -51,7 +50,6 @@ test('the deviations count opens the quiz', async ({ page }) => {
 test('nothing due: Home says so and the Drills list stays plain', async ({ page }) => {
   await seed(page, 0, []);
   await expect(page.getByTestId('due-row')).toContainText('None right now');
-  await expect(page.getByTestId('next-step-due')).toHaveCount(0);
   await page.getByRole('button', { name: 'Drills', exact: true }).click();
   await expect(page.locator('.drills-nav-due')).toHaveCount(0);
 });

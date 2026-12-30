@@ -201,7 +201,7 @@ const CASES: Record<string, [AchievementContext, AchievementContext]> = {
     ctx({ stats: { categories: { ...EMPTY_STATS.categories, wong: { right: 24, wrong: 9 } } } }),
     ctx({ stats: { categories: { ...EMPTY_STATS.categories, wong: { right: 25, wrong: 0 } } } }),
   ],
-  // Wave L (lane v): guided sessions run to the end; absent reads as none.
+  // Retired 2026-12-29: still earned by a count already on record.
   'guided-1': [ctx(), ctx({ guided: 1 })],
   'guided-7': [ctx({ guided: 6 }), ctx({ guided: 7 })],
   'casino-1': [ctx({ casino: 0 }), ctx({ casino: 1 })],
@@ -226,6 +226,12 @@ describe('achievements', () => {
     const id = caseId.replace(/-timed$/, '');
     it(`${caseId}: just short is not earned, with partial progress; the threshold earns it`, () => {
       const b = statusOf(below, id);
+      // A retired one is not offered until it is earned.
+      if (b === undefined) {
+        expect(ACHIEVEMENTS.find((x) => x.id === id)!.retired).toBe(true);
+        expect(statusOf(at, id).earned).toBe(true);
+        return;
+      }
       expect(b.earned).toBe(false);
       expect(b.fraction).toBeLessThan(1);
       const a = statusOf(at, id);

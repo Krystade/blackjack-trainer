@@ -133,15 +133,9 @@ test('Flashcards: the rules chip opens its term, and a key typed in the sheet is
   await expect(page.locator('[data-testid="result-strip"] .hand-result')).toHaveCount(0);
 });
 
-test('Home: the Next step copy and the welcome carry tappable words', async ({ page }) => {
+test('Home: the welcome carries tappable words', async ({ page }) => {
   await page.goto('/?e2e=1');
   await expect(page.locator('.home-screen')).toBeVisible();
-  await expect(page.locator('.next-step-title')).toHaveText('Learn basic strategy');
-  await page.locator('.next-step-title .term').click();
-  await expect(sheet(page).locator('.bottom-sheet-title')).toHaveText('Basic strategy');
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).toHaveCount(0);
-
   const words = page.getByTestId('welcome-words');
   await expect(words).toHaveText('New words? Tap one: basic strategy, counting, deviations.');
   await words.locator('.term', { hasText: 'deviations' }).click();

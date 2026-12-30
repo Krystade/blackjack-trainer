@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { generateAllCells } from '../src/drills/flashcards'; // e2e already imports from src (helpers.ts)
 import { shot, withSettings } from './helpers';
 
-/** B2: Home shows the seven-rung ladder, and one gold Start for the step. */
+/** Home lists the seven steps, the current one marked, and each row opens its drill. */
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -34,8 +34,8 @@ async function seed(page: Page, stats: Record<string, unknown>, flashSrDue = 0) 
     }
   }, [stats, CELLS.slice(0, flashSrDue)] as const);
 }
-const card = (page: Page) => page.getByRole('region', { name: 'Next step' });
-const startBtn = (page: Page) => card(page).getByRole('button', { name: 'Start', exact: true });
+const card = (page: Page) => page.getByRole('region', { name: 'Your steps' });
+const current = (page: Page) => card(page).locator('[aria-current="step"]');
 
 /** B1_SHOTS only: Home in both reference themes, for a visual check. */
 async function themedShots(page: Page, name: string) {
@@ -58,21 +58,19 @@ const LANDS: [number, string, string, (p: Page) => Promise<void>][] = [
 ];
 
 for (const [r, id, kind, lands] of LANDS) {
-  test(`rung ${r} (${id}): Home lands on it and Start opens ${kind}`, async ({ page }) => {
+  test(`rung ${r} (${id}): Home marks it and its row opens ${kind}`, async ({ page }) => {
     await seed(page, RUNG_STATS[r]!);
     await page.goto('/?e2e=1');
-    await expect(card(page)).toHaveAttribute('data-card', 'rung');
     await expect(page.locator('.ladder-row')).toHaveCount(7);
     await expect(page.locator(`.ladder-row[data-rung="${id}"]`)).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.ladder-row[data-state="done"]')).toHaveCount(r - 1);
-    await expect(startBtn(page)).toHaveAttribute('data-launch', kind);
-    await expect(startBtn(page)).toBeInViewport({ ratio: 1 });
+    await expect(current(page)).toHaveAttribute('data-launch', kind);
+    await expect(current(page)).toBeInViewport({ ratio: 1 });
     // Above the tab bar, not merely inside the viewport behind it.
-    const sb = await startBtn(page).boundingBox();
+    const sb = await current(page).boundingBox();
     const tb = await page.locator('.tab-bar').boundingBox();
     expect(sb!.y + sb!.height).toBeLessThanOrEqual(tb!.y);
-    // The card comes before the readiness figures (Start sits beside the
-    // title, so it fits the fold either way; the order is the contract).
+    // The steps come before the readiness figures.
     // T1-1C: a fresh install (rung 1) has no readiness block yet.
     if (r === 1) {
       await expect(page.locator('.readiness')).toHaveCount(0);
@@ -81,9 +79,8 @@ for (const [r, id, kind, lands] of LANDS) {
       const readinessBox = await page.locator('.readiness').boundingBox();
       expect(cardBox!.y).toBeLessThan(readinessBox!.y);
     }
-    await expect(page.locator('.home-screen .u-btn-primary')).toHaveCount(1);
     if (r === 1 || r === 4) await themedShots(page, `rung${r}`);
-    await startBtn(page).click();
+    await current(page).click();
     await lands(page);
   });
 }
@@ -98,70 +95,40 @@ test('a locked row is still tappable and opens its own drill', async ({ page }) 
   await expect(page.locator('.drill-heading')).toHaveText('Count drill');
 });
 
-/*
- * Controller ruling (H Review Start): Review opens Flashcards on the due
- * cells handed over in memory and never overwrites the saved Custom deck, so
- * the brief's "deck custom, 24 focus tiers" assertion is replaced by this.
- */
-test('Review N due comes first, opens Flashcards, and leaves the saved Custom deck alone', async ({ page }) => {
-  await seed(page, RUNG_STATS[4]!, 24);
-  await withSettings(page, {
-    drill: { deck: 'custom', scopes: ['soft'], flashCategory: 'soft', custom: { tiers: { 'soft-18-v-9': 'focus' }, painted: {}, mix: { focus: 60, regular: 30, rare: 10 } } },
-  });
-  await page.goto('/?e2e=1');
-  await expect(card(page)).toHaveAttribute('data-card', 'review');
-  await expect(card(page)).toContainText('Review 24 due');
-  await expect(page.locator('.ladder-row[data-rung="tc"]')).toHaveAttribute('aria-current', 'step');
-  await themedShots(page, 'review');
-  const before = await page.evaluate(() => localStorage.getItem('bjtrainer.settings.v1'));
-  await startBtn(page).click();
-  // Wave B2 R7 (deliberate change): the review says it is one.
-  await expect(page.locator('.drill-heading')).toHaveText('Review · 24 due');
-  const after = await page.evaluate(() => localStorage.getItem('bjtrainer.settings.v1'));
-  expect(after).toBe(before);
-  expect(JSON.parse(after!).drill.custom.tiers).toEqual({ 'soft-18-v-9': 'focus' });
-});
-
-test('with every rung done, the card rotates to the stalest skill', async ({ page }) => {
-  const old = '2026-09-01T10:00:00.000Z';
-  const s = structuredClone(RUNG_STATS[8]!) as { deckEstimation: { history: { date: string }[] } };
-  s.deckEstimation.history.forEach((r) => (r.date = old));
-  await seed(page, s);
-  await page.addInitScript((ids) => {
-    const soon = Date.now() + 5 * 86_400_000, seen = Date.now() - 86_400_000;
-    localStorage.setItem('bjtrainer.quizsr.v1', JSON.stringify(Object.fromEntries(ids.map((id) => [id, { box: 3, dueAt: soon, lastSeenAt: seen, lapses: 0, reviews: 4 }]))));
-  }, IDS);
-  await page.goto('/?e2e=1');
-  await expect(card(page)).toHaveAttribute('data-card', 'stale');
-  await expect(card(page)).toContainText('Keep it fresh: Deck estimation');
-  await expect(startBtn(page)).toHaveAttribute('data-launch', 'deckest');
-});
-
-test('note 5: Home says Casino-ready only when all seven steps pass', async ({ page }) => {
+test('Back from a step returns to Home; from the Drills list, to the list', async ({ page }) => {
   await seed(page, RUNG_STATS[4]!);
   await page.goto('/?e2e=1');
-  const v = card(page).locator('.casino-verdict');
-  await expect(v).toHaveAttribute('data-ready', 'false');
-  await expect(v.locator('.casino-verdict-title')).toHaveText('Not casino-ready: 3 of 7');
-  await page.evaluate(() => localStorage.clear());
+  await page.locator('.ladder-row[data-rung="count"]').click();
+  await expect(page.locator('.drill-heading')).toHaveText('Count drill');
+  await page.locator('.drill-back-btn', { hasText: 'Back' }).click();
+  await expect(card(page)).toBeVisible();
+  await page.locator('.tab-bar').getByRole('button', { name: 'Drills', exact: true }).click();
+  await page.getByRole('button', { name: 'Count drill', exact: true }).click();
+  await page.locator('.drill-back-btn', { hasText: 'Back' }).click();
+  await expect(page.locator('.drills-title')).toBeVisible();
 });
 
-test('note 5: all seven passed reads Casino-ready', async ({ page }) => {
-  await seed(page, RUNG_STATS[8]!);
+test('once passed, the shared count step opens the true count drill', async ({ page }) => {
+  await seed(page, RUNG_STATS[5]!);
   await page.goto('/?e2e=1');
-  const v = card(page).locator('.casino-verdict');
-  await expect(v).toHaveAttribute('data-ready', 'true');
-  await expect(v.locator('.casino-verdict-title')).toHaveText('Casino-ready');
-  await v.screenshot({ path: process.env.TEMP + '/verdict-ready.png' }).catch(() => {});
-  await card(page).screenshot({ path: process.env.TEMP + '/verdict-card.png' }).catch(() => {});
+  await page.locator('.ladder-row[data-rung="tc"]').click();
+  await expect(page.locator('.drill-heading')).toHaveText('True count drill');
 });
 
-test('the due row (2026-12-28) leaves Start above the tab bar', async ({ page }) => {
+test('guided sessions are gone from Home and Drive', async ({ page }) => {
+  await seed(page, RUNG_STATS[4]!);
+  await withSettings(page, { lastDrive: { mode: 'count', voice: false }, driveChoice: 'guided' });
+  await page.goto('/?e2e=1');
+  await expect(page.getByRole('button', { name: 'Drive: Count drill' })).toBeVisible();
+  await expect(page.locator('.home-screen')).not.toContainText(/guided/i);
+});
+
+test('the due row (2026-12-28) leaves the current step above the tab bar', async ({ page }) => {
   await withSettings(page, {});
   await seed(page, RUNG_STATS[3]!, 7);
   await page.goto('/?e2e=1');
   await expect(page.getByTestId('due-cells')).toHaveText('7 flashcards');
-  const sb = await startBtn(page).boundingBox();
+  const sb = await current(page).boundingBox();
   const tb = await page.locator('.tab-bar').boundingBox();
   expect(sb!.y + sb!.height).toBeLessThanOrEqual(tb!.y);
 });

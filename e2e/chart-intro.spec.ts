@@ -43,9 +43,9 @@ test('first Flashcards launch shows how to read the chart, once', async ({ page 
   await expect(page.getByTestId('chart-intro')).toHaveCount(0);
 });
 
-test('Next step rung 1 Start lands on it', async ({ page }) => {
+test('the first step on Home lands on it', async ({ page }) => {
   await page.goto('/?e2e=1&intro=1');
-  await page.getByRole('region', { name: 'Next step' }).getByRole('button', { name: /Start/ }).click();
+  await page.locator('.ladder-row[data-rung="basic"]').click();
   await expect(page.getByTestId('chart-intro')).toBeVisible();
 });
 

@@ -7,7 +7,7 @@ import { withStats } from './helpers';
  * Every other layout spec runs at 375 wide. 320 is iOS Display Zoom on a
  * mini (and an SE): the same phone with less room. Jack's screenshot of the
  * installed app showed the tab labels cut off at the bottom edge, a two-line
- * title beside a two-line profile pill, and the Next step reason squeezed
+ * title beside a two-line profile pill, and the Next step reason (since replaced by the step list) squeezed
  * into a column beside Start.
  *
  * Insets come from `--safe-top` / `--safe-bottom` (primitives.css), which is
@@ -113,35 +113,23 @@ for (const size of SIZES) {
       expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
     });
 
-    test(`${at}: Next step's reason has the card's width and Start sits below it`, async ({ page }) => {
+    test(`${at}: every step is on one line and at least 44px tall`, async ({ page }) => {
       await withStats(page, STATS);
       await insets(page);
       await page.goto('/?e2e=1');
-      const card = page.getByRole('region', { name: 'Next step' });
-      // The 0-answers line names the older answers, so it cannot read as lost history.
-      await expect(card.locator('.next-step-why')).toContainText('earlier answers predate it');
-      const [why, start, box] = [
-        (await card.locator('.next-step-why').boundingBox())!,
-        (await card.locator('.next-step-btn').boundingBox())!,
-        (await card.boundingBox())!,
-      ];
-      const inner = await card.evaluate((el) => {
-        const cs = getComputedStyle(el);
-        return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      });
-      expect(why.width, 'the reason is squeezed beside Start').toBeGreaterThanOrEqual(inner - 1);
-      expect(start.y, 'Start sits beside the reason').toBeGreaterThanOrEqual(why.y + why.height - 1);
-      expect(start.y + start.height, 'Start is below the fold').toBeLessThanOrEqual(size.height);
-      expect(start.x + start.width).toBeLessThanOrEqual(box.x + box.width);
-
-      // The rungs ahead are one compact line each; the current one keeps its 44px.
+      await expect(page.locator('.ladder-row')).toHaveCount(7);
       const rows = await page.locator('.ladder-row').evaluateAll((els) =>
-        els.map((el) => ({ state: el.getAttribute('data-state'), h: el.getBoundingClientRect().height })),
+        els.map((el) => {
+          const l = el.querySelector('.ladder-label')!;
+          return { h: el.getBoundingClientRect().height, lines: l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).fontSize), cut: l.scrollWidth - l.clientWidth };
+        }),
       );
       for (const r of rows) {
-        if (r.state === 'current') expect(r.h).toBeGreaterThanOrEqual(44);
-        else expect(r.h, 'a rung ahead is taller than one line').toBeLessThanOrEqual(40);
+        expect(r.h).toBeGreaterThanOrEqual(44);
+        expect(r.lines, 'a step name wraps').toBeLessThan(2);
+        expect(r.cut, 'a step name is cut').toBeLessThanOrEqual(0);
       }
+      expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
     });
 
     test(`${at}: the readiness tiles are not clipped`, async ({ page }) => {

@@ -9,7 +9,8 @@ import { readStats, withStats } from './helpers';
 
 test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
-const nextStep = (page: Page) => page.getByRole('region', { name: 'Next step' });
+const steps = (page: Page) => page.getByRole('region', { name: 'Your steps' });
+const current = (page: Page) => steps(page).locator('[aria-current="step"]');
 const welcome = (page: Page) => page.getByTestId('welcome-card');
 const onboarding = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.onboarding.v1') ?? '{}') as Record<string, unknown>);
@@ -29,9 +30,9 @@ test('fresh storage: the welcome and the intro line, and no streak, backup nudge
   await expect(page.getByTestId('streak-card')).toHaveCount(0);
   await expect(page.getByTestId('backup-nudge')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Readiness' })).toHaveCount(0);
-  await expect(nextStep(page)).toContainText('Learn basic strategy');
-  // Start stays on the first screen of an iPhone 13 mini, above the home indicator.
-  const box = await page.locator('.next-step-btn').boundingBox();
+  await expect(current(page)).toContainText('Basic strategy');
+  // The current step stays on the first screen of an iPhone 13 mini, above the home indicator.
+  const box = await current(page).boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(812 - 34);
 });
@@ -41,18 +42,18 @@ test('"I know basic strategy": counting is next, basic reads skipped, and no sta
   const before = await statsRaw(page);
   await welcome(page).locator('[data-choice="basic"]').click();
   await expect(welcome(page)).toHaveCount(0);
-  await expect(nextStep(page).locator('.next-step-title')).toHaveText('Practise counting');
-  await expect(nextStep(page).locator('[data-rung="basic"]')).toHaveAttribute('data-state', 'skipped');
-  await expect(nextStep(page).locator('[data-rung="basic"]')).toContainText('skipped');
-  await expect(nextStep(page).locator('[data-rung="repair"]')).toHaveAttribute('data-state', 'skipped');
-  await expect(nextStep(page).locator('[data-rung="count"]')).toHaveAttribute('data-state', 'current');
+  await expect(current(page)).toContainText('Running count at table pace');
+  await expect(steps(page).locator('[data-rung="basic"]')).toHaveAttribute('data-state', 'skipped');
+  await expect(steps(page).locator('[data-rung="basic"]')).toContainText('skipped');
+  await expect(steps(page).locator('[data-rung="repair"]')).toHaveAttribute('data-state', 'skipped');
+  await expect(steps(page).locator('[data-rung="count"]')).toHaveAttribute('data-state', 'current');
   expect(await onboarding(page)).toMatchObject({ welcome: 'basic', startRung: 'count' });
   expect(await statsRaw(page)).toBe(before);
 
   await page.reload();
   await expect(page.locator('.home-screen')).toBeVisible();
   await expect(welcome(page)).toHaveCount(0);
-  await expect(nextStep(page).locator('.next-step-title')).toHaveText('Practise counting');
+  await expect(current(page)).toContainText('Running count at table pace');
   expect(await statsRaw(page)).toBe(before);
 });
 
@@ -61,9 +62,9 @@ test('"I count already": deviations are next, and Play checks the count, deviati
   await welcome(page).locator('[data-choice="counter"]').click();
   await expect(welcome(page)).toHaveCount(0);
   for (const id of ['basic', 'count', 'tc']) {
-    await expect(nextStep(page).locator(`[data-rung="${id}"]`)).toHaveAttribute('data-state', 'skipped');
+    await expect(steps(page).locator(`[data-rung="${id}"]`)).toHaveAttribute('data-state', 'skipped');
   }
-  await expect(nextStep(page).locator('[data-rung="deviations"]')).toHaveAttribute('data-state', 'current');
+  await expect(steps(page).locator('[data-rung="deviations"]')).toHaveAttribute('data-state', 'current');
   expect(await onboarding(page)).toMatchObject({ welcome: 'counter', startRung: 'deviations' });
 
   await page.locator('.tab-bar').getByRole('button', { name: 'Play', exact: true }).click();
@@ -78,8 +79,8 @@ test('"New to blackjack": basic strategy is next and nothing is skipped', async 
   await freshHome(page);
   await welcome(page).locator('[data-choice="new"]').click();
   await expect(welcome(page)).toHaveCount(0);
-  await expect(nextStep(page).locator('.next-step-title')).toHaveText('Learn basic strategy');
-  await expect(nextStep(page).locator('[data-state="skipped"]')).toHaveCount(0);
+  await expect(current(page)).toContainText('Basic strategy');
+  await expect(steps(page).locator('[data-state="skipped"]')).toHaveCount(0);
   expect(await onboarding(page)).toEqual({ welcome: 'new' });
 });
 
@@ -87,8 +88,8 @@ test('Skip: the welcome goes and basic strategy is next', async ({ page }) => {
   await freshHome(page);
   await welcome(page).locator('.welcome-skip').click();
   await expect(welcome(page)).toHaveCount(0);
-  await expect(nextStep(page).locator('.next-step-title')).toHaveText('Learn basic strategy');
-  await expect(nextStep(page).locator('[data-state="skipped"]')).toHaveCount(0);
+  await expect(current(page)).toContainText('Basic strategy');
+  await expect(steps(page).locator('[data-state="skipped"]')).toHaveCount(0);
   expect(await onboarding(page)).toEqual({ welcome: 'skipped' });
   await page.reload();
   await expect(page.locator('.home-screen')).toBeVisible();

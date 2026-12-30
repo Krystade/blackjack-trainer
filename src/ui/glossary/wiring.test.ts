@@ -9,7 +9,6 @@ import indexTest from '../screens/drills/IndexTestView.tsx?raw';
 import sideCount from '../screens/drills/SideCountDrillView.tsx?raw';
 import countDrill from '../screens/drills/CountDrillView.tsx?raw';
 import betSizing from '../screens/drills/BetSizingView.tsx?raw';
-import ladderCard from '../screens/LadderCard.tsx?raw';
 import drills from '../screens/Drills.tsx?raw';
 import welcome from '../screens/WelcomeCard.tsx?raw';
 import switchSuggestion from '../screens/SwitchSuggestion.tsx?raw';
@@ -32,7 +31,6 @@ const WIRED: Record<string, string> = {
   'IndexTestView.tsx': indexTest,
   'SideCountDrillView.tsx': sideCount,
   'CountDrillView.tsx': countDrill,
-  'LadderCard.tsx': ladderCard,
   'Drills.tsx': drills,
   'WelcomeCard.tsx': welcome,
   'SwitchSuggestion.tsx': switchSuggestion,

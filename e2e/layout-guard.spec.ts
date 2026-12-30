@@ -275,13 +275,7 @@ test('hit targets are at least 44px', async ({ page }) => {
   };
 
   await tall('.home-stats-link', 'Home All stats');
-  // Wave I: the current rung keeps 44px; the rungs ahead are 36px single
-  // lines (layoutFit.css), a full-width target with no neighbour to mis-hit.
-  await tall('.ladder-row[data-state="current"]', 'Home ladder row (current)');
-  for (const h of await page.locator('.ladder-row:not([data-state="current"])').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
-    expect(h, 'Home ladder row (ahead) height').toBeGreaterThanOrEqual(36);
-  }
-  await tall('.next-step-btn', 'Home Start');
+  await tall('.ladder-row', 'Home step');
   await tall(MUTE, 'mute');
 
   // Stats tabs and range chips.
@@ -385,7 +379,8 @@ for (const theme of THEMES) {
       expect(r.length, `${sel} not found`).toBeGreaterThan(0);
       checks.push(...r);
     };
-    await run('.readiness-label');
+    await run('.ladder-label');
+    await run('.ladder-progress');
     await run('.tab-label');
     await openSettingsScreen(page);
     await run('.home-build');

@@ -44,7 +44,6 @@ async function seed(page: Page, s: unknown, rust?: unknown) {
   );
 }
 
-const card = (page: Page) => page.getByRole('region', { name: 'Next step' });
 const countRow = (page: Page) => page.locator('.ladder-row[data-rung="count"]');
 const savedRust = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('bjtrainer.rust.v1') ?? 'null'));
 
@@ -54,7 +53,7 @@ const openRetest = (step: number) => ({
   rungs: { count: { step, provenAt: Date.now() - 40 * DAY, retest: { from: Date.now() - 10 * DAY, baseline: { n: 0, right: 0 } } } },
 });
 
-test('a rung left 20 days reads rusty, and its re-test is the step', async ({ page }) => {
+test('a rung left 20 days reads rusty, and its row says a re-test is due', async ({ page }) => {
   await seed(page, stats(many(5, countRun(20, true))));
   await page.goto('/?e2e=1');
   await expect(countRow(page)).toHaveAttribute('data-state', 'rusty');
@@ -62,12 +61,7 @@ test('a rung left 20 days reads rusty, and its re-test is the step', async ({ pa
   await expect(countRow(page).locator('.ladder-mark')).toHaveText('↻');
   await expect(countRow(page).locator('.ladder-progress')).toHaveText('Re-test due');
   await expect(page.locator('.ladder-row[data-state="done"]')).toHaveCount(6);
-  await expect(card(page)).toHaveAttribute('data-card', 'retest');
-  await expect(card(page).locator('.next-step-title')).toHaveText('Re-test: Running count at table pace');
-  await expect(card(page).locator('.next-step-why')).toHaveText(
-    'Passed 20 days ago and not practised since. 5 table-pace runs, 4 right, to keep it.',
-  );
-  await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toHaveAttribute('data-launch', 'count');
+  await expect(countRow(page)).toHaveAttribute('data-launch', 'count');
   // Home saved the re-test it shows, and a reload shows it again.
   await expect.poll(async () => (await savedRust(page))?.rungs?.count?.retest?.from).toBeGreaterThan(0);
   await page.reload();
@@ -85,7 +79,6 @@ test('4 of 5 fresh table-pace runs pass the re-test: done, and the next one is 3
   await seed(page, stats(rows), openRetest(0));
   await page.goto('/?e2e=1');
   await expect(countRow(page)).toHaveAttribute('data-state', 'done');
-  await expect(card(page)).not.toHaveAttribute('data-card', 'retest');
   await expect.poll(async () => (await savedRust(page))?.rungs?.count?.step).toBe(1);
   expect((await savedRust(page)).rungs.count.retest).toBeUndefined();
 });
@@ -95,8 +88,6 @@ test('2 of 5 misses the re-test: the rung is back to work', async ({ page }) => 
   await seed(page, stats(rows), openRetest(2));
   await page.goto('/?e2e=1');
   await expect(countRow(page)).toHaveAttribute('data-state', 'current');
-  await expect(card(page)).toHaveAttribute('data-card', 'retest');
-  await expect(card(page).locator('.next-step-why')).toHaveText(/^Missed its re-test: 2 of 5\./);
   await expect.poll(async () => (await savedRust(page))?.rungs?.count?.needsWork).toBe(true);
   expect((await savedRust(page)).rungs.count.step).toBe(0);
   if (process.env.RUST_SHOTS) {
@@ -134,6 +125,5 @@ test('a pre-trip check already passed clears the re-tests it covers', async ({ p
   await page.reload();
   for (const id of ['tc', 'betramp']) await expect(row(id)).toHaveAttribute('data-state', 'done');
   await expect(row('play')).toHaveAttribute('data-state', 'rusty');
-  await expect(page.getByText('Not casino-ready: 5 of 7')).toBeVisible();
   if (process.env.RUST_SHOTS) await page.screenshot({ path: `${process.env.RUST_SHOTS}/rust-pretrip.png`, fullPage: true });
 });

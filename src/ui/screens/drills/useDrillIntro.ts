@@ -13,7 +13,7 @@ export const PRODUCETC_INTRO_KEY = 'bjtrainer.intro.producetc.v1';
  * intro gate (no car session, no autoStart, `?intro` under e2e -- D6).
  *
  * `dismiss` marks it seen -- the card's "Got it", and the drill's Start. It
- * only ever writes when the card was actually shown, so a guided or Drive
+ * only ever writes when the card was actually shown, so a Drive
  * run (where it never shows) never marks it seen (D6).
  */
 export function useDrillIntro(

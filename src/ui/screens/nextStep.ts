@@ -330,6 +330,12 @@ interface RungDraft {
   passedStart: StartTarget;
 }
 
+/** A card's Start alone, for its row on Home. */
+function startOf(card: Card | undefined): StartTarget | null {
+  if (!card) return null;
+  return { kind: card.kind, ...(card.scope ? { scope: card.scope } : {}), ...(card.reviewIndexes ? { reviewIndexes: card.reviewIndexes } : {}) };
+}
+
 export function ladder(stats: Stats, ctx: LadderContext): Ladder {
   const cats = handCategoryProgress(stats);
   const weak = weakCells(stats);
@@ -452,9 +458,7 @@ export function ladder(stats: Stats, ctx: LadderContext): Ladder {
     ...(d.card !== null && skipped.has(d.id) && !retestCards[d.id] ? { skipped: true } : {}),
     ...(retestCards[d.id] ? { rust: marks[d.id]!.state } : {}),
     progress: d.card === null && retestCards[d.id] ? marks[d.id]!.progress : d.progress,
-    start: d.card
-      ? { kind: d.card.kind, ...(d.card.scope ? { scope: d.card.scope } : {}), ...(d.card.reviewIndexes ? { reviewIndexes: d.card.reviewIndexes } : {}) }
-      : d.passedStart,
+    start: startOf(d.card ?? retestCards[d.id]) ?? d.passedStart,
   }));
   const first = rungs.findIndex((r) => !rungDone(r));
   const current = first === -1 ? null : first;

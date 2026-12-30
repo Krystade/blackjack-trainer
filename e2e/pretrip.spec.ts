@@ -15,11 +15,12 @@ async function shot(page: Page, name: string) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/pretrip-${name}.png` });
 }
 
-test('pre-trip check: Home opens it, five sections run, results and trend are kept', async ({ page }) => {
+test('pre-trip check: the Casino tab opens it, five sections run, results and trend are kept', async ({ page }) => {
   test.setTimeout(180_000);
   await page.clock.install();
   await page.addInitScript((s) => localStorage.setItem('bjtrainer.stats.v1', JSON.stringify({ version: 1, ...s })), { cellStats: STRONG });
   await page.goto('/?e2e=1');
+  await page.locator('.tab-bar').getByRole('button', { name: 'Casino', exact: true }).click();
   await page.getByRole('button', { name: 'Pre-trip check', exact: true }).click();
   const screen = page.getByTestId('pretrip');
   await expect(screen).toContainText('no peeking, no hints');

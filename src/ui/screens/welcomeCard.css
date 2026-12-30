@@ -72,6 +72,6 @@
    without a width shrank to its text -- a short Next step ("Learn the
    deviations") sat narrower than the cards around it. Home's cards span the
    column. */
-.home-screen > :is(.next-step, .readiness, .guided-card, .home-intro) {
+.home-screen > :is(.steps-card, .readiness, .home-intro) {
   align-self: stretch;
 }

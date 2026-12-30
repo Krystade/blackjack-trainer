@@ -36,7 +36,6 @@ import { recordMisclick } from '../store/undoEvent';
 import { applyEvents } from '../store/stats';
 import { undoLabel, undoOffered, withdrawAnswer } from '../ui/wrongTap';
 import { matchVoiceAction } from '../audio/voiceRecognition';
-import { matchGuidedCommand } from '../guided/voiceCommands';
 import type { CellTally } from '../store/cellStats';
 
 /**
@@ -255,10 +254,9 @@ describe('what is offered and counted', () => {
     expect(recordMisclick(applyEvents(base, [ev(false, 'stand')]), ev(false, 'stand')).misclicks).toBe(1);
   });
 
-  it('voice: "undo", "undo that", "scratch that" parse as undo, and no guided command takes them', () => {
+  it('voice: "undo", "undo that", "scratch that" parse as undo', () => {
     for (const said of ['undo', 'Undo that', 'scratch that']) {
       expect(matchVoiceAction(said)).toBe('undo');
-      expect(matchGuidedCommand(said, [said], null, 'running')).toBeNull();
     }
     expect(matchVoiceAction('stand')).toBe('stand');
   });

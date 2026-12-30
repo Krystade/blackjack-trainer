@@ -27,9 +27,9 @@ test('B2 #43: Fix weak cells Start deals a card from the Auto deck, no editor in
   // A leftover hand type and deck that must not decide what is dealt.
   await withSettings(page, { drill: { deck: 'chart', scopes: ['pairs'], flashCategory: 'pairs' } });
   await page.goto('/?e2e=1');
-  const card = page.getByRole('region', { name: 'Next step' });
-  await expect(card).toContainText('Fix weak cells');
-  await card.getByRole('button', { name: 'Start', exact: true }).click();
+  const card = page.locator('.ladder-row[aria-current="step"]');
+  await expect(card).toHaveAttribute('data-launch', 'custom');
+  await card.click();
 
   // Straight into Flashcards with an answer bar: no Custom editor, no picker.
   await expect(page.locator('.drill-heading')).toHaveText('Flashcards');

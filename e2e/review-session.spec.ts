@@ -37,7 +37,6 @@ async function seed(page: Page, flashDue: readonly string[], quizDue: readonly s
     if (idx.length) localStorage.setItem('bjtrainer.quizsr.v1', JSON.stringify(deck(idx)));
   }, [RUNG4, flashDue, quizDue] as const);
 }
-const startBtn = (page: Page) => page.getByRole('region', { name: 'Next step' }).getByRole('button', { name: 'Start', exact: true });
 const savedSettings = (page: Page) => page.evaluate(() => localStorage.getItem('bjtrainer.settings.v1'));
 
 /** Answer the flashcard on screen: right (the e2e advice) or wrong (another legal play). */
@@ -60,9 +59,9 @@ test('B2 #40 #41 #42: a cell review is labelled, hides the saved deck, ends, and
   await seed(page, due, []);
   await withSettings(page, SAVED);
   await page.goto('/?e2e=1');
-  await expect(page.getByRole('region', { name: 'Next step' })).toContainText('Review 21 due');
+  await expect(page.getByTestId('due-cells')).toHaveText('21 flashcards');
   const before = await savedSettings(page);
-  await startBtn(page).click();
+  await page.getByTestId('due-cells').click();
 
   // #40: says it is a review and how much is left; the saved deck is not shown.
   await expect(page.locator('.drill-heading')).toHaveText('Review · 21 due');
@@ -94,20 +93,18 @@ test('B2 #40 #41 #42: a cell review is labelled, hides the saved deck, ends, and
   expect(await savedSettings(page)).toBe(before);
   await page.getByRole('button', { name: 'Back to Home', exact: true }).click();
   await expect(page.locator('.home-title')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Next step' })).not.toContainText('Review');
+  await expect(page.getByTestId('due-row')).toContainText('None right now');
 });
 
-test('B2 #38 #39: indexes alone earn a review, and Start asks exactly the due indexes, then ends', async ({ page }) => {
+test('B2 #38 #39: an index review asks exactly the due indexes, then ends', async ({ page }) => {
   // Eight due (the H17 threshold: min(8, ceil(17/2))), no insurance, no cells.
   const due = ACTIVE.filter((id) => id !== 'ins').slice(0, 8);
   await seed(page, [], due);
   await withSettings(page, SAVED);
   await page.goto('/?e2e=1');
-  const card = page.getByRole('region', { name: 'Next step' });
-  await expect(card).toHaveAttribute('data-card', 'review');
-  await expect(card).toContainText('Review 8 due');
+  await expect(page.getByTestId('due-indexes')).toHaveText('8 deviations');
   const before = await savedSettings(page);
-  await startBtn(page).click();
+  await page.getByTestId('due-indexes').click();
 
   // The quiz, not the Index test the saved Ask names, on the due indexes only.
   await expect(page.locator('.drill-heading')).toHaveText('Review · 8 due');

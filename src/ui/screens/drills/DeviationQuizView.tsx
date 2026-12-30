@@ -105,7 +105,7 @@ export function DeviationQuizView({
   reviewIds?: string[] | null;
   /** The review's end state offers Home. */
   onHome?: () => void;
-  /** Wave L (lane v): told when a handed-over review deck runs out (the guided session moves on). */
+  /** Told when a handed-over review deck runs out (a lesson moves on). */
   onReviewDone?: () => void;
   /** Owner 2026-12-28: a lesson's Mix step: reviewIds twice each, and a miss says why. */
   lesson?: { title: string };

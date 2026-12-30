@@ -141,27 +141,6 @@ function guidedSessions(): number {
   }
 }
 
-/**
- * Wave L (lane v): others told of every stats save, after the habit record has
- * taken it -- the guided session counts its segments' answers from these, so
- * no drill has to report to it. `replaced` as for the observer below.
- */
-export type StatsSaveListener = (written: Stats, replaced: boolean, untrimmed: Stats) => void;
-const saveListeners = new Set<StatsSaveListener>();
-export function onStatsSaved(fn: StatsSaveListener): () => void {
-  saveListeners.add(fn);
-  return () => saveListeners.delete(fn);
-}
-function tellSaveListeners(written: Stats, replaced: boolean, untrimmed: Stats): void {
-  for (const fn of [...saveListeners]) {
-    try {
-      fn(written, replaced, untrimmed);
-    } catch {
-      /* a listener must not break saving */
-    }
-  }
-}
-
 export function contextFor(stats: Stats, progress: ProgressState, nowMs = clock()): AchievementContext {
   return {
     stats,
@@ -219,7 +198,6 @@ export function noteStatsSaved(written: Stats, replaced: boolean, untrimmed: Sta
   const sig = statsSignature(written);
   if (replaced) {
     saveProgress({ ...prev, sig });
-    tellSaveListeners(written, true, untrimmed);
     return;
   }
   const delta = signatureDelta(prev.sig, statsSignature(untrimmed), untrimmed);
@@ -235,7 +213,6 @@ export function noteStatsSaved(written: Stats, replaced: boolean, untrimmed: Sta
     state = recordActivity(state, now, { answers: -delta.undone, drive: false }, goal).state;
   }
   settle(written, state, now, delta.added > 0, goalMet);
-  tellSaveListeners(written, false, untrimmed);
 }
 
 /**
@@ -321,7 +298,6 @@ export function _resetHabitsForTest(): void {
   installed = false;
   isDrive = () => false;
   listeners.clear();
-  saveListeners.clear();
   undelivered = [];
   setStatsSaveObserver(null);
 }

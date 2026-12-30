@@ -12,7 +12,7 @@ import { dueForReview, type DueCount } from './ladderRules';
 /**
  * Track 1 (2026-11-07, D3): THE one place the ladder's context is gathered.
  *
- * Home, the guided session, the Drills picker's labels and every drill's
+ * Home, the Drills picker's labels and every drill's
  * result line ("Running count at table pace: 3/5 ...") all judge where the
  * user is from `ladder()`, and each used to assemble its own context. Every
  * later addition to that context (skipped rungs from the welcome, rust from
@@ -25,7 +25,7 @@ export function homeLadderContext(stats: Stats, profile?: Profile, now: number =
     flashSr: loadFlashSr((profile ?? getActiveProfile()).rules),
     quizSr: loadQuizSr((profile ?? getActiveProfile()).rules),
     now,
-    // 1C: the welcome's skips, so Home, guided, Drills and the result lines all see them.
+    // 1C: the welcome's skips, so Home, Drills and the result lines all see them.
     skipped: skippedRungs(loadOnboarding()),
   };
   // 3B: rust, advanced in memory against the ladder each rung's own rule

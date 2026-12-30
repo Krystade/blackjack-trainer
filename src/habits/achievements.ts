@@ -67,6 +67,8 @@ export interface Achievement {
   tier: Tier;
   /** Hidden until earned. */
   secret?: true;
+  /** What it asked for is gone from the app: shown only where already earned. */
+  retired?: true;
   /** Grouping on the Progress screen. */
   group: 'Habit' | 'Drills' | 'Counting' | 'Drive' | 'Play' | 'Casino';
   measure: (ctx: AchievementContext) => Measure;
@@ -374,8 +376,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     group: 'Drills',
     measure: (c) => m(Math.min(1, c.stats.masterySweepsCompleted ?? 0), 1),
   },
-  // Wave L (lane v): the guided session (guided/session.ts countsAsCompleted).
-  ...tiered({ group: 'Drills' }, 'guided', [
+  // Guided sessions were removed (owner 2026-12-29).
+  ...tiered({ group: 'Drills', retired: true }, 'guided', [
     ['bronze', 1, 'Guided start', 'Finish a guided session.'],
     ['silver', 7, 'Routine', 'Finish 7 guided sessions.'],
   ], (c) => c.guidedSessions ?? 0),
@@ -562,7 +564,7 @@ export function evaluateAchievements(ctx: AchievementContext): AchievementStatus
       earned,
       ...(stored !== undefined ? { earnedAt: stored } : {}),
     };
-  });
+  }).filter((s) => s.earned || !s.def.retired);
 }
 
 /** Ids earned by `ctx` that `ctx.progress.earned` does not yet hold, nor imply. */
