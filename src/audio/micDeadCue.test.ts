@@ -173,6 +173,8 @@ describe('A5: a microphone that gives up says so', () => {
 describe('A5: tap to restart', () => {
   it('tells Jack exactly what to do, except where a tap cannot help', () => {
     expect(micDeadLine('denied')).toBe('The microphone has stopped listening. Tap the screen once to turn the microphone back on.');
+    // No tap armed (refused again on the waking tap): it must not promise one.
+    expect(micDeadLine('denied', false)).toBe(MIC_STOPPED_LINE);
     expect(micDeadLine('error')).toContain(MIC_TAP_TO_RESTART_LINE);
     expect(micDeadLine('unsupported')).toBe(MIC_STOPPED_LINE);
   });

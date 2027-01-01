@@ -10,7 +10,7 @@ import {
 import { chime, isAppSpeaking, isE2eAudioMode, setSpeechActivityListener, speak } from '../audio/speech';
 import { speechOptsFrom } from '../audio/speechOpts';
 import { loadSettings } from '../store/persist';
-import { canRestartByTap, createMicDeadWatch, isMicDead, micDeadLine } from '../audio/micDeadCue';
+import { canRestartByTap, createMicDeadWatch, isMicDead, micDeadLine, tapMayWakeMic } from '../audio/micDeadCue';
 import { recordHeard } from '../audio/voiceHistory';
 import { looksLikeAnAttempt, type VoiceAction } from '../audio/voiceRecognition';
 import { looksLikeSelfEcho } from '../audio/selfEcho';
@@ -30,7 +30,9 @@ import {
   markMicWorked,
   markPushToTalkLive,
   endPushToTalk,
+  setMicRefused,
 } from './voiceSession';
+import { isEyesFreeOn } from './eyesFreeSession';
 
 /** Safety margin on the deaf window for a spoken line, used only if its real ending is never reported. */
 const SPEECH_END_MARGIN_MS = 4000;
@@ -275,6 +277,16 @@ export function useVoiceControl({
     // active", and it is the most mundane explanation available for it.
     void requestWakeLock('voice');
 
+    /*
+     * Owner 2027-01-01: a refusal that answers the waking tap itself is a real
+     * no, so with eyes on the screen the next tap is the card's again. Under
+     * eyes-free the still card covers everything but its own button, so a tap
+     * there can keep asking.
+     */
+    let askedByTap = false;
+    const tapWakes = (state: ListenState): boolean =>
+      canRestartByTap(state) && !(state === 'denied' && askedByTap && !isEyesFreeOn());
+
     // A5: a microphone that gives up says so, once, instead of going silent.
     const deadWatch = createMicDeadWatch({
       schedule: (fn, ms) => window.setTimeout(fn, ms),
@@ -287,11 +299,11 @@ export function useVoiceControl({
         diag('mic', 'dead-cue', { state, why, context: contextRef.current });
         chime('blocked');
         // At the chosen rate and volume, like every other line (review of A5).
-        speak(micDeadLine(state), { ...speechOptsFrom(loadSettings().audio), tag: 'mic-dead' });
-        if (canRestartByTap(state)) armTapRestart();
+        speak(micDeadLine(state, tapWakes(state)), { ...speechOptsFrom(loadSettings().audio), tag: 'mic-dead' });
+        if (tapWakes(state)) armTapRestart();
       },
       onDeferred: (state) => {
-        if (canRestartByTap(state)) armTapRestart();
+        if (tapWakes(state)) armTapRestart();
       },
     });
 
@@ -305,7 +317,7 @@ export function useVoiceControl({
      * announcement, or from a death whose line the 30 s limit deferred -- and
      * disarmed the moment the mic is listening again (onState below). So
      * every tap it sees is the tap the line asked for, and it consumes every
-     * one (review R2): a 'starting' or 'restarting' mic that was announced
+     * one but the ways out (tapMayWakeMic) (review R2): a 'starting' or 'restarting' mic that was announced
      * stuck must not let the waking tap answer the card under the finger.
      */
     let tapRestart: ((e: Event) => void) | null = null;
@@ -316,6 +328,7 @@ export function useVoiceControl({
     const armTapRestart = () => {
       if (tapRestart) return;
       tapRestart = (e: Event) => {
+        if (!tapMayWakeMic(e.target)) return;
         const ctl = controllerRef.current;
         disarmTapRestart();
         const now = ctl?.state();
@@ -323,6 +336,7 @@ export function useVoiceControl({
         e.preventDefault();
         e.stopPropagation();
         diag('mic', 'dead-tap-restart', { from: now, consumed: true, context: contextRef.current });
+        askedByTap = true;
         deadWatch.rearm();
         ctl.stop();
         ctl.start();
@@ -370,6 +384,8 @@ export function useVoiceControl({
       onWorked: markMicWorked,
       onState: (state) => {
         setStatus((prev) => ({ ...prev, state }));
+        setMicRefused(state === 'denied');
+        if (state === 'listening') askedByTap = false;
         deadWatch.onState(state);
         // Review of A5: the dead-mic tap handler goes as soon as the mic is back.
         if (state === 'listening') disarmTapRestart();
@@ -700,6 +716,7 @@ export function useVoiceControl({
       if (readyTimer !== null) clearTimeout(readyTimer);
       deadWatch.dispose();
       disarmTapRestart();
+      setMicRefused(false);
       controller.stop();
       setVoiceCaptureActive(false);
       endCaptureRoute('voice-off');

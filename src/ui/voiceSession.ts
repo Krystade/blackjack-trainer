@@ -74,6 +74,21 @@ export function markMicWorked(): void {
 }
 
 /**
+ * Whether the open microphone request has come to rest refused. The still card
+ * reads it: turning eyes-free off then turns voice off too, so the dead mic
+ * has nothing left to ask for.
+ */
+let micRefused = false;
+
+export function setMicRefused(refused: boolean): void {
+  micRefused = refused;
+}
+
+export function isMicRefused(): boolean {
+  return micRefused;
+}
+
+/**
  * The toggle, as a screen sees it.
  *
  * Same shape as the `useState` it replaces, so the four call sites read the
@@ -97,6 +112,7 @@ export function useVoiceToggle(context: string): [boolean, (on: boolean) => void
 export function _resetVoiceSessionForTest(): void {
   voiceOn = false;
   micWorked = false;
+  micRefused = false;
   endPushToTalk();
   listeners.clear();
 }

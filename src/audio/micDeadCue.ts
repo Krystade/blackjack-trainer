@@ -30,9 +30,23 @@ export function canRestartByTap(state: ListenState): boolean {
   return state !== 'unsupported';
 }
 
-/** What is said when the microphone gives up in `state`. */
-export function micDeadLine(state: ListenState): string {
-  return canRestartByTap(state) ? `${MIC_STOPPED_LINE} ${MIC_TAP_TO_RESTART_LINE}` : MIC_STOPPED_LINE;
+/**
+ * Controls the waking tap must leave alone: every way out, and the switches
+ * that turn the microphone off. Taking those soft-locked the app (owner
+ * 2027-01-01): with the mic refused, each tap on "Turn off eyes-free" or Back
+ * only asked for the microphone again.
+ */
+export const MIC_WAKE_EXEMPT =
+  '.ef-still-off, .tab-bar, .drill-topbar .drill-back-btn, .settings-back-btn, .count-toggle, .voice-btn, .end-btn, .mute-btn';
+
+/** Whether a tap on `target` may be taken to wake the microphone. */
+export function tapMayWakeMic(target: EventTarget | null): boolean {
+  return !(target instanceof Element && target.closest(MIC_WAKE_EXEMPT));
+}
+
+/** What is said when the microphone gives up in `state`; `tapWakes` says whether a tap is armed to bring it back. */
+export function micDeadLine(state: ListenState, tapWakes: boolean = canRestartByTap(state)): string {
+  return tapWakes ? `${MIC_STOPPED_LINE} ${MIC_TAP_TO_RESTART_LINE}` : MIC_STOPPED_LINE;
 }
 
 /** How long an error or restart must last before it is announced. */

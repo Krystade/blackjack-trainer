@@ -1,4 +1,5 @@
 import { setEyesFreeOn, useEyesFreeStillShown } from '../eyesFreeSession';
+import { isMicRefused, setVoiceOn } from '../voiceSession';
 import './eyesFreeStill.css';
 
 /**
@@ -26,11 +27,18 @@ export function EyesFreeStill() {
           This screen won&rsquo;t change.
         </div>
       </div>
-      <button type="button" className="ef-still-off" onClick={() => setEyesFreeOn(false, 'still-card')}>
+      <button type="button" className="ef-still-off" onClick={turnOff}>
         Turn off eyes-free
       </button>
     </div>
   );
+}
+
+function turnOff(): void {
+  // Eyes-free first: Home's Drive remembers the drill as it was last driven,
+  // voice included, and a refused mic is not a change of mind about that.
+  setEyesFreeOn(false, 'still-card');
+  if (isMicRefused()) setVoiceOn(false, 'still-card-mic-refused');
 }
 
 function enabledHere(): boolean {
