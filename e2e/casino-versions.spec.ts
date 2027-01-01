@@ -112,7 +112,7 @@ test('a v2 log migrates with every session; "New version" keeps the old rules wi
   await expect(page.getByTestId('current-version')).toContainText('No sessions at these rules.');
   const earlier = page.getByTestId('earlier-version');
   await expect(earlier).toHaveCount(1);
-  await expect(earlier.locator('.cas-ver-dates')).toHaveText(/^1 Oct 2026 – \d+ \w{3,4} 2026$/);
+  await expect(earlier.locator('.cas-ver-dates')).toHaveText(/^1 Oct 2026 – \d+ \w{3,4} 20\d\d$/);
   await expect(earlier.getByTestId('earlier-version-changes')).toContainText('Late surrender: Yes → No; Min bet: $25 → $50.');
   await expect(earlier.getByTestId('earlier-version-sessions')).toHaveText('2 sessions · +$200 over 6.0 h');
   await expect(earlier.getByTestId('earlier-version-session')).toHaveCount(2);
